@@ -1,5 +1,5 @@
 import Foundation
-import PulseCore
+import VitalCore
 
 // Self-Test-Runner: verifiziert die Core-Logik ohne Xcode/iOS-SDK.
 

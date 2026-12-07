@@ -15,7 +15,7 @@ struct AgeDetailView: View {
                     methodCard
                 } else {
                     SectionCard {
-                        EmptyDataHint(text: model.loc("Noch keine Daten für das Pulse Alter.", "No data for Pulse Age yet."))
+                        EmptyDataHint(text: model.loc("Noch keine Daten für das Vital-Alter.", "No data for Vital Age yet."))
                     }
                 }
             }
@@ -23,7 +23,7 @@ struct AgeDetailView: View {
             .padding(.bottom, 24)
         }
         .background(Theme.bg.ignoresSafeArea())
-        .navigationTitle(model.loc("Pulse Alter", "Pulse Age"))
+        .navigationTitle(model.loc("Vital-Alter", "Vital Age"))
         .navigationBarTitleDisplayMode(.inline)
     }
 
@@ -56,7 +56,7 @@ struct AgeDetailView: View {
                     Text(model.loc("Wird kalibriert", "Calibrating"))
                         .font(.system(.title2, design: .rounded).weight(.bold))
                         .foregroundStyle(Theme.textPrimary)
-                    Text(model.loc("Pulse braucht rund \(result.calibrationNeed) Tage mit nächtlichen Messwerten, um dein Alter stabil zu schätzen. Aktuell: Tag \(result.calibrationHave)/\(result.calibrationNeed).", "Pulse needs about \(result.calibrationNeed) days of overnight data to estimate your age reliably. Currently: day \(result.calibrationHave)/\(result.calibrationNeed)."))
+                    Text(model.loc("Vital Cockpit braucht rund \(result.calibrationNeed) Tage mit nächtlichen Messwerten, um dein Alter stabil zu schätzen. Aktuell: Tag \(result.calibrationHave)/\(result.calibrationNeed).", "Vital Cockpit needs about \(result.calibrationNeed) days of overnight data to estimate your age reliably. Currently: day \(result.calibrationHave)/\(result.calibrationNeed)."))
                         .font(.caption)
                         .foregroundStyle(Theme.textSecondary)
                         .multilineTextAlignment(.center)
@@ -135,7 +135,7 @@ struct AgeDetailView: View {
                     )
                 }
                 if result.vo2maxEstimated {
-                    Text(model.loc("Kein gemessener VO₂max verfügbar – geschätzt über die Herzfrequenz-Ratio (15,3 × Maxpuls/Ruhepuls). Sobald die Fitbit Air per GPS-Lauf einen Cardio-Fitness-Wert liefert, nutzt Pulse diesen automatisch.", "No measured VO₂max available – estimated via the heart-rate ratio (15.3 × max HR / resting HR). Once the Fitbit Air provides a cardio fitness value from a GPS run, Pulse uses it automatically."))
+                    Text(model.loc("Kein gemessener VO₂max verfügbar – geschätzt über die Herzfrequenz-Ratio (15,3 × Maxpuls/Ruhepuls). Sobald die Fitbit Air per GPS-Lauf einen Cardio-Fitness-Wert liefert, nutzt Vital Cockpit diesen automatisch.", "No measured VO₂max available – estimated via the heart-rate ratio (15.3 × max HR / resting HR). Once the Fitbit Air provides a cardio fitness value from a GPS run, Vital Cockpit uses it automatically."))
                         .font(.caption2)
                         .foregroundStyle(Theme.textSecondary)
                 }

@@ -43,7 +43,7 @@ struct OnboardingView: View {
             }
             .padding(.bottom, 24)
 
-            Text("Pulse")
+            Text("Vital Cockpit")
                 .font(.system(size: 42, weight: .bold, design: .rounded))
                 .foregroundStyle(Theme.textPrimary)
 
@@ -67,7 +67,7 @@ struct OnboardingView: View {
 
             VStack(alignment: .leading, spacing: 14) {
                 featureRow(icon: "arrow.clockwise.heart.fill", color: Theme.green,
-                           title: model.loc("Recovery & Pulse Alter", "Recovery & Pulse Age"),
+                           title: model.loc("Recovery & Vital-Alter", "Recovery & Vital Age"),
                            text: model.loc("HRV, Ruhepuls, Schlaf und VO₂max gegen deine persönliche Baseline.", "HRV, resting HR, sleep and VO₂max against your personal baseline."))
                 featureRow(icon: "flame.fill", color: Theme.strainBlue,
                            title: model.loc("Strain 0–21", "Strain 0–21"),
@@ -212,7 +212,7 @@ struct ProfileFields: View {
         } header: {
             Text(model.loc("Körperdaten", "Body data"))
         } footer: {
-            Text(model.loc("Alter und Geschlecht bestimmen die Normkurven fürs Pulse Alter und die max. Herzfrequenz. Größe und Gewicht werden fürs Profil gespeichert (VO₂max ist bereits pro kg normalisiert und ändert sich dadurch nicht).", "Age and sex determine the reference curves for Pulse Age and max heart rate. Height and weight are stored for your profile (VO₂max is already normalized per kg)."))
+            Text(model.loc("Alter und Geschlecht bestimmen die Normkurven fürs Vital-Alter und die max. Herzfrequenz. Größe und Gewicht werden fürs Profil gespeichert (VO₂max ist bereits pro kg normalisiert und ändert sich dadurch nicht).", "Age and sex determine the reference curves for Vital Age and max heart rate. Height and weight are stored for your profile (VO₂max is already normalized per kg)."))
         }
     }
 }

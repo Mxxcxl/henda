@@ -152,7 +152,7 @@ struct SettingsView: View {
         } header: {
             Text(self.model.loc("Berechnung", "Calculation"))
         } footer: {
-            Text(self.model.loc("Max. HF automatisch = Tanaka-Formel (208 − 0,7 × Alter). Alter und Geschlecht bestimmen zudem die Normkurven fürs Pulse Alter. Alle Scores werden bei Änderungen sofort neu berechnet.", "Automatic max HR = Tanaka formula (208 − 0.7 × age). Age and sex also determine the Pulse Age reference curves. All scores are recalculated immediately on changes."))
+            Text(self.model.loc("Max. HF automatisch = Tanaka-Formel (208 − 0,7 × Alter). Alter und Geschlecht bestimmen zudem die Normkurven fürs Vital-Alter. Alle Scores werden bei Änderungen sofort neu berechnet.", "Automatic max HR = Tanaka formula (208 − 0.7 × age). Age and sex also determine the Vital Age reference curves. All scores are recalculated immediately on changes."))
         }
     }
 
@@ -207,9 +207,9 @@ struct SettingsView: View {
 
     private var aboutSection: some View {
         Section(model.loc("Über", "About")) {
-            LabeledContent("App", value: "Pulse 1.0")
+            LabeledContent("App", value: "Vital Cockpit 0.2")
             LabeledContent(model.loc("Datenquelle", "Data source"), value: "Google Health API (v4)")
-            Text(model.loc("Pulse liest die Daten deiner Fitbit Air über die Google Health API (Nachfolger der Fitbit Web API, die im September 2026 abgeschaltet wird) und berechnet daraus Whoop-artige Recovery-, Strain- und Schlaf-Scores – rein lokal, ohne Abo.", "Pulse reads your Fitbit Air data via the Google Health API (successor of the Fitbit Web API, shutting down September 2026) and computes Whoop-style recovery, strain and sleep scores – fully local, no subscription."))
+            Text(model.loc("Vital Cockpit liest die Tagesdaten deiner Fitbit Air über die Google Health API (Nachfolger der Fitbit Web API) und die Herzfrequenz live per Bluetooth. Daraus berechnet es Recovery, Belastung, Schlaf, Stress und Vital-Alter – rein lokal, ohne Abo. Alle Werte sind Schätzungen, keine medizinischen Befunde.\n\nBasiert auf dem Open-Source-Projekt „Pulse“ von Luraxx (Apache-2.0), Stress-Idee und Coach-Anbindung angelehnt an „Fittr“ (Apache-2.0).", "Vital Cockpit reads your Fitbit Air daily data via the Google Health API (successor of the Fitbit Web API) and your heart rate live over Bluetooth. From that it computes recovery, strain, sleep, stress and Vital Age – fully local, no subscription. All values are estimates, not medical findings.\n\nBased on the open-source project “Pulse” by Luraxx (Apache-2.0); stress idea and coach integration inspired by “Fittr” (Apache-2.0)."))
                 .font(.footnote)
                 .foregroundStyle(Theme.textSecondary)
         }

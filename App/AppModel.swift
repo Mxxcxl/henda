@@ -33,7 +33,7 @@ final class AppModel {
 
     /// Identifier des Hintergrund-Sync-Tasks (muss in Info.plist unter
     /// BGTaskSchedulerPermittedIdentifiers stehen).
-    static let refreshTaskID = "net.dehlwes.pulse.refresh"
+    static let refreshTaskID = "de.vitalcockpit.app.refresh"
 
     /// App-Sprache; wirkt sofort auf alle Texte (kein Neustart nötig).
     var language: PulseLanguage {
@@ -180,7 +180,7 @@ final class AppModel {
     init() {
         let directory = FileManager.default
             .urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("Pulse", isDirectory: true)
+            .appendingPathComponent("VitalCockpit", isDirectory: true)
         store = MetricsStore(directory: directory)
         journal = JournalStore(directory: directory)
 
@@ -419,7 +419,7 @@ final class AppModel {
         recoveryResults = recoveries
         recomputeJournalInsights()
 
-        // Biologisches „Pulse Alter" je Tag aus dem 30-Tage-Fenster.
+        // Biologisches „Vital-Alter" je Tag aus dem 30-Tage-Fenster.
         var ages: [String: AgeResult] = [:]
         for key in keys {
             let window = store.chronological(upTo: key, count: AgeEngine.calibrationNeed)

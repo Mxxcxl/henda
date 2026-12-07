@@ -1,3 +1,38 @@
+Vital Cockpit
+Copyright 2026 the Vital Cockpit authors
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this project except in compliance with the License.
+A copy of the License is provided in the LICENSE file.
+
+--------------------------------------------------------------------------------
+Origin and modifications
+
+Vital Cockpit is a derivative work of "Pulse" (https://github.com/Luraxx/pulse),
+Copyright 2026 Luraxx, licensed under the Apache License, Version 2.0. The
+original copyright and attribution notice is retained below as the License
+requires.
+
+The stress estimate and the AI-coach integration were written new for Vital
+Cockpit; the approach (daytime heart-rate elevation vs. personal baseline, Apple
+on-device model or the Anthropic API with the user's own key) follows the
+published design of "Fittr" (https://github.com/sathvikkkkkk/fitty),
+Copyright 2026 Sathvik Jammula, Apache License 2.0.
+
+Modifications made for Vital Cockpit (2026), files changed accordingly:
+  - Renamed and rebranded (app, targets, package, identifiers, bundle IDs).
+  - Live heart rate over standard Bluetooth LE (Heart Rate Service 0x180D):
+    Fitbit Air broadcast, chest straps with RR intervals (live HRV), session
+    recording, live zones/strain/calories, Live Activity and Dynamic Island.
+  - Stress monitor (0–3 scale) from intraday and live heart rate with iPhone
+    motion context, high-stress periods, weekday comparison.
+  - Guided breathing with live heart-rate feedback.
+  - Pace of aging derived from the weekly biological-age estimate.
+  - AI coach (Apple on-device model or Claude with the user's own API key).
+
+--------------------------------------------------------------------------------
+Original notice of "Pulse":
+
 Pulse
 Copyright 2026 Luraxx (https://github.com/Luraxx)
 
@@ -9,15 +44,18 @@ A copy of the License is provided in the LICENSE file.
 Trademarks
 
 WHOOP is a trademark of WHOOP, Inc. Google, Fitbit, Fitbit Air and Google Health
-are trademarks of Google LLC. This project is an independent, non-commercial
-hobby project. It is NOT affiliated with, endorsed by, sponsored by, or connected
-to WHOOP, Inc., Google LLC, or Fitbit. All product names are used only for
-descriptive purposes to explain what the app does and which service it reads from.
+are trademarks of Google LLC. Apple and Apple Intelligence are trademarks of
+Apple Inc. Claude and Anthropic are trademarks of Anthropic, PBC. This project
+is an independent, non-commercial hobby project. It is NOT affiliated with,
+endorsed by, sponsored by, or connected to WHOOP, Inc., Google LLC, Apple Inc.,
+Anthropic, PBC or Fitbit. All product names are used only for descriptive
+purposes to explain what the app does and which service it reads from.
 
 --------------------------------------------------------------------------------
 Scientific references
 
 The metric methodology is derived from publicly published research, not from any
-third party's proprietary algorithms. Sources are cited in README.de.md
-(FRIEND registry / Kaminsky 2015; Mandsager, JAMA Netw Open 2018; Uth 2004;
-Zhang, CMAJ 2016; Tanaka 2001; Karvonen).
+third party's proprietary algorithms (FRIEND registry / Kaminsky 2015; Mandsager,
+JAMA Netw Open 2018; Uth 2004; Zhang, CMAJ 2016; Tanaka 2001; Karvonen; Keytel
+2005 for heart-rate based energy expenditure; Task Force of the ESC/NASPE 1996
+for HRV measures; Lehrer & Gevirtz 2014 for resonance-frequency breathing).

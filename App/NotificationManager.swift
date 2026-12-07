@@ -51,7 +51,7 @@ enum PulseNotifications {
         comps.minute = minute
         let content = UNMutableNotificationContent()
         content.title = de ? "Guten Morgen ☀️" : "Good morning ☀️"
-        content.body = de ? "Öffne Pulse kurz – dann stehen Recovery und Schlafanalyse für heute bereit." : "Open Pulse briefly – recovery and sleep analysis for today will be ready."
+        content.body = de ? "Öffne Vital Cockpit kurz – dann stehen Recovery und Schlafanalyse für heute bereit." : "Open Vital Cockpit briefly – recovery and sleep analysis for today will be ready."
         content.sound = .default
         let trigger = UNCalendarNotificationTrigger(dateMatching: comps, repeats: false)
         // Gleiche ID ersetzt die bestehende Planung (auch die für heute).
@@ -92,7 +92,7 @@ enum PulseNotifications {
         guard fireDate > Date() else { return }
         let content = UNMutableNotificationContent()
         content.title = de ? "Google-Verbindung läuft bald ab" : "Google connection expires soon"
-        content.body = de ? "Im Testing-Modus alle 7 Tage. Öffne Pulse und tippe auf „Neu verbinden“." : "Every 7 days in testing mode. Open Pulse and tap Reconnect."
+        content.body = de ? "Im Testing-Modus alle 7 Tage. Öffne Vital Cockpit und tippe auf „Neu verbinden“." : "Every 7 days in testing mode. Open Vital Cockpit and tap Reconnect."
         content.sound = .default
         let comps = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: fireDate)
         let trigger = UNCalendarNotificationTrigger(dateMatching: comps, repeats: false)

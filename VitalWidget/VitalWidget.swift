@@ -10,7 +10,7 @@ import SwiftUI
 /// an der App fest, daher wird zusätzlich die umschließende App gelesen
 /// (Pulse.app/PlugIns/PulseWidget.appex).
 private let appGroup: String = {
-    let fallback = "group.net.dehlwes.pulse"
+    let fallback = "group.de.vitalcockpit.app"
     let appURL = Bundle.main.bundleURL.deletingLastPathComponent().deletingLastPathComponent()
     let hostApp = Bundle(url: appURL)
     var candidates = [Bundle.main, hostApp].compactMap { $0 }.flatMap {
@@ -132,7 +132,7 @@ struct RecoveryWidgetView: View {
                     Image(systemName: "waveform.path.ecg")
                         .font(.title2)
                         .foregroundStyle(zoneColor("none"))
-                    Text(widgetIsGerman ? "Öffne Pulse" : "Open Pulse")
+                    Text(widgetIsGerman ? "Öffne Vital" : "Open Vital")
                         .font(.caption2)
                         .foregroundStyle(.white.opacity(0.6))
                 }

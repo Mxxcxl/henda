@@ -4,12 +4,12 @@
 <dict>
 	<key>BGTaskSchedulerPermittedIdentifiers</key>
 	<array>
-		<string>net.dehlwes.pulse.refresh</string>
+		<string>de.vitalcockpit.app.refresh</string>
 	</array>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Pulse</string>
+	<string>Vital</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -26,11 +26,18 @@
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
+	<key>NSBluetoothAlwaysUsageDescription</key>
+	<string>Vital Cockpit verbindet sich per Bluetooth mit deinem Fitbit Air oder Brustgurt, um deine Herzfrequenz live anzuzeigen.</string>
+	<key>NSMotionUsageDescription</key>
+	<string>Vital Cockpit nutzt den Bewegungssensor des iPhones, damit Bewegung beim Live-Stress nicht als Stress zählt.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
-	<string>Pulse saves the image you chose to share to your photo library.</string>
+	<string>Vital Cockpit speichert das Bild, das du teilen willst, in deiner Fotomediathek.</string>
+	<key>NSSupportsLiveActivities</key>
+	<true/>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>fetch</string>
+		<string>bluetooth-central</string>
 	</array>
 	<key>UILaunchScreen</key>
 	<dict/>

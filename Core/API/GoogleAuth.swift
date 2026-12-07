@@ -124,7 +124,7 @@ public enum AuthError: Error, LocalizedError, Sendable {
 /// Verwaltet Google-OAuth-Tokens (Authorization Code + PKCE, ohne Client-Secret)
 /// inklusive Keychain-Persistenz und automatischem Refresh.
 public final class GoogleAuth: @unchecked Sendable {
-    public static let keychainService = "net.dehlwes.pulse.oauth"
+    public static let keychainService = "de.vitalcockpit.app.oauth"
     private let keychainAccount = "google"
     private let session: URLSession
     private let usesKeychain: Bool

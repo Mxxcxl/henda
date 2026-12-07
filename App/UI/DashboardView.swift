@@ -220,13 +220,13 @@ struct DashboardView: View {
         .buttonStyle(.plain)
     }
 
-    // MARK: - Pulse Alter
+    // MARK: - Vital-Alter
 
     private var ageCard: some View {
         NavigationLink {
             AgeDetailView()
         } label: {
-            SectionCard(model.loc("Pulse Alter", "Pulse Age")) {
+            SectionCard(model.loc("Vital-Alter", "Vital Age")) {
                 if let result = model.ageResult(for: model.selectedDayKey) {
                     if let pulseAge = result.pulseAge, let delta = result.deltaYears {
                         HStack(spacing: 18) {
@@ -272,7 +272,7 @@ struct DashboardView: View {
                         }
                     }
                 } else {
-                    EmptyDataHint(text: model.loc("Noch keine Daten für das Pulse Alter.", "No data for Pulse Age yet."))
+                    EmptyDataHint(text: model.loc("Noch keine Daten für das Vital-Alter.", "No data for Vital Age yet."))
                 }
             }
         }

@@ -17,9 +17,9 @@ jobs:
       - name: Swift version
         run: swift --version
 
-      # Verifies the whole metric core without Xcode: PKCE against the
-      # RFC-7636 vector, DTO decoding with Google Health fixtures, every
-      # metric engine end-to-end on demo data, store roundtrip.
+      # Prüft den kompletten Metrik-Kern ohne Xcode: PKCE, DTO-Decoding,
+      # alle Engines auf Demo-Daten, BLE-Herzfrequenz-Parser, Live-Metriken,
+      # Stress-Monitor, Alterungstempo, Coach-Antwort-Parsing.
       - name: Run self-tests
         working-directory: SelfTest
-        run: swift run pulse-selftest
+        run: swift run vital-selftest

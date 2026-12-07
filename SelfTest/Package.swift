@@ -1,10 +1,10 @@
 // swift-tools-version:5.9
 // Dev-only: Verifiziert die Core-Logik ohne Xcode/iOS-SDK.
-//   cd SelfTest && swift run pulse-selftest
+//   cd SelfTest && swift run vital-selftest
 import PackageDescription
 
 let package = Package(
-    name: "PulseSelfTest",
+    name: "VitalSelfTest",
     platforms: [
         .macOS(.v14),
     ],
@@ -13,9 +13,9 @@ let package = Package(
     ],
     targets: [
         .executableTarget(
-            name: "pulse-selftest",
+            name: "vital-selftest",
             dependencies: [
-                .product(name: "PulseCore", package: "Core"),
+                .product(name: "VitalCore", package: "Core"),
             ]
         ),
     ]
