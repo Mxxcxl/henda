@@ -690,6 +690,302 @@ let historyCheck = reloaded.history(before: sortedKeys.last!, days: 30)
 check(historyCheck.count == 30, "history(before:) liefert 30 Tage")
 try? FileManager.default.removeItem(at: tempDir)
 
+// MARK: Vital Cockpit – Bluetooth-Herzfrequenz (0x2A37)
+
+section("BLE Heart Rate Measurement")
+// Fitbit Air: Flags 0x01, UInt16-Puls, keine RR-Intervalle (Community-Messung).
+if let air = HeartRateMeasurement.parse([0x01, 0x40, 0x00]) {
+    check(air.bpm == 64, "Fitbit-Air-Format: UInt16-Puls 64")
+    check(air.rrIntervalsMs.isEmpty, "Fitbit-Air-Format: keine RR-Intervalle")
+    check(air.sensorContact == nil, "Kontaktstatus nicht unterstützt → nil")
+    check(air.isPlausible, "64 bpm ist plausibel")
+} else {
+    check(false, "Fitbit-Air-Paket parsebar")
+}
+// Brustgurt: Flags 0x16 = UInt8-Puls, Kontakt unterstützt+erkannt, RR vorhanden.
+// RR 1024/1024 s = 1000 ms und 820/1024 s ≈ 800,8 ms.
+if let strap = HeartRateMeasurement.parse([0x16, 0x48, 0x00, 0x04, 0x34, 0x03]) {
+    check(strap.bpm == 72, "Brustgurt: UInt8-Puls 72")
+    check(strap.sensorContact == true, "Brustgurt: Hautkontakt erkannt")
+    check(strap.rrIntervalsMs.count == 2, "Brustgurt: zwei RR-Intervalle")
+    check(abs(strap.rrIntervalsMs[0] - 1000) < 0.01, "RR 1024 → 1000 ms")
+    check(abs(strap.rrIntervalsMs[1] - 800.78) < 0.01, "RR 820 → 800,78 ms")
+} else {
+    check(false, "Brustgurt-Paket parsebar")
+}
+// Energie-Feld (Bit 3) vor den RR-Werten.
+if let energy = HeartRateMeasurement.parse([0x18, 0x50, 0x10, 0x00, 0x00, 0x04]) {
+    check(energy.energyExpendedKJ == 16, "Energie-Feld 16 kJ gelesen")
+    check(energy.rrIntervalsMs.count == 1, "RR nach Energie-Feld gelesen")
+} else {
+    check(false, "Paket mit Energie-Feld parsebar")
+}
+check(HeartRateMeasurement.parse([0x01, 0x40]) == nil, "Abgeschnittenes UInt16-Paket → nil")
+check(HeartRateMeasurement.parse([]) == nil, "Leeres Paket → nil")
+let noContact = HeartRateMeasurement.parse([0x04, 0x00])
+check(noContact?.sensorContact == false && noContact?.isPlausible == false, "Kein Hautkontakt → nicht plausibel")
+
+// MARK: Live-Metriken
+
+section("Live-Metriken")
+let rrSeries: [Double] = [800, 810, 790, 805, 1500, 795, 800, 812, 798, 803, 2500, 801]
+let cleanedRR = HRVMath.clean(rrSeries)
+check(!cleanedRR.contains(1500) && !cleanedRR.contains(2500), "RR-Artefakte (Sprung > 20 %, außerhalb 300–2000) verworfen")
+if let rmssd = HRVMath.rmssd([800, 810, 800, 810, 800, 810, 800, 810, 800, 810]) {
+    check(abs(rmssd - 10) < 0.001, "RMSSD alternierender Reihe = 10 ms")
+} else {
+    check(false, "RMSSD berechenbar")
+}
+check(HRVMath.rmssd([800, 810]) == nil, "RMSSD unter 8 Intervallen → nil")
+
+let liveProfile = BodyProfile(age: 30, sex: .male, weightKg: 75, heightCm: 180, restingHR: 55, maxHR: 187)
+check(HeartZones.zone(bpm: 60, profile: liveProfile) == nil, "60 bpm bei Ruhepuls 55 = Ruhe")
+check(HeartZones.zone(bpm: 150, profile: liveProfile) == 3, "150 bpm ≈ 72 % HRR → Zone 3 (Fordernd)")
+let zone2Range = HeartZones.bpmRange(zone: 2, profile: liveProfile)
+check(abs(zone2Range.lowerBound - (55 + 0.45 * 132)) < 0.01, "Zonen-Untergrenze nach Karvonen")
+let restKcal = EnergyMath.kcalPerMinute(bpm: 55, profile: liveProfile)
+let runKcal = EnergyMath.kcalPerMinute(bpm: 155, profile: liveProfile)
+check(restKcal > 0.9 && restKcal < 1.6, "Ruhe ≈ Grundumsatz (≈ 1,2 kcal/min)")
+check(runKcal > 12 && runKcal < 17, "155 bpm ≈ 15 kcal/min (Keytel, Mann 75 kg)")
+
+var acc = LiveAccumulator()
+let accStart = Date(timeIntervalSince1970: 1_800_000_000)
+for i in 0..<600 { // 10 Minuten bei 150 bpm, 1 Hz
+    acc.add(bpm: 150, at: accStart.addingTimeInterval(Double(i)), profile: liveProfile)
+}
+check(abs(acc.trackedSeconds - 600) < 0.01, "10 min Live-Daten → 600 s erfasst")
+check(abs(acc.zoneSeconds[3] - 600) < 0.01, "Alles in Zone 3")
+check(abs(acc.rawLoad - 50) < 0.01, "Rohlast = 10 min × Gewicht 5")
+check(acc.strain > 2 && acc.strain < 3, "Strain ≈ 2,1 (gleiche Skala wie Tages-Strain)")
+acc.add(bpm: 150, at: accStart.addingTimeInterval(599), profile: liveProfile)
+check(acc.sampleCount == 600, "Rückwärts laufender Zeitstempel wird ignoriert")
+acc.add(bpm: 150, at: accStart.addingTimeInterval(700), profile: liveProfile)
+check(abs(acc.trackedSeconds - 601) < 0.01, "Verbindungslücke (100 s) wird nicht aufintegriert")
+
+var estimator = LiveStressEstimator()
+let calmRef = StressReference(meanElevation: 15, sdElevation: 6, dayCount: 10, isPersonal: true)
+for i in 0..<30 { estimator.add(bpm: 70, at: accStart.addingTimeInterval(Double(i))) }
+if case .measuring = estimator.reading(now: accStart.addingTimeInterval(29), profile: liveProfile, reference: calmRef, moving: false) {
+    check(true, "Live-Stress: < 60 s → misst noch")
+} else {
+    check(false, "Live-Stress: < 60 s → misst noch")
+}
+for i in 30..<120 { estimator.add(bpm: 70, at: accStart.addingTimeInterval(Double(i))) }
+if case .value(let calmValue) = estimator.reading(now: accStart.addingTimeInterval(119), profile: liveProfile, reference: calmRef, moving: false) {
+    check(calmValue >= 0.8 && calmValue < 1.0, "Typischer ruhiger Puls → Stress knapp unter 1 (\(String(format: "%.2f", calmValue)))")
+} else {
+    check(false, "Live-Stress liefert Wert")
+}
+check(estimator.reading(now: accStart.addingTimeInterval(119), profile: liveProfile, reference: calmRef, moving: true) == .moving, "Bewegung laut iPhone → kein Stresswert")
+var stressed = LiveStressEstimator()
+for i in 0..<120 { stressed.add(bpm: 88, at: accStart.addingTimeInterval(Double(i))) }
+if case .value(let highValue) = stressed.reading(now: accStart.addingTimeInterval(119), profile: liveProfile, reference: calmRef, moving: false) {
+    check(highValue >= 2.0, "Puls 33 bpm über Ruhe (z = 3) → hoher Stress (\(String(format: "%.2f", highValue)))")
+} else {
+    check(false, "Erhöhter Puls liefert Stresswert")
+}
+var active = LiveStressEstimator()
+for i in 0..<120 { active.add(bpm: 125, at: accStart.addingTimeInterval(Double(i))) }
+check(active.reading(now: accStart.addingTimeInterval(119), profile: liveProfile, reference: calmRef, moving: false) == .moving, "Puls ab 40 % HRR gilt als Aktivität, nicht Stress")
+
+// MARK: Stress-Monitor
+
+section("Stress-Monitor")
+check(StressBand.band(for: 0.5) == .low && StressBand.band(for: 1.5) == .medium && StressBand.band(for: 2.4) == .high, "Bereiche 0–1 / 1–2 / 2–3")
+check(abs(StressScale.value(elevation: 18, reference: .population) - 0.89) < 0.02, "Typische Erhöhung → ≈ 0,9")
+check(StressScale.value(elevation: 0, reference: .population) < 0.3, "Puls auf Ruhepuls-Niveau → sehr niedrig")
+check(StressScale.value(elevation: 80, reference: .population) <= 3.0, "Skala nach oben auf 3 begrenzt")
+
+func syntheticStressDay(_ key: String, highFrom: Int?, highMinutes: Int) -> DayRecord {
+    var record = DayRecord(date: key)
+    record.restingHR = 55
+    let midnight = DayKey.date(from: key)!
+    // Schlaf 0:00–6:30
+    record.sleepSessions = [SleepSession(id: "s-\(key)", start: midnight, end: midnight.addingTimeInterval(6.5 * 3600), minutesAsleep: 370, minutesAwake: 20)]
+    var samples: [HRSample] = []
+    for minute in 0..<(22 * 60) {
+        let t = midnight.addingTimeInterval(Double(minute) * 60)
+        var bpm: Double
+        if minute < 390 {
+            bpm = 54 + Double(minute % 3)
+        } else {
+            bpm = 71 + Double(minute % 5) - 2 // ≈ 16 bpm über Ruhe
+        }
+        if let from = highFrom, minute >= from, minute < from + highMinutes {
+            bpm = 92 // ≈ 37 bpm über Ruhe, unter der Aktivitätsschwelle (≈ 108)
+        }
+        samples.append(HRSample(t: t, bpm: bpm))
+    }
+    record.hrSamples = samples
+    return record
+}
+
+let stressToday = DayKey.today()
+var stressHistory: [DayRecord] = []
+for back in stride(from: 10, through: 1, by: -1) {
+    stressHistory.append(syntheticStressDay(DayKey.addDays(stressToday, -back), highFrom: nil, highMinutes: 0))
+}
+let stressRef = StressMonitor.reference(history: stressHistory, maxHR: 187)
+check(stressRef.isPersonal, "≥ 3 Tage Intraday-Puls → persönliche Referenz")
+check(abs(stressRef.meanElevation - 16) < 2, "Referenz ≈ 16 bpm über Ruhe (\(String(format: "%.1f", stressRef.meanElevation)))")
+check(StressMonitor.reference(history: Array(stressHistory.prefix(2)), maxHR: 187) == .population, "< 3 Tage → Bevölkerungs-Startwert")
+
+let highStart = 9 * 60 + 40 // 9:40
+let todayRecord = syntheticStressDay(stressToday, highFrom: highStart, highMinutes: 50)
+if let day = StressMonitor.analyze(record: todayRecord, history: stressHistory, maxHR: 187) {
+    check(day.sleepMinutes >= 380, "Schlafphase erkannt (\(Int(day.sleepMinutes)) min)")
+    check(day.points.contains { $0.state == .sleep }, "Schlaf-Fenster markiert")
+    check(day.dominantBand == .low, "Ruhiger Tag → meist niedriger Stress")
+    if let period = day.longestHigh {
+        check(abs(period.minutes - 50) <= 5, "Längste Hochstress-Phase ≈ 50 min (\(Int(period.minutes)))")
+        let startMinute = Calendar.current.component(.hour, from: period.start) * 60 + Calendar.current.component(.minute, from: period.start)
+        check(abs(startMinute - highStart) <= 5, "Beginn ≈ 9:40")
+    } else {
+        check(false, "Hochstress-Phase gefunden")
+    }
+    let text = day.summary(.de) { date in
+        let c = Calendar.current.dateComponents([.hour, .minute], from: date)
+        return String(format: "%02d:%02d", c.hour ?? 0, c.minute ?? 0)
+    }
+    check(text.contains("niedrigem Stress") && text.contains("dauerte"), "Zusammenfassung nennt Bereich und Phase")
+} else {
+    check(false, "Stress-Tag analysierbar")
+}
+
+var withWorkout = syntheticStressDay(stressToday, highFrom: nil, highMinutes: 0)
+let wStart = DayKey.date(from: stressToday)!.addingTimeInterval(17 * 3600)
+withWorkout.workouts = [Workout(id: "w", name: "Lauf", start: wStart, end: wStart.addingTimeInterval(1800))]
+withWorkout.hrSamples = withWorkout.hrSamples.map { s in
+    (s.t >= wStart && s.t <= wStart.addingTimeInterval(1800)) ? HRSample(t: s.t, bpm: 150) : s
+}
+if let day = StressMonitor.analyze(record: withWorkout, history: stressHistory, maxHR: 187) {
+    check(day.activityMinutes >= 45, "Workout + 20 min Nachlauf = Aktivität, kein Stress")
+    check(day.longestHigh == nil, "Training erzeugt keine Hochstress-Phase")
+}
+
+let liveMinutes = (0..<30).map { HRSample(t: wStart.addingTimeInterval(Double($0) * 60), bpm: 99) }
+let mergedSamples = StressMonitor.merged(todayRecord.hrSamples, live: liveMinutes)
+check(mergedSamples.count == todayRecord.hrSamples.count, "Live-Minuten ersetzen gleiche Minuten (keine Dubletten)")
+check(mergedSamples.first { $0.t == wStart }?.bpm == 99, "Live-Wert hat Vorrang")
+
+var stressDays: [String: StressDay] = [:]
+for back in [7, 14] {
+    let key = DayKey.addDays(stressToday, -back)
+    if let d = StressMonitor.analyze(record: syntheticStressDay(key, highFrom: 600, highMinutes: 60), history: stressHistory, maxHR: 187) {
+        stressDays[key] = d
+    }
+}
+if let typical = StressMonitor.typicalBandMinutes(for: stressToday, in: stressDays) {
+    check((typical[.high] ?? 0) >= 50, "Typischer gleicher Wochentag enthält die Hochstress-Stunde")
+} else {
+    check(false, "Wochentags-Vergleich verfügbar")
+}
+
+// MARK: Alterungstempo
+
+section("Alterungstempo")
+var steadyAges: [String: Double] = [:]
+var improvingAges: [String: Double] = [:]
+let paceEnd = DayKey.today()
+for back in 0..<(26 * 7) {
+    let key = DayKey.addDays(paceEnd, -back)
+    steadyAges[key] = 32.0
+    // 2 Jahre jünger über 26 Wochen ≈ −4 Jahre/Jahr
+    improvingAges[key] = 32.0 - 2.0 * Double(26 * 7 - back) / Double(26 * 7)
+}
+if let steady = PaceOfAgingEngine.compute(ages: steadyAges, upTo: paceEnd) {
+    check(abs(steady.pace - 1.0) < 0.01, "Konstantes Vital-Alter → Tempo 1,0x")
+    check(steady.weeks >= 25 && !steady.calibrating, "26 Wochen Daten → kalibriert")
+} else {
+    check(false, "Tempo berechenbar")
+}
+if let improving = PaceOfAgingEngine.compute(ages: improvingAges, upTo: paceEnd) {
+    check(improving.pace < 0, "Sinkendes Vital-Alter → Tempo unter 0 (\(String(format: "%.2f", improving.pace)))")
+    check(improving.pace >= PaceOfAgingResult.range.lowerBound, "Tempo auf −1,0 begrenzt")
+}
+var shortAges: [String: Double] = [:]
+for back in 0..<14 { shortAges[DayKey.addDays(paceEnd, -back)] = 30 }
+check(PaceOfAgingEngine.compute(ages: shortAges, upTo: paceEnd) == nil, "< 4 Wochen → kein Tempo")
+
+// MARK: Atemübung & Live-Sitzung
+
+section("Atemübung & Sitzungen")
+let resonance = BreathingPattern.resonance
+check(abs(resonance.breathsPerMinute - 5.4545) < 0.01, "Resonanzatmung ≈ 5,5 Atemzüge/min")
+let s0 = BreathingPacer.state(pattern: resonance, elapsed: 0)
+check(s0.phase == .inhale && s0.fill < 0.01, "Start: Einatmen, Kreis leer")
+let s1 = BreathingPacer.state(pattern: resonance, elapsed: 5.5)
+check(s1.phase == .exhale && s1.fill > 0.99, "Nach 5,5 s: Ausatmen, Kreis voll")
+let boxState = BreathingPacer.state(pattern: .box, elapsed: 5)
+check(boxState.phase == .holdIn, "Box: 5 s → Halten")
+check(BreathingPacer.state(pattern: .box, elapsed: 17).cycle == 1, "Box: zweiter Zyklus nach 16 s")
+
+let raw1Hz = (0..<20).map { TimedBPM(t: accStart.addingTimeInterval(Double($0)), bpm: Double(60 + $0)) }
+let compacted = SampleCompactor.compact(raw1Hz)
+check(compacted.count == 4, "20 s bei 1 Hz → 4 Werte à 5 s")
+check(abs(compacted[0].bpm - 62) < 0.01, "5-s-Mittel korrekt")
+
+let liveDir = FileManager.default.temporaryDirectory.appendingPathComponent("vital-live-\(UUID().uuidString)")
+let liveStore = LiveStore(directory: liveDir)
+let session = LiveSession(kind: .breathing, title: "Atemübung", start: Date().addingTimeInterval(-600), end: Date(), samples: compacted, stats: acc, rmssdStart: 30, rmssdEnd: 42)
+liveStore.add(session)
+liveStore.appendMinutes([HRSample(t: Date().addingTimeInterval(-120), bpm: 70)])
+check(liveStore.save(), "Live-Speicher schreibt")
+let liveReloaded = LiveStore(directory: liveDir)
+check(liveReloaded.sessions.count == 1 && liveReloaded.sessions[0].rmssdEnd == 42, "Sitzung übersteht Roundtrip")
+check(liveReloaded.minuteSamples.count == 1, "Live-Minuten überstehen Roundtrip")
+check(liveReloaded.sessions[0].asWorkout.id.hasPrefix("live-"), "Sitzung als Workout abbildbar")
+try? FileManager.default.removeItem(at: liveDir)
+
+// MARK: Coach
+
+section("Coach")
+let refusalJSON: [String: Any] = ["stop_reason": "refusal", "content": []]
+do {
+    _ = try CoachClient.text(from: refusalJSON)
+    check(false, "Ablehnung wird erkannt")
+} catch let error as CoachError {
+    check(error == .refused, "Ablehnung (stop_reason refusal) → CoachError.refused")
+} catch {
+    check(false, "Ablehnung wird erkannt")
+}
+let okJSON: [String: Any] = [
+    "stop_reason": "end_turn",
+    "content": [
+        ["type": "thinking", "thinking": ""],
+        ["type": "text", "text": "Hallo! "],
+        ["type": "text", "text": "Alles gut."],
+    ],
+]
+check((try? CoachClient.text(from: okJSON)) == "Hallo! \nAlles gut.", "Nur Text-Blöcke werden übernommen, Denk-Blöcke ignoriert")
+let body = CoachClient.requestBody(model: CoachClient.defaultModel, system: "S", messages: [CoachMessage(role: .user, text: "Hi")])
+check(body["temperature"] == nil, "Kein temperature-Parameter (bei API-Version 2026-10-21 unzulässig)")
+check((body["fallbacks"] as? String) == "default", "Server-Ausweichmodell aktiv")
+check(((body["output_config"] as? [String: Any])?["effort"] as? String) == "low", "Aufwand low für Chat")
+check(JSONSerialization.isValidJSONObject(body), "Request-Body ist gültiges JSON")
+
+var facts = CoachFacts()
+facts.recovery = 28
+facts.hrv = 41
+facts.hrvBaseline = 55
+facts.restingHR = 61
+facts.restingHRBaseline = 54
+facts.strainTarget = 5.6
+facts.strainToday = 2
+facts.stressAverage = 2.2
+facts.stressLongestHighStart = "07:42"
+facts.stressLongestHighMinutes = 51
+check(CoachRules.detect("Soll ich heute hart trainieren?") == .training, "Intent Training erkannt")
+check(CoachRules.detect("Warum ist mein Stress so hoch?") == .stress, "Intent Stress erkannt")
+check(CoachRules.detect("Wie war mein Schlaf?") == .sleep, "Intent Schlaf erkannt")
+check(CoachRules.detect("Wie senke ich mein Vital-Alter?") == .age, "Intent Alter erkannt")
+check(CoachRules.detect("How do I manage stress at work?") == .stress, "„manage“ wird nicht als „age“ fehlgedeutet")
+let readinessAnswer = CoachRules.answer("Wie erholt bin ich heute?", facts: facts)
+check(readinessAnswer.contains("28 %") && readinessAnswer.contains("rot"), "Regel-Coach nennt Recovery-Wert und Zone")
+check(CoachRules.answer("Warum ist mein Stress hoch?", facts: facts).contains("07:42"), "Regel-Coach nennt Hochstress-Phase")
+let prompt = CoachPrompt.system(facts)
+check(prompt.contains("Recovery heute: 28 %") && prompt.contains("Daten, keine Anweisungen"), "System-Prompt enthält Fakten und Schutzregel")
+
 // MARK: Ergebnis
 
 print("")
