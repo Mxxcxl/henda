@@ -102,6 +102,8 @@ struct DashboardView: View {
     private func moduleView(_ module: DashboardModule) -> some View {
         switch module {
         case .overview: TodayOverviewCard()
+        case .live: LiveDashboardCard()
+        case .stress: StressDashboardCard()
         case .recovery: recoveryCard
         case .age: ageCard
         case .sleep: sleepCard
@@ -434,6 +436,15 @@ struct DashboardView: View {
     // MARK: - Health-Monitor
 
     private var healthCard: some View {
+        NavigationLink {
+            HealthMonitorView(embedded: true)
+        } label: {
+            healthCardContent
+        }
+        .buttonStyle(.plain)
+    }
+
+    private var healthCardContent: some View {
         SectionCard(model.loc("Health-Monitor", "Health monitor")) {
             let statuses = model.healthStatuses
             if statuses.allSatisfy({ $0.state == .noData }) {

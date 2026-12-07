@@ -14,6 +14,15 @@ struct SettingsView: View {
                 connectionSection
                 syncSection
                 notificationsSection
+                Section {
+                    NavigationLink {
+                        HealthMonitorView(embedded: true)
+                    } label: {
+                        Label(model.loc("Health-Monitor", "Health monitor"), systemImage: "heart.text.square")
+                    }
+                }
+                LiveSettingsSection()
+                CoachSettingsSection()
                 ProfileFields(model: model)
                 calculationSection(model: $model)
                 demoSection

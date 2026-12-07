@@ -114,6 +114,22 @@ public final class CoachClient: Sendable {
         ]
     }
 
+    /// Verlauf für die API: beginnt mit einer Nutzer-Nachricht, Rollen wechseln
+    /// sich ab (aufeinanderfolgende gleiche Rollen werden zusammengefasst,
+    /// z. B. wenn eine frühere Anfrage fehlschlug).
+    public static func alternating(_ messages: [CoachMessage]) -> [CoachMessage] {
+        var result: [CoachMessage] = []
+        for message in messages {
+            if result.isEmpty && message.role != .user { continue }
+            if let last = result.last, last.role == message.role {
+                result[result.count - 1].text += "\n\n" + message.text
+            } else {
+                result.append(message)
+            }
+        }
+        return result
+    }
+
     public func chat(system: String, messages: [CoachMessage]) async throws -> String {
         var request = URLRequest(url: Self.endpoint, timeoutInterval: 120)
         request.httpMethod = "POST"

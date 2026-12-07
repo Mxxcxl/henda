@@ -1,4 +1,5 @@
 import SwiftUI
+import Charts
 
 struct AgeDetailView: View {
     @Environment(AppModel.self) private var model
@@ -8,6 +9,7 @@ struct AgeDetailView: View {
             VStack(spacing: 14) {
                 if let result = model.ageResult(for: model.selectedDayKey) {
                     heroCard(result)
+                    PaceOfAgingCard()
                     if result.pulseAge != nil {
                         breakdownCard(result)
                     }
@@ -33,7 +35,7 @@ struct AgeDetailView: View {
         SectionCard {
             if let pulseAge = result.pulseAge, let delta = result.deltaYears {
                 VStack(spacing: 10) {
-                    Text("\(Int(pulseAge.rounded()))")
+                    Text(decimal(pulseAge))
                         .font(.system(size: 72, weight: .bold, design: .rounded))
                         .foregroundStyle(Theme.textPrimary)
                     Text(DashboardView.deltaText(delta))
@@ -184,5 +186,138 @@ struct AgeDetailView: View {
         let rounded = Int(delta.rounded())
         if rounded == 0 { return "±0 J" }
         return rounded < 0 ? "\(rounded) J" : "+\(rounded) J"
+    }
+}
+
+// MARK: - Alterungstempo
+
+/// Wie schnell sich dein Vital-Alter im Verhältnis zur Kalenderzeit ändert.
+struct PaceOfAgingCard: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        SectionCard(model.loc("Alterungstempo", "Pace of aging")) {
+            if let pace = model.paceOfAging {
+                VStack(alignment: .leading, spacing: 14) {
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        Text("\(decimal(pace.pace))x")
+                            .font(.system(size: 44, weight: .bold, design: .rounded))
+                            .foregroundStyle(color(pace.pace))
+                        Text(verdict(pace.pace))
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(Theme.textPrimary)
+                        Spacer()
+                        if pace.calibrating {
+                            PillBadge(text: model.loc("kalibriert · \(pace.weeks)/\(PaceOfAgingEngine.calibrationWeeks) Wochen", "calibrating · \(pace.weeks)/\(PaceOfAgingEngine.calibrationWeeks) weeks"), color: Theme.yellow)
+                        }
+                    }
+                    PaceRuler(pace: pace.pace)
+                    if pace.weekly.count >= 2 {
+                        Chart(pace.weekly) { week in
+                            LineMark(x: .value("Woche", DayKey.date(from: week.weekEnd) ?? Date()), y: .value("Alter", week.age))
+                                .foregroundStyle(Theme.teal)
+                                .interpolationMethod(.monotone)
+                            PointMark(x: .value("Woche", DayKey.date(from: week.weekEnd) ?? Date()), y: .value("Alter", week.age))
+                                .foregroundStyle(Theme.teal)
+                                .symbolSize(18)
+                        }
+                        .chartYScale(domain: .automatic(includesZero: false))
+                        .chartYAxis {
+                            AxisMarks(position: .trailing, values: .automatic(desiredCount: 3)) { _ in
+                                AxisGridLine().foregroundStyle(Theme.stroke)
+                                AxisValueLabel().foregroundStyle(Theme.textSecondary)
+                            }
+                        }
+                        .chartXAxis {
+                            AxisMarks(values: .automatic(desiredCount: 4)) { _ in
+                                AxisValueLabel(format: .dateTime.day().month(.abbreviated))
+                                    .foregroundStyle(Theme.textSecondary)
+                            }
+                        }
+                        .frame(height: 120)
+                    }
+                    Text(model.loc(
+                        "Über \(pace.weeks) Wochen hat sich dein Vital-Alter um \(signed(pace.changeYears)) Jahre verändert. Wird wöchentlich (Sonntag) neu berechnet.",
+                        "Over \(pace.weeks) weeks your Vital Age changed by \(signed(pace.changeYears)) years. Recalculated weekly (Sunday)."
+                    ))
+                    .font(.caption)
+                    .foregroundStyle(Theme.textSecondary)
+                    Text(model.loc(
+                        "1,0x heißt: ein Jahr biologisches Altern pro Kalenderjahr. Unter 1,0x verbessern sich deine Werte (VO₂max, HRV, Ruhepuls, Schlaf, Aktivität), darüber verschlechtern sie sich. Ehrlich: Das ist ein Trend deiner eigenen Tracker-Werte, kein validierter Biomarker wie ein Bluttest – wenige Wochen sind stark verrauscht und werden deshalb zur 1,0x hin gedämpft.",
+                        "1.0x means one year of biological aging per calendar year. Below 1.0x your values (VO₂max, HRV, resting HR, sleep, activity) are improving, above they are getting worse. Honestly: this is a trend of your own tracker values, not a validated biomarker like a blood test – a few weeks are very noisy and are therefore damped towards 1.0x."
+                    ))
+                    .font(.caption2)
+                    .foregroundStyle(Theme.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                }
+            } else {
+                EmptyDataHint(text: model.loc(
+                    "Das Alterungstempo braucht mindestens \(PaceOfAgingEngine.minimumWeeks) Wochen mit Vital-Alter-Werten.",
+                    "Pace of aging needs at least \(PaceOfAgingEngine.minimumWeeks) weeks of Vital Age values."
+                ))
+            }
+        }
+    }
+
+    private func color(_ pace: Double) -> Color {
+        if pace < 0.95 { return Theme.green }
+        if pace <= 1.05 { return Theme.textPrimary }
+        if pace <= 1.5 { return Theme.yellow }
+        return Theme.red
+    }
+
+    private func verdict(_ pace: Double) -> String {
+        if pace < 0.95 { return model.loc("langsamer als die Zeit", "slower than time") }
+        if pace <= 1.05 { return model.loc("im Takt der Zeit", "in step with time") }
+        return model.loc("schneller als die Zeit", "faster than time")
+    }
+
+    private func signed(_ value: Double) -> String {
+        (value > 0 ? "+" : value < 0 ? "−" : "") + decimal(abs(value))
+    }
+}
+
+/// Lineal von −1,0x bis 3,0x mit Markierung.
+struct PaceRuler: View {
+    let pace: Double
+
+    var body: some View {
+        let range = PaceOfAgingResult.range
+        VStack(spacing: 6) {
+            GeometryReader { geo in
+                let width = geo.size.width
+                let x = { (v: Double) -> CGFloat in
+                    CGFloat((v - range.lowerBound) / (range.upperBound - range.lowerBound)) * width
+                }
+                ZStack(alignment: .leading) {
+                    Capsule()
+                        .fill(LinearGradient(colors: [Theme.green, Theme.green, Theme.textSecondary, Theme.yellow, Theme.red],
+                                             startPoint: .leading, endPoint: .trailing))
+                        .frame(height: 6)
+                        .opacity(0.8)
+                    ForEach([-1.0, 0.0, 1.0, 2.0, 3.0], id: \.self) { tick in
+                        Rectangle()
+                            .fill(Color.white.opacity(tick == 1 ? 0.9 : 0.35))
+                            .frame(width: tick == 1 ? 2 : 1, height: tick == 1 ? 16 : 10)
+                            .offset(x: x(tick) - (tick == 1 ? 1 : 0.5))
+                    }
+                    Circle()
+                        .fill(Theme.bg)
+                        .overlay(Circle().stroke(Color.white, lineWidth: 3))
+                        .frame(width: 18, height: 18)
+                        .offset(x: x(Stats.clamp(pace, range.lowerBound, range.upperBound)) - 9)
+                }
+                .frame(height: 18)
+            }
+            .frame(height: 18)
+            HStack {
+                ForEach([-1.0, 0.0, 1.0, 2.0, 3.0], id: \.self) { tick in
+                    Text("\(decimal(tick))x")
+                    if tick < 3 { Spacer() }
+                }
+            }
+            .font(.caption2.monospacedDigit())
+            .foregroundStyle(Theme.textSecondary)
+        }
     }
 }

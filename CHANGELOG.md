@@ -6,6 +6,26 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+### Vital Cockpit 0.2 (Fork von Pulse)
+
+- **Live-Puls per Bluetooth** (Heart Rate Service 0x180D): Fitbit Air mit
+  „Herzfrequenz teilen“, Brustgurte (mit RR-Intervallen → Live-HRV), automatische
+  Wiederverbindung, Hintergrundbetrieb.
+- **Live-Tab:** „Gerade jetzt“-Übersicht, Live-Ticker, Pulsverlauf 5–60 min,
+  Sitzungen (Workout, Atemübung, freie Messung) mit Zonen, Kalorien und Belastung.
+- **Live-Aktivität** auf Sperrbildschirm und in der Dynamic Island.
+- **Live-Stress** (0–3) mit iPhone-Bewegungskontext, optionale Hinweise bei hohem
+  Puls in Ruhe und anhaltendem Stress.
+- **Stress-Monitor:** Bogen 0–3, Tagesverlauf mit Schlaf/Aktivität, Zusammenfassung,
+  Vergleich mit dem typischen Wochentag.
+- **Geführte Atemübung** mit Live-Puls-Rückmeldung.
+- **Alterungstempo** (−1,0x bis 3,0x) aus dem wöchentlichen Vital-Alter.
+- **Coach:** Claude (eigener API-Schlüssel), Apple Intelligence auf dem Gerät oder
+  Offline-Regeln.
+- Neue Tabs: Heute, Live, Coach, Trends, Mehr (Health-Monitor jetzt unter Heute/Mehr).
+
+### Pulse (übernommen)
+
 ### Added
 
 - **Ready-made `Pulse.ipa`** on every GitHub release, built by GitHub Actions, for

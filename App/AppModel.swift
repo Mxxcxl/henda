@@ -4,6 +4,11 @@ import AuthenticationServices
 import BackgroundTasks
 import UIKit
 
+/// Tabs der App.
+enum AppTab: Hashable {
+    case today, live, coach, trends, more
+}
+
 /// Zentrales App-Modell: hält Store, Auth, Einstellungen und die berechneten
 /// Whoop-Metriken (Recovery, Strain, Schlaf) für alle Views bereit.
 @MainActor
@@ -29,6 +34,7 @@ final class AppModel {
         static let moduleOrder = "dashboard.moduleOrder"
         static let hiddenModules = "dashboard.hiddenModules"
         static let language = "app.language"
+        static let coachEngine = "coach.engine"
     }
 
     /// Identifier des Hintergrund-Sync-Tasks (muss in Info.plist unter
@@ -175,6 +181,31 @@ final class AppModel {
     /// UI nicht sichtbar, weil SwiftUI keine Änderung mitbekommt.
     private(set) var journalEntries: [String: JournalEntry] = [:]
 
+    // MARK: - Live, Stress-Monitor, Alterungstempo, Coach
+    // (Setter intern statt private(set), weil die Logik in AppModel+Live.swift
+    // und AppModel+Coach.swift liegt.)
+
+    /// Live-Sitzungen und Minutenwerte des Live-Pulses (lokal gespeichert).
+    let liveStore: LiveStore
+    /// Live-Zentrale (Bluetooth-Puls, Live-Stress, Sitzungen, Live-Aktivität).
+    let live = LiveModel()
+    var liveSessions: [LiveSession] = []
+    var stressDays: [String: StressDay] = [:]
+    /// Persönliche Stress-Referenz (aus den letzten 14 Tagen vor heute).
+    var stressReference: StressReference = .population
+    var paceOfAging: PaceOfAgingResult?
+    var coachMessages: [CoachMessage] = []
+    var coachBusy = false
+    var coachError: String?
+    var coachEngine: CoachEngine {
+        didSet { defaults.set(coachEngine.rawValue, forKey: Keys.coachEngine) }
+    }
+    let coachURL: URL
+    /// Aktiver Tab (für Sprünge, z. B. „Frag den Coach“ aus dem Stress-Monitor).
+    var selectedTab: AppTab = .today
+    /// Vorbelegte Frage für den Coach-Tab.
+    var coachPrefill: String?
+
     private let defaults = UserDefaults.standard
 
     init() {
@@ -183,6 +214,8 @@ final class AppModel {
             .appendingPathComponent("VitalCockpit", isDirectory: true)
         store = MetricsStore(directory: directory)
         journal = JournalStore(directory: directory)
+        liveStore = LiveStore(directory: directory)
+        coachURL = directory.appendingPathComponent("coach-messages.json")
 
         // Lokale Konstante, damit unten nicht self.language (Observable-Getter)
         // gelesen wird, bevor alle Stored Properties initialisiert sind.
@@ -205,6 +238,7 @@ final class AppModel {
         lastSyncAt = (defaults.object(forKey: Keys.lastSync) as? Double).map(Date.init(timeIntervalSince1970:))
         notificationsEnabled = defaults.bool(forKey: Keys.notifications)
         connectedAt = (defaults.object(forKey: Keys.connectedAt) as? Double).map(Date.init(timeIntervalSince1970:))
+        coachEngine = defaults.string(forKey: Keys.coachEngine).flatMap(CoachEngine.init(rawValue:)) ?? .automatic
         selectedDayKey = DayKey.today()
 
         // Modul-Reihenfolge laden; neue Module (künftiger Versionen) hinten anfügen.
@@ -219,7 +253,10 @@ final class AppModel {
                 .compactMap(DashboardModule.init(rawValue:))
         )
 
+        liveSessions = liveStore.sessions
+        coachMessages = Self.loadCoachMessages(from: coachURL)
         recomputeAll()
+        configureLive()
     }
 
     // MARK: - Abgeleitete Konfiguration
@@ -443,6 +480,8 @@ final class AppModel {
             ages[key] = AgeEngine.compute(dateKey: key, inputs: inputs, language: language)
         }
         ageResults = ages
+        recomputeStress()
+        recomputePaceOfAging()
 
         if store.days[selectedDayKey] == nil, let last = keys.last {
             selectedDayKey = last
@@ -609,6 +648,8 @@ final class AppModel {
     func resetAll() {
         store.wipe()
         journal.wipe()
+        wipeLiveData()
+        clearCoach()
         syncLog = []
         lastSyncAt = nil
         connectedAt = nil

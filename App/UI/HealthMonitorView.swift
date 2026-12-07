@@ -2,9 +2,18 @@ import SwiftUI
 
 struct HealthMonitorView: View {
     @Environment(AppModel.self) private var model
+    /// true = innerhalb eines bestehenden NavigationStack (Push aus Heute/Mehr).
+    var embedded = false
 
     var body: some View {
-        NavigationStack {
+        if embedded {
+            content
+        } else {
+            NavigationStack { content }
+        }
+    }
+
+    private var content: some View {
             ZStack {
                 Theme.bg.ignoresSafeArea()
                 ScrollView {
@@ -27,7 +36,6 @@ struct HealthMonitorView: View {
                 }
             }
             .navigationTitle(model.loc("Gesundheit", "Health"))
-        }
     }
 
     private func metricCard(_ status: HealthMetricStatus) -> some View {

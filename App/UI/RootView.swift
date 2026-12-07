@@ -29,15 +29,23 @@ struct MainTabs: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        TabView {
+        @Bindable var model = model
+        TabView(selection: $model.selectedTab) {
             DashboardView()
                 .tabItem { Label(model.loc("Heute", "Today"), systemImage: "gauge.with.needle") }
+                .tag(AppTab.today)
+            LiveView()
+                .tabItem { Label("Live", systemImage: "heart.circle.fill") }
+                .tag(AppTab.live)
+            CoachView()
+                .tabItem { Label("Coach", systemImage: "bubble.left.and.text.bubble.right.fill") }
+                .tag(AppTab.coach)
             TrendsView()
                 .tabItem { Label("Trends", systemImage: "chart.xyaxis.line") }
-            HealthMonitorView()
-                .tabItem { Label(model.loc("Gesundheit", "Health"), systemImage: "heart.text.square.fill") }
+                .tag(AppTab.trends)
             SettingsView()
                 .tabItem { Label(model.loc("Mehr", "More"), systemImage: "gearshape.fill") }
+                .tag(AppTab.more)
         }
         .toolbarBackground(Theme.bg, for: .tabBar)
         .toolbarBackground(.visible, for: .tabBar)

@@ -963,6 +963,15 @@ check(body["temperature"] == nil, "Kein temperature-Parameter (bei API-Version 2
 check((body["fallbacks"] as? String) == "default", "Server-Ausweichmodell aktiv")
 check(((body["output_config"] as? [String: Any])?["effort"] as? String) == "low", "Aufwand low für Chat")
 check(JSONSerialization.isValidJSONObject(body), "Request-Body ist gültiges JSON")
+let messy = [
+    CoachMessage(role: .assistant, text: "Begrüßung"),
+    CoachMessage(role: .user, text: "Frage 1"),
+    CoachMessage(role: .user, text: "Frage 2"),
+    CoachMessage(role: .assistant, text: "Antwort"),
+]
+let cleaned = CoachClient.alternating(messy)
+check(cleaned.count == 2 && cleaned.first?.role == .user, "Verlauf beginnt mit Nutzer, keine doppelten Rollen")
+check(cleaned.first?.text == "Frage 1\n\nFrage 2", "Aufeinanderfolgende Nutzer-Nachrichten werden zusammengefasst")
 
 var facts = CoachFacts()
 facts.recovery = 28

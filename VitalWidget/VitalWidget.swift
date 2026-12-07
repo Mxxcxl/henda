@@ -227,5 +227,6 @@ struct PulseWidgets: WidgetBundle {
     var body: some Widget {
         PulseRecoveryWidget()
         PulseOverviewWidget()
+        LiveHeartActivityWidget()
     }
 }
