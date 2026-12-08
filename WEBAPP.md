@@ -27,13 +27,14 @@ Stress-Tagesverlauf, Workout-Belastung, Kalorien, Atemübung und Coach.
 ## 1. Einmalig: Web-App veröffentlichen (GitHub Pages)
 
 1. Repository auf GitHub, Code auf `main` (macht Claude).
-2. Auf GitHub: **Settings → Pages → Build and deployment → Source: „GitHub Actions“**.
-3. Der Ablauf [`.github/workflows/web.yml`](.github/workflows/web.yml) testet und
-   veröffentlicht bei jeder Änderung an `web/`. Ist Pages erst nach dem ersten
-   Hochladen eingeschaltet worden: unter **Actions → web → „Re-run failed jobs“**
-   einmal neu starten. Adresse danach:
-   **`https://<dein-github-name>.github.io/<name-des-repositorys>/`** (klein
-   geschrieben), für dieses Repository `https://mxxcxl.github.io/vital-/`.
+2. Der Ablauf [`.github/workflows/web.yml`](.github/workflows/web.yml) testet die
+   Web-App bei jeder Änderung an `web/` und schreibt sie in den Zweig `gh-pages`.
+   GitHub schaltet Pages beim ersten `gh-pages`-Zweig normalerweise von selbst ein.
+   Falls nicht: **Settings → Pages → Build and deployment → Source: „Deploy from a
+   branch“ → `gh-pages` / `(root)` → Save**.
+3. Adresse danach: **`https://<dein-github-name>.github.io/<name-des-repositorys>/`**
+   (klein geschrieben), für dieses Repository `https://mxxcxl.github.io/henda/`.
+   Nach einer Änderung dauert es 1–2 Minuten, bis sie online ist.
 
 > **GitHub Pages im kostenlosen GitHub-Plan geht nur mit einem öffentlichen
 > Repository.** Für ein privates Repository mit Pages brauchst du GitHub Pro.

@@ -1,7 +1,7 @@
 name: web
 
 # Testet die Web-App und veröffentlicht sie über GitHub Pages.
-# Einmalig nötig: Settings → Pages → Source: „GitHub Actions“.
+# Veröffentlicht wird über den Zweig gh-pages (siehe Job „deploy“).
 on:
   push:
     branches: [main]
@@ -30,26 +30,29 @@ jobs:
       - name: Tests
         run: node --test web/test/*.test.mjs
 
+  # Schreibt die Web-App in den Zweig gh-pages; GitHub Pages liefert ihn aus
+  # (Settings → Pages → Source: „Deploy from a branch“, gh-pages, / (root)).
   deploy:
     name: Auf GitHub Pages veröffentlichen
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     needs: test
     runs-on: ubuntu-latest
     permissions:
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      contents: write
     steps:
       - uses: actions/checkout@v4
-      - name: Seite zusammenstellen (ohne Tests)
+      - name: Web-App in den Zweig gh-pages schreiben (ohne Tests)
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          mkdir _site
-          cp -r web/index.html web/styles.css web/manifest.webmanifest web/sw.js web/js web/icons _site/
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: _site
-      - id: deployment
-        uses: actions/deploy-pages@v4
+          site="$RUNNER_TEMP/site"
+          mkdir -p "$site"
+          cp -r web/index.html web/styles.css web/manifest.webmanifest web/sw.js web/js web/icons "$site/"
+          touch "$site/.nojekyll"
+          cd "$site"
+          git init -q -b gh-pages
+          git config user.name "github-actions[bot]"
+          git config user.email "41898217+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Web-App veröffentlichen (${GITHUB_SHA::7})"
+          git push -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" gh-pages
