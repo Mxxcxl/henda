@@ -951,7 +951,8 @@ function bind() {
     S.settings = store.settings.set({ [key]: value });
     S.refCache = null;
     if (key === 'keepScreenOn') updateWakeLock();
-    if (el.type === 'checkbox' || el.tagName === 'SELECT') render();
+    if (key === 'googleClientId') G.prepare(value);
+    if (el.type === 'checkbox' || el.tagName === 'SELECT' || key === 'googleClientId') render();
   });
   document.body.addEventListener('input', (ev) => {
     if (ev.target.id === 'coach-input') S.coach.draft = ev.target.value;
@@ -995,6 +996,7 @@ function init() {
   if (VIEWS[v]) S.view = v;
   bind();
   render();
+  G.prepare(S.settings.googleClientId);
   setInterval(tick, 1000);
   setInterval(flushMinutes, 60000);
   if ('serviceWorker' in navigator && location.protocol === 'https:') {

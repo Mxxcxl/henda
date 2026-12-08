@@ -42,26 +42,83 @@ function loadGIS() {
   });
 }
 
-/** Muss aus einem Tippen heraus aufgerufen werden (Pop-up-Regel). */
-export async function signIn(clientId) {
-  if (!clientId) throw new Error('Zuerst die OAuth-Client-ID unter „Google Health“ eintragen.');
-  await loadGIS();
-  return new Promise((resolve, reject) => {
-    const client = window.google.accounts.oauth2.initTokenClient({
-      client_id: clientId.trim(),
-      scope: SCOPES.join(' '),
-      callback: (resp) => {
-        if (resp.error) {
-          reject(new Error(`Google: ${resp.error_description || resp.error}`));
-          return;
-        }
-        token = { value: resp.access_token, expires: Date.now() + Number(resp.expires_in || 3600) * 1000 };
-        sessionStorage.setItem('vc.google.token', JSON.stringify(token));
-        resolve();
-      },
-      error_callback: (err) => reject(new Error(`Google-Anmeldung abgebrochen (${err?.type || 'unbekannt'}).`)),
+// iOS erlaubt das Anmelde-Pop-up nur, wenn es direkt beim Tippen geöffnet wird –
+// nicht erst nach dem Laden eines Skripts. Darum wird der Token-Client vorher
+// vorbereitet (prepare) und signIn ruft ihn ohne Wartezeit auf.
+let tokenClient = null;
+let preparedFor = '';
+let preparing = null;
+let preparingFor = '';
+let prepareError = '';
+let pending = null; // {resolve, reject} der laufenden Anmeldung
+
+function settle(kind, value) {
+  const p = pending;
+  pending = null;
+  if (p) p[kind](value);
+}
+
+const POPUP_HINT =
+  ' Der Browser hat das Anmeldefenster nicht geöffnet. Pop-ups für diese Seite erlauben und erneut tippen; manche Browser (z. B. Bluefy) können das technisch nicht.';
+
+/** Lädt Google-Skript und Token-Client im Voraus. Mehrfach aufrufbar. */
+export function prepare(clientId) {
+  const id = (clientId || '').trim();
+  if (!id) return Promise.resolve(false);
+  if (tokenClient && preparedFor === id) return Promise.resolve(true);
+  if (preparing && preparingFor === id) return preparing;
+  preparingFor = id;
+  prepareError = '';
+  preparing = loadGIS()
+    .then(() => {
+      tokenClient = window.google.accounts.oauth2.initTokenClient({
+        client_id: id,
+        scope: SCOPES.join(' '),
+        callback: (resp) => {
+          if (resp.error) {
+            settle('reject', new Error(`Google: ${resp.error_description || resp.error}`));
+            return;
+          }
+          token = { value: resp.access_token, expires: Date.now() + Number(resp.expires_in || 3600) * 1000 };
+          sessionStorage.setItem('vc.google.token', JSON.stringify(token));
+          settle('resolve');
+        },
+        error_callback: (err) => {
+          const type = err?.type || 'unbekannt';
+          settle('reject', new Error(`Google-Anmeldung abgebrochen (${type}).${type === 'popup_failed_to_open' ? POPUP_HINT : ''}`));
+        },
+      });
+      preparedFor = id;
+      return true;
+    })
+    .catch((e) => {
+      prepareError = e.message;
+      return false;
+    })
+    .finally(() => {
+      preparing = null;
     });
-    client.requestAccessToken({ prompt: '' });
+  return preparing;
+}
+
+/** Muss direkt aus einem Tippen heraus aufgerufen werden (Pop-up-Regel). Kein await davor! */
+export function signIn(clientId) {
+  const id = (clientId || '').trim();
+  if (!id) return Promise.reject(new Error('Zuerst die OAuth-Client-ID unter „Google Health“ eintragen.'));
+  if (!tokenClient || preparedFor !== id) {
+    prepare(id);
+    return Promise.reject(
+      new Error(prepareError || 'Die Google-Anmeldung wird gerade vorbereitet – in ein bis zwei Sekunden noch einmal tippen.'),
+    );
+  }
+  if (pending) settle('reject', new Error('Neue Anmeldung gestartet.'));
+  return new Promise((resolve, reject) => {
+    pending = { resolve, reject };
+    try {
+      tokenClient.requestAccessToken({ prompt: '' });
+    } catch (e) {
+      settle('reject', e);
+    }
   });
 }
 
