@@ -1,0 +1,147 @@
+// Coach: Offline-Regeln aus deinen Werten (ohne KI, ohne Internet) oder
+// Claude über deinen eigenen API-Schlüssel. Mit Schlüssel gehen deine Frage
+// und eine Zusammenfassung deiner Kennzahlen an Anthropic.
+
+import { alternating, dec, hm } from './core.js';
+
+export const SUGGESTIONS = [
+  'Wie erholt bin ich heute?',
+  'Soll ich heute hart trainieren?',
+  'Warum ist mein Stress hoch?',
+  'Wie war mein Schlaf?',
+  'Wie senke ich meinen Ruhepuls?',
+  'Wie verbessere ich meine VO₂max?',
+];
+
+/**
+ * Kennzahlen als Text (für Claude und für die Offline-Antworten).
+ * ctx: {profile, bpm, liveStress, day (Stress-Tag), google: {today, yesterday, last7}, sessionsToday}
+ */
+export function facts(ctx) {
+  const lines = [];
+  const p = ctx.profile;
+  lines.push(`Profil: ${p.age} Jahre, Ruhepuls-Einstellung ${p.restingHR} bpm, Maxpuls ${p.maxHR} bpm, ${p.weightKg} kg.`);
+  if (ctx.bpm) lines.push(`Puls jetzt (live): ${ctx.bpm} bpm.`);
+  if (ctx.liveStress?.kind === 'value') lines.push(`Live-Stress jetzt: ${dec(ctx.liveStress.value)} von 3.`);
+  if (ctx.day) {
+    const b = ctx.day.bandMinutes;
+    lines.push(`Stress heute: niedrig ${hm(b.low)} h, mittel ${hm(b.medium)} h, hoch ${hm(b.high)} h; Ø ${ctx.day.average !== null ? dec(ctx.day.average) : '–'}.`);
+    if (ctx.day.longestHigh) {
+      const minutes = Math.round((ctx.day.longestHigh.end - ctx.day.longestHigh.start) / 60000);
+      lines.push(`Längste Phase mit hohem Stress: ab ${new Date(ctx.day.longestHigh.start).toTimeString().slice(0, 5)}, ${minutes} Minuten.`);
+    }
+  }
+  const g = ctx.google || {};
+  if (g.today?.restingHR) lines.push(`Ruhepuls heute (Google): ${Math.round(g.today.restingHR)} bpm.`);
+  if (g.avgRestingHR) lines.push(`Ruhepuls Ø 7 Tage: ${Math.round(g.avgRestingHR)} bpm.`);
+  if (g.today?.hrv) lines.push(`HRV letzte Nacht (Google): ${Math.round(g.today.hrv)} ms.`);
+  if (g.avgHrv) lines.push(`HRV Ø 7 Tage: ${Math.round(g.avgHrv)} ms.`);
+  if (g.today?.mainSleepMinutes) lines.push(`Schlaf letzte Nacht: ${hm(g.today.mainSleepMinutes)} h.`);
+  if (g.avgSleep) lines.push(`Schlaf Ø 7 Nächte: ${hm(g.avgSleep)} h.`);
+  if (g.today?.steps) lines.push(`Schritte heute: ${g.today.steps}.`);
+  if (ctx.sessionsToday?.length) {
+    lines.push(`Live-Sitzungen heute: ${ctx.sessionsToday.map((s) => `${s.title} ${Math.round(s.minutes)} min, Belastung ${dec(s.strain)}`).join('; ')}.`);
+  }
+  return lines.join('\n');
+}
+
+const has = (text, words) => words.some((w) => text.includes(w));
+
+/** Feste Regeln – ehrlich, wenn Daten fehlen. */
+export function rulesAnswer(question, ctx) {
+  const q = question.toLowerCase();
+  const g = ctx.google || {};
+  const missingGoogle = 'Dafür fehlen mir Werte von Google (Ruhepuls, HRV, Schlaf). Verbinde Google Health unter „Mehr“ – oder trag deinen Ruhepuls dort selbst ein.';
+
+  if (has(q, ['erhol', 'recovery', 'fit heute'])) {
+    if (!g.today?.hrv && !g.today?.restingHR) return missingGoogle;
+    const parts = [];
+    let score = 0;
+    if (g.today?.hrv && g.avgHrv) {
+      const d = (g.today.hrv - g.avgHrv) / g.avgHrv;
+      score += d > 0.05 ? 1 : d < -0.1 ? -1 : 0;
+      parts.push(`HRV ${Math.round(g.today.hrv)} ms (Ø ${Math.round(g.avgHrv)})`);
+    }
+    if (g.today?.restingHR && g.avgRestingHR) {
+      const d = g.today.restingHR - g.avgRestingHR;
+      score += d < -1 ? 1 : d > 3 ? -1 : 0;
+      parts.push(`Ruhepuls ${Math.round(g.today.restingHR)} (Ø ${Math.round(g.avgRestingHR)})`);
+    }
+    if (g.today?.mainSleepMinutes) {
+      score += g.today.mainSleepMinutes >= 420 ? 1 : g.today.mainSleepMinutes < 360 ? -1 : 0;
+      parts.push(`Schlaf ${hm(g.today.mainSleepMinutes)} h`);
+    }
+    const verdict = score >= 1 ? 'Gut erholt.' : score <= -1 ? 'Eher nicht erholt.' : 'Normal erholt.';
+    return `${verdict} ${parts.join(', ')}. Das ist eine grobe Einordnung aus wenigen Werten, keine Messung.`;
+  }
+  if (has(q, ['trainier', 'training', 'workout', 'hart'])) {
+    const tired = (g.today?.hrv && g.avgHrv && g.today.hrv < g.avgHrv * 0.9) || (g.today?.mainSleepMinutes && g.today.mainSleepMinutes < 360);
+    if (!g.today) return `${missingGoogle} Ohne diese Werte: Wenn du dich frisch fühlst, ist eine harte Einheit okay; sonst locker im Bereich Leicht bis Moderat.`;
+    return tired
+      ? 'Heute eher locker: HRV unter deinem Schnitt oder kurzer Schlaf. 30–45 Minuten im Bereich Leicht bis Moderat, hart dann morgen.'
+      : 'Deine Werte sprechen nicht gegen eine harte Einheit. Gut aufwärmen und auf dein Gefühl hören.';
+  }
+  if (has(q, ['stress'])) {
+    if (!ctx.day) return 'Für heute habe ich noch zu wenig Puls (mindestens 30 Minuten). Verbinde den Fitbit Air auf „Live“ oder lade die Werte von Google.';
+    const b = ctx.day.bandMinutes;
+    let text = `Heute: niedrig ${hm(b.low)} h, mittel ${hm(b.medium)} h, hoch ${hm(b.high)} h.`;
+    if (ctx.day.longestHigh) {
+      const minutes = Math.round((ctx.day.longestHigh.end - ctx.day.longestHigh.start) / 60000);
+      text += ` Die längste hohe Phase begann um ${new Date(ctx.day.longestHigh.start).toTimeString().slice(0, 5)} und dauerte ${minutes} Minuten.`;
+    }
+    text += ' Der Wert kommt nur aus dem Puls – Kaffee, Hitze, Krankheit oder ein Spaziergang ohne Workout-Eintrag erhöhen ihn auch. Wenn du magst: 3 Minuten Resonanzatmung unter „Atmen“.';
+    return text;
+  }
+  if (has(q, ['schlaf', 'geschlafen'])) {
+    if (!g.today?.mainSleepMinutes) return 'Ich habe keine Schlafdaten. Die kommen nur von Google Health (unter „Mehr“ verbinden).';
+    const avg = g.avgSleep ? ` (Ø 7 Nächte ${hm(g.avgSleep)} h)` : '';
+    const advice = g.today.mainSleepMinutes < 420 ? ' Unter 7 Stunden: Am meisten hilft eine feste Zubettgehzeit.' : ' Das ist im empfohlenen Bereich.';
+    return `Letzte Nacht ${hm(g.today.mainSleepMinutes)} h geschlafen${avg}.${advice}`;
+  }
+  if (has(q, ['ruhepuls'])) {
+    return 'Der Ruhepuls sinkt vor allem durch regelmäßiges Ausdauertraining (3–4× pro Woche, überwiegend locker), genug Schlaf und wenig Alkohol. Veränderungen sieht man meist nach 4–8 Wochen.';
+  }
+  if (has(q, ['vo2', 'vo₂', 'ausdauer', 'kondition'])) {
+    const hi = Math.round(ctx.profile.maxHR * 0.95);
+    const lo = Math.round(ctx.profile.maxHR * 0.85);
+    return `Am wirksamsten: 1–2× pro Woche Intervalle (z. B. 4×4 Minuten bei 85–95 % Maxpuls, bei dir ${lo}–${hi} bpm, 3 Minuten locker dazwischen) plus 2–3 lockere Einheiten. Nach 6–8 Wochen ist eine Verbesserung typischerweise messbar.`;
+  }
+  if (has(q, ['puls'])) {
+    return ctx.bpm ? `Dein Puls ist gerade ${ctx.bpm} bpm.` : 'Gerade kommt kein Live-Puls. Auf „Live“ den Fitbit Air verbinden.';
+  }
+  return 'Das kann ich offline nicht beantworten. Ich kenne feste Antworten zu Erholung, Training, Stress, Schlaf, Ruhepuls und VO₂max. Für freie Fragen trag unter „Mehr“ einen Claude-Schlüssel ein.';
+}
+
+const SYSTEM = `Du bist der Coach in der App „Vital Cockpit“ für einen Fitbit Air. Antworte auf Deutsch, kurz (höchstens 6 Sätze), konkret und ehrlich.
+Nutze nur die Werte unten; erfinde keine Zahlen. Wenn Werte fehlen, sag das.
+Der Stresswert ist eine Schätzung aus dem Puls (0–3), keine Messung von Stresshormonen.
+Kein Ersatz für ärztlichen Rat. Bei Brustschmerz, Atemnot oder Ohnmacht: sofort Notruf 112.`;
+
+/** Fragt Claude (direkt aus dem Browser mit dem Schlüssel des Nutzers). */
+export async function askClaude(key, history, ctx) {
+  const res = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: {
+      'x-api-key': key.trim(),
+      'anthropic-version': '2026-10-21',
+      'anthropic-beta': 'server-side-fallback-2026-07-01',
+      'anthropic-dangerous-direct-browser-access': 'true',
+      'content-type': 'application/json',
+    },
+    body: JSON.stringify({
+      model: 'claude-opus-5-5',
+      max_tokens: 8000,
+      output_config: { effort: 'low' },
+      fallbacks: 'default',
+      system: [{ type: 'text', text: `${SYSTEM}\n\nDeine Werte (Stand ${new Date().toLocaleString('de-DE')}):\n${facts(ctx)}`, cache_control: { type: 'ephemeral' } }],
+      messages: alternating(history).map((m) => ({ role: m.role, content: m.text })),
+    }),
+  });
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(`Claude: HTTP ${res.status} – ${json.error?.message || 'unbekannter Fehler'}`);
+  if (json.stop_reason === 'refusal') throw new Error('Claude hat die Antwort abgelehnt.');
+  const text = (json.content || []).filter((b) => b.type === 'text').map((b) => b.text).join('\n').trim();
+  if (!text) throw new Error('Claude hat keinen Text geliefert.');
+  return text;
+}
+

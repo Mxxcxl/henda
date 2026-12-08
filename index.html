@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b0f14">
+  <meta name="color-scheme" content="dark">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Vital">
+  <meta name="description" content="Live-Puls, Stress-Monitor, Atemübung und Coach für den Fitbit Air – direkt im Browser.">
+  <title>Vital Cockpit</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./icons/icon-180.png">
+  <link rel="stylesheet" href="./styles.css">
+  <script>window.VC_VERSION = '1.0.1';</script>
+  <script>
+    // Schutz gegen leere Seite: zeigt Fehler sichtbar an, statt still zu scheitern.
+    // Läuft vor der App, auch wenn deren Dateien nicht laden oder abstürzen.
+    (function () {
+      var shown = false;
+      function box(text) {
+        var el = document.getElementById('vc-fatal');
+        if (!el) {
+          el = document.createElement('div');
+          el.id = 'vc-fatal';
+          el.setAttribute('role', 'alert');
+          el.style.cssText = 'position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top) + 12px);z-index:99999;background:#2a1414;color:#fff;border:1px solid #EF5350;border-radius:14px;padding:14px;font:15px/1.4 -apple-system,system-ui,sans-serif;max-height:70vh;overflow:auto';
+          var h = document.createElement('div');
+          h.style.cssText = 'font-weight:700;margin-bottom:6px';
+          h.textContent = 'Vital Cockpit hat ein Problem';
+          var t = document.createElement('div');
+          t.id = 'vc-fatal-text';
+          t.style.cssText = 'font:12px/1.4 ui-monospace,Menlo,monospace;color:#ffb4b0;word-break:break-word;margin-bottom:10px';
+          var n = document.createElement('div');
+          n.style.cssText = 'font-size:13px;color:#ddd;margin-bottom:10px';
+          n.textContent = 'Deine gespeicherten Messdaten bleiben bei beiden Knöpfen erhalten.';
+          var b1 = document.createElement('button');
+          b1.textContent = 'Neu laden';
+          b1.style.cssText = 'min-height:44px;padding:0 16px;margin:0 8px 8px 0;border-radius:10px;border:0;background:#33cdb9;color:#04201c;font-weight:700;font-size:15px';
+          b1.onclick = function () { location.reload(); };
+          var b2 = document.createElement('button');
+          b2.textContent = 'Zwischenspeicher leeren';
+          b2.style.cssText = 'min-height:44px;padding:0 16px;margin:0 8px 8px 0;border-radius:10px;border:1px solid #666;background:transparent;color:#fff;font-size:15px';
+          b2.onclick = function () {
+            var jobs = [];
+            if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) {
+              jobs.push(navigator.serviceWorker.getRegistrations().then(function (rs) { return Promise.all(rs.map(function (r) { return r.unregister(); })); }));
+            }
+            if (window.caches) jobs.push(caches.keys().then(function (ks) { return Promise.all(ks.map(function (k) { return caches.delete(k); })); }));
+            Promise.all(jobs).catch(function () {}).then(function () { location.reload(); });
+          };
+          el.appendChild(h); el.appendChild(t); el.appendChild(n); el.appendChild(b1); el.appendChild(b2);
+          document.body.appendChild(el);
+        }
+        document.getElementById('vc-fatal-text').textContent = text;
+        shown = true;
+      }
+      function whenBody(text) {
+        if (document.body) box(text); else document.addEventListener('DOMContentLoaded', function () { box(text); });
+      }
+      window.addEventListener('error', function (e) {
+        var t = e.target;
+        if (t && t !== window && t.tagName) {
+          if (t.tagName === 'SCRIPT') whenBody('Datei konnte nicht geladen werden: ' + (t.src || '').split('/').slice(-2).join('/'));
+          return; // Bilder, Schriften u. Ä. sind nicht kritisch
+        }
+        var where = e.filename ? ' (' + e.filename.split('/').slice(-2).join('/') + ':' + e.lineno + ')' : '';
+        whenBody((e.message || 'Unbekannter Fehler') + where);
+      }, true);
+      window.addEventListener('unhandledrejection', function (e) {
+        var r = e.reason;
+        whenBody('Fehler: ' + ((r && r.message) || String(r)));
+      });
+      // Notbremse: nach 5 s müssten die Tabs gezeichnet sein.
+      setTimeout(function () {
+        var tabs = document.getElementById('tabs');
+        if (!shown && tabs && !tabs.children.length) whenBody('Die App ist nicht gestartet (Tabs fehlen). Vermutlich fehlt eine Datei oder der Browser unterstützt sie nicht.');
+      }, 5000);
+    })();
+  </script>
+  <script type="module" src="./js/app.js"></script>
+</head>
+<body>
+  <div id="alert" class="alert-toast" aria-live="assertive"></div>
+  <main id="main" class="app" aria-live="polite">
+    <noscript><p style="padding:20px">Vital Cockpit braucht JavaScript.</p></noscript>
+  </main>
+  <nav class="tabs" aria-label="Bereiche"><div class="inner" id="tabs"></div></nav>
+</body>
+</html>

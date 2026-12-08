@@ -1,0 +1,50 @@
+// Service Worker: hält die App-Dateien offline bereit. Daten liegen nicht hier,
+// sondern im localStorage. Bei neuer Version VERSION erhöhen.
+const VERSION = 'vc-web-1.0.1';
+const FILES = [
+  './',
+  './index.html',
+  './styles.css',
+  './manifest.webmanifest',
+  './js/app.js',
+  './js/core.js',
+  './js/store.js',
+  './js/ble.js',
+  './js/google.js',
+  './js/coach.js',
+  './icons/icon.svg',
+  './icons/icon-180.png',
+  './icons/icon-192.png',
+  './icons/icon-512.png',
+];
+
+self.addEventListener('install', (event) => {
+  event.waitUntil(caches.open(VERSION).then((cache) => cache.addAll(FILES)).then(() => self.skipWaiting()));
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    caches
+      .keys()
+      .then((keys) => Promise.all(keys.filter((k) => k !== VERSION).map((k) => caches.delete(k))))
+      .then(() => self.clients.claim()),
+  );
+});
+
+// Eigene Dateien: erst Netz (damit Updates ankommen), sonst Cache.
+// Fremde Adressen (Google, Anthropic) gehen ungecacht durch.
+self.addEventListener('fetch', (event) => {
+  const url = new URL(event.request.url);
+  if (event.request.method !== 'GET' || url.origin !== self.location.origin) return;
+  event.respondWith(
+    fetch(event.request)
+      .then((response) => {
+        if (response.ok) {
+          const copy = response.clone();
+          caches.open(VERSION).then((cache) => cache.put(event.request, copy));
+        }
+        return response;
+      })
+      .catch(() => caches.match(event.request, { ignoreSearch: true }).then((hit) => hit || caches.match('./index.html'))),
+  );
+});
