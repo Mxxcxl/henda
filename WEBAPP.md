@@ -1,0 +1,127 @@
+# Vital Cockpit als Web-App (iPhone, Android, Computer)
+
+Die Web-App im Ordner [`web/`](web) ist die Variante ohne Xcode und ohne Mac.
+Sie läuft im Browser, holt den **Live-Puls direkt per Bluetooth vom Fitbit Air**
+und rechnet mit denselben Formeln wie die iPhone-App: Zonen, Live-Stress,
+Stress-Tagesverlauf, Workout-Belastung, Kalorien, Atemübung und Coach.
+
+> Kein Medizinprodukt. Alle Werte sind Schätzungen aus dem Puls.
+
+---
+
+## Was geht – und was nicht (ehrlich)
+
+| | Web-App | iPhone-App |
+|---|---|---|
+| Live-Puls vom Fitbit Air | ✅ in Bluefy (iPhone), Chrome (Android/Mac/Windows) | ✅ |
+| Live-Puls in Safari auf dem iPhone | ❌ Safari kann kein Web Bluetooth | ✅ |
+| Messen bei gesperrtem iPhone / im Hintergrund | ❌ nur solange Seite offen und Bildschirm an | ✅ |
+| Live-Aktivität, Dynamic Island, Widgets, Mitteilungen | ❌ | ✅ |
+| Stress-Monitor, Atemübung, Workout, Coach | ✅ | ✅ |
+| Tageswerte von Google (Schlaf, HRV, Ruhepuls, Schritte) | ⚠️ experimentell, ungetestet | ✅ |
+| Vital-Alter, Alterungstempo, Recovery, Trends | ❌ noch nicht | ✅ |
+| Daten | nur im Browser dieses Geräts | nur auf dem iPhone |
+
+---
+
+## 1. Einmalig: Web-App veröffentlichen (GitHub Pages)
+
+1. Repository auf GitHub, Code auf `main` (macht Claude).
+2. Auf GitHub: **Settings → Pages → Build and deployment → Source: „GitHub Actions“**.
+3. Der Ablauf [`.github/workflows/web.yml`](.github/workflows/web.yml) testet und
+   veröffentlicht bei jeder Änderung an `web/`. Adresse danach:
+   **`https://<dein-github-name>.github.io/vital-cockpit/`** (klein geschrieben).
+
+> **GitHub Pages im kostenlosen GitHub-Plan geht nur mit einem öffentlichen
+> Repository.** Für ein privates Repository mit Pages brauchst du GitHub Pro.
+> Öffentlich heißt: Jeder kann den **Code** lesen. Deine **Gesundheitsdaten** sind nie
+> im Repository – sie liegen nur im Browser deines Handys. Im Code stehen keine
+> Schlüssel oder Passwörter. Die Web-Adresse selbst ist bei GitHub Pages immer
+> öffentlich erreichbar, auch mit privatem Repository.
+
+---
+
+## 2. Auf dem iPhone einrichten
+
+1. **Google-Health-App** → *Verbindungen* → *Fitbit Air* → **Herzfrequenz teilen**
+   einschalten. Ohne das sendet das Band keinen Puls an fremde Apps.
+2. Im App Store den kostenlosen Browser **„Bluefy – Web BLE Browser“** laden.
+   Safari kann keine Bluetooth-Geräte ansprechen, Bluefy kann es.
+3. In Bluefy die Adresse aus Schritt 1 öffnen.
+4. Tab **Live** → **Fitbit Air verbinden** → Band in der Liste wählen.
+5. Profil unter **Mehr** eintragen (Alter, Gewicht, Ruhepuls). Davon hängen Zonen,
+   Kalorien und Stress ab.
+
+**Gut zu wissen**
+
+- Die Seite hält den Bildschirm an, solange gemessen wird, wenn der Browser das
+  erlaubt. Sperrst du das iPhone oder wechselst die App, entsteht eine Lücke.
+- Bluefy hat im App Store gemischte Bewertungen; einzelne Nutzer berichten, dass
+  Seiten auf neueren iPhones hängen. Ob es mit deinem Fitbit Air klappt, zeigt
+  erst der Versuch. Alternative ab iOS 26: die App „WebBLE“, die Web Bluetooth in
+  Safari bringen soll – nicht getestet.
+- In Safari kannst du die Seite über *Teilen → Zum Home-Bildschirm* wie eine App
+  ablegen. Dort läuft alles **außer** Bluetooth. Die Daten von Safari und Bluefy
+  sind getrennt.
+- Ohne Gerät: **Live → „Ohne Gerät ausprobieren (Simulation)“**. Simulierte Werte
+  werden nie gespeichert.
+
+---
+
+## 3. Optional: Tageswerte von Google Health (experimentell)
+
+Damit kommen Ruhepuls, nächtliche HRV, Schlaf, Schritte und der heutige
+Puls-Verlauf in die Web-App. **Ungetestet:** Ob Google die Health-API direkt aus
+dem Browser zulässt (CORS), konnte noch niemand prüfen. Klappt es nicht, zeigt die
+App den Fehler unter *Mehr → Google Health*; alles andere läuft weiter.
+
+1. Schritte 1–4 aus [`SETUP.md`](SETUP.md) → *Teil 1: Google Cloud*
+   (Projekt, Google Health API aktivieren, Zustimmungsbildschirm im Testmodus mit
+   dir als Testnutzer, die vier Bereiche).
+2. *Anmeldedaten → OAuth-Client-ID → Typ **Webanwendung***.
+   - **Autorisierte JavaScript-Ursprünge:** `https://<dein-github-name>.github.io`
+     (ohne `/vital-cockpit`, ohne Schrägstrich am Ende).
+   - Weiterleitungs-URIs: leer lassen.
+3. Client-ID kopieren (endet auf `.apps.googleusercontent.com`) und in der Web-App
+   unter **Mehr → Google Health** eintragen. Ein Client-Secret wird nicht gebraucht.
+4. **Mit Google verbinden** → **Jetzt laden**.
+
+Google gibt Webseiten nur etwa **eine Stunde** Zugang (kein Dauer-Token). Danach
+einfach erneut verbinden. Ob die Google-Anmeldung als Pop-up in Bluefy
+funktioniert, ist ebenfalls ungetestet.
+
+---
+
+## 4. Coach
+
+Ohne Einstellungen antwortet der **Offline-Coach** mit festen Regeln aus deinen
+Werten. Mit einem eigenen **Claude-API-Schlüssel** (*Mehr → Coach*) antwortet
+Claude frei. Dann gehen deine Frage und eine Zusammenfassung deiner Kennzahlen
+an Anthropic, und jede Frage kostet bei Anthropic Geld. Der Schlüssel bleibt nur
+im Browser dieses Geräts.
+
+---
+
+## 5. Daten und Datenschutz
+
+- Alles liegt im `localStorage` des Browsers auf diesem Gerät: Minutenwerte des
+  Pulses (62 Tage), Sitzungen, Coach-Verlauf, Einstellungen.
+- Es gibt keinen eigenen Server. Netzwerkverkehr nur zu GitHub Pages (App-Dateien),
+  zu Google (nur wenn du Google Health verbindest) und zu Anthropic (nur mit
+  Claude-Schlüssel).
+- *Mehr → Daten → Als Datei sichern* lädt alles als JSON herunter
+  (ohne Claude-Schlüssel). *Alles löschen* entfernt alle Daten dieser Web-App.
+- Löschst du die Website-Daten von Bluefy, sind die Werte weg.
+
+---
+
+## Entwicklung
+
+```bash
+node --test web/test/*.test.mjs          # Kernlogik testen
+cd web && python3 -m http.server 8000    # lokal ansehen: http://localhost:8000
+```
+
+Web Bluetooth funktioniert nur über `https://` oder `http://localhost`.
+Die Kernformeln in [`web/js/core.js`](web/js/core.js) entsprechen denen in
+`Core/Live` und `Core/Metrics` der iPhone-App.

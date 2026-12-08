@@ -6,6 +6,17 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+### Web-App 1.0
+
+- **Web-App** in `web/` (ohne Build-Schritt, läuft auf GitHub Pages): Live-Puls per
+  Web Bluetooth vom Fitbit Air (iPhone über den Browser Bluefy), Zonen, Live-Stress,
+  Stress-Tagesverlauf mit Wochentagsvergleich, Workout und freie Messung mit
+  Belastung und Kalorien, geführte Atemübung, Coach (Offline-Regeln oder Claude mit
+  eigenem Schlüssel), Simulation ohne Gerät, Google Health (experimentell).
+- Gleiche Formeln wie die iPhone-App, 18 Tests (`node --test web/test/*.test.mjs`).
+- Ablauf `.github/workflows/web.yml`: Tests und Veröffentlichung auf GitHub Pages.
+- Anleitung mit ehrlichen Grenzen: `WEBAPP.md`.
+
 ### Vital Cockpit 0.2 (Fork von Pulse)
 
 - **Live-Puls per Bluetooth** (Heart Rate Service 0x180D): Fitbit Air mit

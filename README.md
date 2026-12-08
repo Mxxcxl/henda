@@ -16,6 +16,11 @@ Coach-Fragen samt Kennzahlen-Zusammenfassung an Anthropic.
 > alle Werte sind Schätzungen. Lizenz: Apache-2.0 (siehe [`LICENSE`](LICENSE),
 > [`NOTICE`](NOTICE)).
 
+> **Ohne Mac und Xcode:** Es gibt zusätzlich eine **Web-App** (Ordner `web/`) mit
+> Live-Puls per Bluetooth, Stress-Monitor, Atemübung und Coach. Auf dem iPhone läuft
+> sie im Browser **Bluefy** (Safari kann kein Bluetooth). Einrichtung und ehrliche
+> Grenzen: [`WEBAPP.md`](WEBAPP.md).
+
 ---
 
 ## Was die App kann
