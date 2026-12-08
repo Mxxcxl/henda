@@ -29,8 +29,11 @@ Stress-Tagesverlauf, Workout-Belastung, Kalorien, Atemübung und Coach.
 1. Repository auf GitHub, Code auf `main` (macht Claude).
 2. Auf GitHub: **Settings → Pages → Build and deployment → Source: „GitHub Actions“**.
 3. Der Ablauf [`.github/workflows/web.yml`](.github/workflows/web.yml) testet und
-   veröffentlicht bei jeder Änderung an `web/`. Adresse danach:
-   **`https://<dein-github-name>.github.io/vital-cockpit/`** (klein geschrieben).
+   veröffentlicht bei jeder Änderung an `web/`. Ist Pages erst nach dem ersten
+   Hochladen eingeschaltet worden: unter **Actions → web → „Re-run failed jobs“**
+   einmal neu starten. Adresse danach:
+   **`https://<dein-github-name>.github.io/<name-des-repositorys>/`** (klein
+   geschrieben), für dieses Repository `https://mxxcxl.github.io/vital-/`.
 
 > **GitHub Pages im kostenlosen GitHub-Plan geht nur mit einem öffentlichen
 > Repository.** Für ein privates Repository mit Pages brauchst du GitHub Pro.
@@ -80,7 +83,7 @@ App den Fehler unter *Mehr → Google Health*; alles andere läuft weiter.
    dir als Testnutzer, die vier Bereiche).
 2. *Anmeldedaten → OAuth-Client-ID → Typ **Webanwendung***.
    - **Autorisierte JavaScript-Ursprünge:** `https://<dein-github-name>.github.io`
-     (ohne `/vital-cockpit`, ohne Schrägstrich am Ende).
+     (ohne Repository-Namen dahinter, ohne Schrägstrich am Ende).
    - Weiterleitungs-URIs: leer lassen.
 3. Client-ID kopieren (endet auf `.apps.googleusercontent.com`) und in der Web-App
    unter **Mehr → Google Health** eintragen. Ein Client-Secret wird nicht gebraucht.
