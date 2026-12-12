@@ -12,6 +12,7 @@ extension AppModel {
         live.languageProvider = { [weak self] in self?.language ?? .de }
         live.onMinuteSamples = { [weak self] samples in self?.ingestLiveMinutes(samples) }
         live.onSessionFinished = { [weak self] session in self?.addLiveSession(session) }
+        live.historyProvider = { [weak self] in self?.liveSessions ?? [] }
         live.activateIfDeviceSaved()
     }
 

@@ -6,6 +6,7 @@ struct LiveView: View {
     @Environment(AppModel.self) private var model
     @State private var showDevices = false
     @State private var showBreathing = false
+    @State private var showMonitor = false
     @State private var chartMinutes = 10
 
     var body: some View {
@@ -21,7 +22,7 @@ struct LiveView: View {
                         LiveHeroCard()
                         LiveNowCard()
                         chartCard
-                        LiveSessionCard(showBreathing: $showBreathing)
+                        LiveSessionCard(showBreathing: $showBreathing, showMonitor: $showMonitor)
                         if let finished = live.lastFinished {
                             LiveFinishedCard(session: finished)
                         }
@@ -32,6 +33,7 @@ struct LiveView: View {
                     .padding(.bottom, 24)
                 }
             }
+            .fullScreenCover(isPresented: $showMonitor) { TrainingMonitorView() }
             .navigationTitle("Live")
             .toolbar {
                 if live.simulating {
@@ -284,6 +286,7 @@ private struct LiveNowCard: View {
 private struct LiveSessionCard: View {
     @Environment(AppModel.self) private var model
     @Binding var showBreathing: Bool
+    @Binding var showMonitor: Bool
     @State private var confirmDiscard = false
 
     var body: some View {
@@ -308,6 +311,19 @@ private struct LiveSessionCard: View {
                     }
                     if kind == .workout {
                         ZoneBarsView(zoneMinutes: acc.zoneMinutes)
+                        if live.isRecovering {
+                            Label(model.loc("Erholungspuls wird gemessen – noch \(live.recoverySecondsLeft ?? 0) s", "Measuring recovery – \(live.recoverySecondsLeft ?? 0) s left"), systemImage: "heart.text.square")
+                                .font(.caption)
+                                .foregroundStyle(Theme.green)
+                        }
+                        Button {
+                            showMonitor = true
+                        } label: {
+                            Label(model.loc("Live-Monitor öffnen", "Open live monitor"), systemImage: "rectangle.expand.vertical")
+                                .frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(.bordered)
+                        .tint(Theme.teal)
                     }
                     if kind == .breathing {
                         Button {
@@ -326,9 +342,16 @@ private struct LiveSessionCard: View {
                         }
                         .buttonStyle(.bordered)
                         Button {
-                            live.stopSession(save: true)
+                            if kind == .workout {
+                                live.finishWorkout()
+                            } else {
+                                live.stopSession(save: true)
+                            }
                         } label: {
-                            Text(model.loc("Beenden & sichern", "Finish & save")).frame(maxWidth: .infinity)
+                            Text(kind == .workout
+                                 ? (live.isRecovering ? model.loc("Jetzt sichern", "Save now") : model.loc("Beenden", "Finish"))
+                                 : model.loc("Beenden & sichern", "Finish & save"))
+                                .frame(maxWidth: .infinity)
                         }
                         .buttonStyle(.borderedProminent)
                     }
@@ -343,8 +366,13 @@ private struct LiveSessionCard: View {
         } else {
             SectionCard(model.loc("Sitzung starten", "Start a session")) {
                 VStack(spacing: 10) {
-                    startButton(model.loc("Workout", "Workout"), "figure.run", model.loc("Zonen, Kalorien, Belastung live", "Zones, calories, strain live")) {
+                    startButton(model.loc("Laufband", "Treadmill"), "figure.run", model.loc("Live-Monitor mit Tempo, Anlaufzeit, Herz-Drift, Erholungspuls", "Live monitor with speed, response time, drift, recovery")) {
+                        live.startSession(.workout, title: model.loc("Laufband", "Treadmill"), treadmill: true)
+                        showMonitor = true
+                    }
+                    startButton(model.loc("Workout", "Workout"), "figure.strengthtraining.traditional", model.loc("Zonen, Kalorien, Belastung, Erholungspuls", "Zones, calories, strain, recovery")) {
                         live.startSession(.workout)
+                        showMonitor = true
                     }
                     startButton(model.loc("Atemübung", "Breathing"), "wind", model.loc("Geführt, mit Live-Puls-Rückmeldung", "Guided, with live heart-rate feedback")) {
                         showBreathing = true
@@ -431,6 +459,11 @@ func sessionSummary(_ s: LiveSession, _ lang: PulseLanguage) -> String {
     parts.append("\(Int(s.stats.kcal.rounded())) kcal")
     if s.kind == .workout {
         parts.append(de ? "Belastung \(decimal(s.stats.strain))" : "strain \(decimal(s.stats.strain))")
+        let report = TrainingAnalytics.report(s)
+        if report.distanceKm > 0.05 { parts.append("\(decimal(report.distanceKm, 2)) km") }
+        if let drop = report.recovery?.drop60 {
+            parts.append(de ? "Erholung −\(Int(drop.rounded()))/min" : "recovery −\(Int(drop.rounded()))/min")
+        }
     }
     if s.kind == .breathing, let first = s.averageBPM(firstSeconds: 60), let last = s.averageBPM(lastSeconds: 60) {
         let delta = Int((last - first).rounded())

@@ -20,6 +20,8 @@ final class LiveModel {
     /// Minutenmittel des Live-Pulses (für Stress-Monitor/Speicher).
     @ObservationIgnored var onMinuteSamples: @MainActor ([HRSample]) -> Void = { _ in }
     @ObservationIgnored var onSessionFinished: @MainActor (LiveSession) -> Void = { _ in }
+    /// Gespeicherte Sitzungen (für den Form-Check gegen frühere Läufe).
+    @ObservationIgnored var historyProvider: @MainActor () -> [LiveSession] = { [] }
 
     let monitor = HeartRateMonitor()
     let motion = MotionContext()
@@ -33,6 +35,8 @@ final class LiveModel {
         static let highHRThreshold = "live.highHRThreshold"
         static let stressAlert = "live.stressAlert"
         static let useMotion = "live.useMotion"
+        static let treadmillSpeed = "live.treadmillSpeed"
+        static let treadmillIncline = "live.treadmillIncline"
     }
 
     var autoConnect: Bool { didSet { defaults.set(autoConnect, forKey: Keys.autoConnect) } }
@@ -78,6 +82,21 @@ final class LiveModel {
     /// Live-Ticker, neueste zuerst (höchstens 60 Einträge, nur im Speicher).
     private(set) var events: [LiveEvent] = []
 
+    // Laufband und Erholungsmessung
+    /// true, wenn das laufende Workout ein Laufband-Lauf ist.
+    private(set) var treadmill = false
+    /// Aktuelles bzw. zuletzt gewähltes Laufband-Tempo (km/h) und Steigung (%).
+    private(set) var speedKmh: Double
+    private(set) var incline: Double
+    private(set) var speedSegments: [SpeedSegment] = []
+    /// Ende der Belastung; danach misst die App den Erholungspuls.
+    private(set) var workEnd: Date?
+    private(set) var recoveryUntil: Date?
+    /// Puls am Belastungsende (Mittel der letzten 15 s).
+    private(set) var peakAtWorkEnd: Double?
+    /// Live-Auswertung des laufenden Workouts (alle 5 s neu).
+    private(set) var liveReport: TrainingAnalytics.Report?
+
     private let defaults = UserDefaults.standard
     @ObservationIgnored private var estimator = LiveStressEstimator()
     @ObservationIgnored private var rrBuffer: [TimedRR] = []
@@ -101,6 +120,7 @@ final class LiveModel {
     @ObservationIgnored private var loggedBand: StressBand?
     @ObservationIgnored private var pendingBand: (band: StressBand, since: Date)?
     @ObservationIgnored private var loggedMotion: MotionContext.Activity = .unknown
+    @ObservationIgnored private var lastReportAt = Date.distantPast
 
     struct TimedRR {
         let t: Date
@@ -135,6 +155,8 @@ final class LiveModel {
         highHRThreshold = (d.object(forKey: Keys.highHRThreshold) as? Int) ?? 120
         stressAlertEnabled = (d.object(forKey: Keys.stressAlert) as? Bool) ?? false
         useMotion = (d.object(forKey: Keys.useMotion) as? Bool) ?? true
+        speedKmh = (d.object(forKey: Keys.treadmillSpeed) as? Double) ?? 8
+        incline = (d.object(forKey: Keys.treadmillIncline) as? Double) ?? 1
     }
 
     // MARK: - Start
@@ -237,7 +259,8 @@ final class LiveModel {
         stressReading = estimator.reading(now: t, profile: profile, reference: referenceProvider(), moving: useMotion && motion.isMoving)
 
         if activeKind != nil {
-            accumulator.add(bpm: value, at: t, profile: profile)
+            // Während der Erholungsmessung zählt nichts mehr zur Belastung.
+            if recoveryUntil == nil { accumulator.add(bpm: value, at: t, profile: profile) }
             sessionSamples.append(TimedBPM(t: t, bpm: value))
             if rmssdAtStart == nil, sessionElapsed >= 60 { rmssdAtStart = liveRMSSD }
         }
@@ -261,6 +284,11 @@ final class LiveModel {
 
     private func tick() {
         now = Date()
+        if let until = recoveryUntil, now >= until {
+            stopSession(save: true)
+        } else if activeKind == .workout, now.timeIntervalSince(lastReportAt) >= 5 {
+            refreshReport()
+        }
         if !signalLost, let lastSampleAt, now.timeIntervalSince(lastSampleAt) > 15 {
             signalLost = true
             log(.connection, language == .de ? "Signal verloren" : "Signal lost")
@@ -323,17 +351,28 @@ final class LiveModel {
 
     // MARK: - Sitzungen
 
-    func startSession(_ kind: LiveSessionKind, title: String? = nil, pattern: BreathingPattern? = nil) {
+    func startSession(_ kind: LiveSessionKind, title: String? = nil, pattern: BreathingPattern? = nil, treadmill: Bool = false) {
         if activeKind != nil { stopSession(save: true) }
         activeKind = kind
         activeTitle = title ?? kind.label(language)
         if let pattern { breathingPattern = pattern }
-        sessionStart = Date()
-        now = sessionStart ?? Date()
+        let start = Date()
+        sessionStart = start
+        now = start
         accumulator = LiveAccumulator()
         sessionSamples = []
         rmssdAtStart = nil
         lastFinished = nil
+        self.treadmill = kind == .workout && treadmill
+        speedSegments = self.treadmill ? [SpeedSegment(start: start, kmh: speedKmh, incline: incline)] : []
+        workEnd = nil
+        recoveryUntil = nil
+        peakAtWorkEnd = nil
+        liveReport = nil
+        if kind == .workout {
+            // Für die Auswertung am Ende (kommt auch bei gesperrtem iPhone).
+            Task { _ = await PulseNotifications.requestAuthorization() }
+        }
         log(.session, (language == .de ? "Gestartet: " : "Started: ") + activeTitle)
         // Titel und Startzeit einer Live-Aktivität sind fest → neu starten.
         endLiveActivity()
@@ -356,17 +395,26 @@ final class LiveModel {
                 stats: accumulator,
                 rmssdStart: rmssdAtStart,
                 rmssdEnd: liveRMSSD,
-                deviceName: simulating ? "Simulation" : monitor.connectedName
+                deviceName: simulating ? "Simulation" : monitor.connectedName,
+                speeds: treadmill ? speedSegments : nil,
+                workEnd: workEnd
             )
             session = s
             lastFinished = s
             onSessionFinished(s)
+            if kind == .workout { notifyWorkoutSummary(s) }
         }
         let minutes = Int((end.timeIntervalSince(start) / 60).rounded())
         log(.session, language == .de ? "Beendet: \(activeTitle) · \(minutes) min" : "Finished: \(activeTitle) · \(minutes) min")
         activeKind = nil
         sessionStart = nil
         sessionSamples = []
+        treadmill = false
+        speedSegments = []
+        workEnd = nil
+        recoveryUntil = nil
+        peakAtWorkEnd = nil
+        liveReport = nil
         endLiveActivity()
         if liveActivityEnabled && hasSignal {
             startLiveActivity()
@@ -376,6 +424,127 @@ final class LiveModel {
 
     func clearLastFinished() {
         lastFinished = nil
+    }
+
+    // MARK: - Laufband
+
+    /// Neues Tempo/neue Steigung. Wechsel innerhalb von 8 s gelten als ein
+    /// Wechsel (mehrmals auf + tippen), damit die Anlaufzeit ab dem ersten Tippen zählt.
+    func setTreadmill(kmh: Double, incline newIncline: Double) {
+        let k = Stats.clamp((kmh * 10).rounded() / 10, 0, 25)
+        let inc = Stats.clamp((newIncline * 10).rounded() / 10, 0, 15)
+        speedKmh = k
+        incline = inc
+        defaults.set(k, forKey: Keys.treadmillSpeed)
+        defaults.set(inc, forKey: Keys.treadmillIncline)
+        guard activeKind == .workout, treadmill, recoveryUntil == nil else { return }
+        let t = Date()
+        if let last = speedSegments.last {
+            if last.kmh == k && last.incline == inc { return }
+            if t.timeIntervalSince(last.start) < 8 {
+                speedSegments[speedSegments.count - 1] = SpeedSegment(start: last.start, kmh: k, incline: inc)
+                if speedSegments.count >= 2 {
+                    let before = speedSegments[speedSegments.count - 2]
+                    if before.kmh == k && before.incline == inc { speedSegments.removeLast() }
+                }
+                refreshReport()
+                return
+            }
+        }
+        speedSegments.append(SpeedSegment(start: t, kmh: k, incline: inc))
+        log(.session, language == .de ? "Tempo \(decimal(k)) km/h · Steigung \(decimal(inc)) %" : "Speed \(decimal(k)) km/h · incline \(decimal(inc)) %", at: t)
+        refreshReport()
+    }
+
+    /// Beendet die Belastung eines Workouts und misst 2 Minuten den
+    /// Erholungspuls; danach wird automatisch gesichert.
+    func finishWorkout() {
+        guard activeKind == .workout, recoveryUntil == nil, hasSignal else {
+            stopSession(save: true)
+            return
+        }
+        let t = Date()
+        let lastValues = sessionSamples.filter { t.timeIntervalSince($0.t) <= 15 }.map(\.bpm)
+        peakAtWorkEnd = lastValues.isEmpty ? nil : Stats.mean(lastValues)
+        workEnd = t
+        recoveryUntil = t.addingTimeInterval(120)
+        if treadmill { speedSegments.append(SpeedSegment(start: t, kmh: 0, incline: incline)) }
+        log(.session, language == .de ? "Belastung beendet – Erholungspuls wird 2 min gemessen" : "Effort finished – measuring recovery for 2 min", at: t)
+        UINotificationFeedbackGenerator().notificationOccurred(.success)
+        refreshReport()
+    }
+
+    /// Erholungsmessung abbrechen und sofort sichern.
+    func skipRecovery() {
+        stopSession(save: true)
+    }
+
+    var isRecovering: Bool { recoveryUntil != nil }
+
+    var recoverySecondsLeft: Int? {
+        recoveryUntil.map { max(0, Int($0.timeIntervalSince(now).rounded(.up))) }
+    }
+
+    var recoveryElapsed: Double? {
+        workEnd.map { max(0, now.timeIntervalSince($0)) }
+    }
+
+    /// Wie weit der Puls seit Belastungsende gefallen ist.
+    var currentRecoveryDrop: Int? {
+        guard let peak = peakAtWorkEnd, let bpm, hasSignal else { return nil }
+        return Int((peak - Double(bpm)).rounded())
+    }
+
+    /// Strecke seit Start (nur Laufband).
+    var distanceKm: Double {
+        TrainingAnalytics.distanceKm(speedSegments, end: workEnd ?? now)
+    }
+
+    /// Aktueller Tempo-Abschnitt (für Drift-Countdown und Anlaufzeit).
+    var currentSegment: SpeedSegment? {
+        speedSegments.last
+    }
+
+    private func refreshReport() {
+        guard activeKind == .workout else {
+            liveReport = nil
+            return
+        }
+        lastReportAt = Date()
+        liveReport = TrainingAnalytics.report(
+            samples: SampleCompactor.compact(sessionSamples),
+            segments: speedSegments,
+            workEnd: workEnd,
+            end: now
+        )
+    }
+
+    /// Kurze Auswertung als Mitteilung (erscheint auch bei gesperrtem iPhone).
+    private func notifyWorkoutSummary(_ s: LiveSession) {
+        let de = language == .de
+        let r = TrainingAnalytics.report(s)
+        var parts: [String] = []
+        if r.distanceKm > 0.05 {
+            parts.append(String(format: "%.2f km", r.distanceKm).replacingOccurrences(of: ".", with: de ? "," : "."))
+        }
+        if let rec = r.recovery, let drop = rec.drop60, let rating = rec.rating {
+            parts.append(de ? "Erholungspuls −\(Int(drop.rounded())) in 60 s (\(rating.label(language)))" : "Recovery −\(Int(drop.rounded())) in 60 s (\(rating.label(language)))")
+        }
+        if let d = r.drift {
+            parts.append(de ? "Herz-Drift \(decimal(d.percent)) % (\(d.rating.label(language)))" : "Cardiac drift \(decimal(d.percent)) % (\(d.rating.label(language)))")
+        }
+        if let tau = r.meanTau {
+            parts.append(de ? "Anlaufzeit \(Int(tau.rounded())) s" : "Response time \(Int(tau.rounded())) s")
+        }
+        if let form = TrainingAnalytics.formCheck(s, history: historyProvider()), form.delta != nil {
+            parts.append(form.verdict(language))
+        }
+        guard !parts.isEmpty else { return }
+        let content = UNMutableNotificationContent()
+        content.title = de ? "\(s.title) gesichert" : "\(s.title) saved"
+        content.body = parts.joined(separator: " · ")
+        content.sound = .default
+        UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: "workout.\(s.id.uuidString)", content: content, trigger: nil))
     }
 
     // MARK: - Simulator (Demo ohne Gerät)
@@ -406,7 +575,20 @@ final class LiveModel {
         let rest = profile.restingHR
         var target = rest + 12
         var rsa = 2.0
+        var rate = 0.12
         switch activeKind {
+        case .workout where recoveryUntil != nil:
+            // Erholung im Stehen: Puls fällt mit τ ≈ 40 s.
+            target = rest + 28
+            rate = 1.0 / 40
+            rsa = 1
+        case .workout where treadmill:
+            // Puls folgt dem Laufband-Tempo mit τ ≈ 28 s und driftet leicht.
+            let seg = speedSegments.last
+            let v = seg.map { TrainingAnalytics.flatEquivalentKmh(kmh: $0.kmh, incline: $0.incline) } ?? 0
+            target = v < 1 ? rest + 25 : rest + 20 + (v - 5) * 10 + sessionElapsed / 60 * 0.25
+            rate = 1.0 / 28
+            rsa = 0.5
         case .workout:
             let minutes = sessionElapsed / 60
             // Aufwärmen, dann Intervalle (3 min hart / 2 min locker).
@@ -426,7 +608,7 @@ final class LiveModel {
             let minuteOfHour = Calendar.current.component(.minute, from: Date())
             if (20..<26).contains(minuteOfHour) { target = rest + 34 }
         }
-        simBPM += (target - simBPM) * 0.12 + Double.random(in: -1.2...1.2)
+        simBPM += (target - simBPM) * rate + Double.random(in: -1.2...1.2)
         simBPM = Stats.clamp(simBPM, 40, 200)
         let beatMs = 60000 / simBPM
         let rr = (0..<max(1, Int(simBPM / 60))).map { _ in beatMs + Double.random(in: -rsa * 4...rsa * 4) }

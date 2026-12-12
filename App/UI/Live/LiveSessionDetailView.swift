@@ -32,6 +32,10 @@ struct LiveSessionDetailView: View {
                         }
                     }
 
+                    if session.kind == .workout {
+                        TrainingReportCard(session: session)
+                    }
+
                     SectionCard(model.loc("Puls", "Heart rate")) {
                         LiveHRChart(
                             samples: session.samples.map { TimedBPM(t: $0.t, bpm: $0.bpm) },
