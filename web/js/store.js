@@ -34,6 +34,7 @@ export const DEFAULT_SETTINGS = {
   keepScreenOn: true,
   googleClientId: '',
   claudeKey: '',
+  pulsoidToken: '',
 };
 
 export const settings = {

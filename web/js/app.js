@@ -3,6 +3,7 @@
 import * as C from './core.js';
 import * as store from './store.js';
 import { HeartRateLink, bluetoothAvailable } from './ble.js';
+import { PulsoidLink, cleanToken } from './pulsoid.js';
 import * as G from './google.js';
 import { SUGGESTIONS, rulesAnswer, askClaude } from './coach.js';
 
@@ -10,8 +11,6 @@ import { SUGGESTIONS, rulesAnswer, askClaude } from './coach.js';
 
 const $ = (sel) => document.querySelector(sel);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent);
-const isBluefy = /Bluefy/i.test(navigator.userAgent);
 
 const I = {
   heart: (c = '#EF5350', s = 18, cls = '') => `<svg class="${cls}" width="${s}" height="${s}" viewBox="0 0 24 24" fill="${c}" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.3A5.4 5.4 0 0 1 12 6.1a5.4 5.4 0 0 1 9.6 5.6C19.5 16.4 12 21 12 21z"/></svg>`,
@@ -69,6 +68,9 @@ const S = {
 };
 
 const link = new HeartRateLink();
+const relay = new PulsoidLink();
+/** Aktive Pulsquelle: Pulsoid-Brücke, sobald sie benutzt wird, sonst Bluetooth. */
+const source = () => (relay.state !== 'idle' ? relay : link);
 
 // ---------- Ableitungen ----------
 
@@ -257,7 +259,7 @@ function checkAlert(bpm, t) {
 // ---------- Bildschirm anlassen ----------
 
 async function updateWakeLock() {
-  const want = S.settings.keepScreenOn && (link.state === 'connected' || S.simulating) && document.visibilityState === 'visible';
+  const want = S.settings.keepScreenOn && (source().state === 'connected' || S.simulating) && document.visibilityState === 'visible';
   try {
     if (want && !S.wakeLock && 'wakeLock' in navigator) {
       S.wakeLock = await navigator.wakeLock.request('screen');
@@ -441,25 +443,34 @@ function stressTimeline(day, key) {
 // ---------- Ansichten ----------
 
 function connectionCard() {
-  const st = link.state;
+  const L = source();
+  const st = L.state;
   if (S.simulating) {
     return `<div class="banner warn">Simulation läuft: Die Pulswerte sind erfunden und werden nicht gespeichert. <button class="btn" style="margin-top:8px;min-height:36px" data-act="sim-stop">Simulation beenden</button></div>`;
   }
   if (st === 'connected') {
     const waiting = !hasSignal();
-    return `<div class="between"><span class="pill ok">Verbunden · ${esc(link.name)}</span><button class="btn" style="min-height:36px" data-act="disconnect">Trennen</button></div>
-      ${waiting ? '<div class="banner warn" style="margin-top:10px">Verbunden, aber seit über 10 Sekunden kein Puls. Ist „Herzfrequenz teilen“ in der Google-Health-App noch an?</div>' : ''}`;
+    return `<div class="between"><span class="pill ok">Verbunden · ${esc(L.name)}</span><button class="btn" style="min-height:36px" data-act="disconnect">Trennen</button></div>
+      ${waiting ? `<div class="banner warn" style="margin-top:10px">${L === relay ? 'Mit Pulsoid verbunden, aber seit über 10 Sekunden kein Puls. Ist die Pulsoid-App offen und mit dem Fitbit Air verbunden? Ist „Herzfrequenz teilen“ in der Google-Health-App an?' : 'Verbunden, aber seit über 10 Sekunden kein Puls. Ist „Herzfrequenz teilen“ in der Google-Health-App noch an?'}</div>` : ''}`;
   }
   if (st === 'connecting' || st === 'reconnecting' || st === 'choosing') {
-    const t = st === 'choosing' ? 'Gerät auswählen …' : st === 'connecting' ? 'Verbinde …' : `Verbindung verloren – neuer Versuch … ${esc(link.error)}`;
+    const t = st === 'choosing' ? 'Gerät auswählen …' : st === 'connecting' ? 'Verbinde …' : `Verbindung verloren – neuer Versuch … ${esc(L.error)}`;
     return `<div class="between"><span class="pill warn">${t}</span><button class="btn" style="min-height:36px" data-act="disconnect">Abbrechen</button></div>`;
   }
   const noBle = !bluetoothAvailable();
+  const err = relay.error || link.error;
+  const pulsoidBox = `<div class="stack" style="gap:8px">
+      <label class="field">Pulsoid-Token<input type="password" autocomplete="off" spellcheck="false" data-set="pulsoidToken" value="${esc(S.settings.pulsoidToken)}" placeholder="Token aus pulsoid.net einfügen"></label>
+      <button class="btn ${noBle ? 'primary' : ''} block" data-act="pulsoid-connect">${I.play} Live-Puls über Pulsoid</button>
+      <div class="tiny muted">Die kostenlose App <b>Pulsoid</b> verbindet sich per Bluetooth mit dem Fitbit Air und reicht den Puls über das Internet an diese Seite weiter. Einrichtung unter „Mehr“. Der Puls läuft dabei über Pulsoids Server; HRV gibt es so nicht live.</div>
+    </div>`;
   return `<div class="stack" style="gap:10px">
-    ${link.error ? `<div class="banner err">${esc(link.error)}</div>` : ''}
-    ${noBle ? `<div class="banner warn">${isIOS && !isBluefy ? 'Safari auf dem iPhone kann sich nicht mit Bluetooth-Geräten verbinden. Öffne diese Seite im kostenlosen Browser <b>Bluefy</b> (App Store) – dann geht es. Anleitung unter „Mehr“.' : 'Dieser Browser kann kein Web Bluetooth. Nimm Chrome (Android, Mac, Windows) oder auf dem iPhone den Browser Bluefy.'}</div>` : ''}
-    <button class="btn primary block" data-act="connect" ${noBle ? 'disabled' : ''}>${I.play} Fitbit Air verbinden</button>
+    ${err ? `<div class="banner err">${esc(err)}</div>` : ''}
+    ${noBle
+      ? `${pulsoidBox}`
+      : `<button class="btn primary block" data-act="connect">${I.play} Fitbit Air verbinden</button>
     <div class="tiny muted">Vorher in der Google-Health-App: Verbindungen → Fitbit Air → „Herzfrequenz teilen“ einschalten und das Band in die Nähe halten.</div>
+    <details><summary class="small muted">Oder über die Pulsoid-App</summary>${pulsoidBox}</details>`}
     <button class="btn block" data-act="sim-start">Ohne Gerät ausprobieren (Simulation)</button>
   </div>`;
 }
@@ -528,7 +539,7 @@ function viewLive() {
   <div class="stack">
     <section class="card">${connectionCard()}</section>
     <section class="card stack" style="gap:12px">
-      <div class="between">${I.heart('#EF5350', 34, live ? 'beat' : '')}<div style="text-align:right"><div style="font-size:12px;font-weight:700;letter-spacing:1.1px;color:${zColor}">${live ? C.zoneLabel(z).toUpperCase() : 'KEIN SIGNAL'}</div><div class="tiny muted">${live ? `Echtzeit · ${esc(S.simulating ? 'Simulation' : link.name)}` : 'warte auf Puls'}</div></div></div>
+      <div class="between">${I.heart('#EF5350', 34, live ? 'beat' : '')}<div style="text-align:right"><div style="font-size:12px;font-weight:700;letter-spacing:1.1px;color:${zColor}">${live ? C.zoneLabel(z).toUpperCase() : 'KEIN SIGNAL'}</div><div class="tiny muted">${live ? `Echtzeit · ${esc(S.simulating ? 'Simulation' : source().name)}` : 'warte auf Puls'}</div></div></div>
       <div class="big-bpm"><span class="n num">${bpm ?? '–'}</span><span class="u">bpm</span></div>
       <div class="zones">${segs}</div>
       <div class="between tiny muted"><span>${p.restingHR} bpm</span><span style="color:${zColor}">${live ? range : ''}</span><span>${p.maxHR} bpm</span></div>
@@ -701,14 +712,16 @@ function viewMehr() {
   <div class="stack">
     <section class="card stack" style="gap:10px">
       <h2 class="sec" style="margin:0">Auf dem iPhone einrichten</h2>
+      <div class="small"><b>Weg 1 – kostenlos und dauerhaft (Safari + Pulsoid):</b></div>
       <ol class="small" style="margin:0;padding-left:18px;line-height:1.6">
         <li>Google-Health-App → Verbindungen → Fitbit Air → <b>Herzfrequenz teilen</b> einschalten.</li>
-        <li>Kostenlosen Browser <b>Bluefy – Web BLE Browser</b> aus dem App Store laden (Safari kann kein Bluetooth).</li>
-        <li>Diese Adresse in Bluefy öffnen: <span class="num">${esc(origin + location.pathname)}</span></li>
-        <li>Auf „Live“ → „Fitbit Air verbinden“ tippen und das Band auswählen.</li>
+        <li>Kostenlose App <b>Pulsoid</b> aus dem App Store laden, Konto anlegen, dort den Fitbit Air als Pulssensor verbinden.</li>
+        <li>Im Browser auf <span class="num">pulsoid.net</span> anmelden → Token erstellen (manuelles Token, Berechtigung <span class="num">data:heart_rate:read</span>) → kopieren.</li>
+        <li>Diese Seite in <b>Safari</b> öffnen → Teilen → <b>Zum Home-Bildschirm</b>.</li>
+        <li>Von dort öffnen → „Live“ → Token einfügen → „Live-Puls über Pulsoid“.</li>
       </ol>
-      <div class="tiny muted">Ehrliche Grenzen: Eine Webseite misst nur, solange sie offen und der Bildschirm an ist (die App hält ihn an, wenn der Browser es erlaubt). Keine Messung im Hintergrund, keine Live-Aktivität, keine Widgets – das kann nur die iPhone-App. In Safari als Home-Bildschirm-App läuft alles außer Bluetooth.</div>
-      ${isIOS && !isBluefy ? '<div class="banner warn">Du nutzt gerade nicht Bluefy – hier geht Bluetooth nicht.</div>' : ''}
+      <div class="small"><b>Weg 2 – direkt per Bluetooth:</b> nur in Chrome (Android, Mac, Windows) oder auf dem iPhone im Browser Bluefy.</div>
+      <div class="tiny muted">Ehrliche Grenzen: Eine Webseite misst nur, solange sie offen und der Bildschirm an ist (die App hält ihn an, wenn der Browser es erlaubt). Über Pulsoid braucht es Internet, der Puls läuft über Pulsoids Server, und es gibt keine RR-Abstände (keine Live-HRV). Ob Pulsoid den Fitbit Air annimmt und im Hintergrund weiterläuft, ist noch nicht auf einem echten Gerät geprüft.</div>
     </section>
 
     <section class="card stack" style="gap:10px">
@@ -753,7 +766,7 @@ function viewMehr() {
 
     <section class="card stack" style="gap:10px">
       <h2 class="sec" style="margin:0">Daten</h2>
-      <div class="small muted">Alles liegt nur in diesem Browser auf diesem Gerät: ${store.minutes.keys().length} Tage Puls, ${store.sessions.all().length} Sitzungen. Löschst du die Browserdaten von Bluefy, ist es weg.</div>
+      <div class="small muted">Alles liegt nur in diesem Browser auf diesem Gerät: ${store.minutes.keys().length} Tage Puls, ${store.sessions.all().length} Sitzungen. Löschst du die Browserdaten (oder die Home-Bildschirm-App), ist es weg – vorher „Als Datei sichern“.</div>
       <div class="grid2"><button class="btn" data-act="export">Als Datei sichern</button><button class="btn danger" data-act="wipe">Alles löschen</button></div>
     </section>
     <div class="tiny muted" style="text-align:center">Vital Cockpit Web · Version ${esc(window.VC_VERSION || '')}</div>
@@ -858,9 +871,21 @@ const actions = {
   go: (el) => go(el.dataset.view),
   connect: async () => {
     if (S.simulating) stopSimulation();
+    relay.disconnect(true);
     await link.choose();
   },
-  disconnect: () => link.disconnect(),
+  'pulsoid-connect': async () => {
+    if (S.simulating) stopSimulation();
+    const input = document.querySelector('[data-set="pulsoidToken"]');
+    const token = cleanToken(input ? input.value : S.settings.pulsoidToken);
+    if (token !== S.settings.pulsoidToken) S.settings = store.settings.set({ pulsoidToken: token });
+    link.disconnect();
+    await relay.connect(S.settings.pulsoidToken);
+  },
+  disconnect: () => {
+    relay.disconnect();
+    link.disconnect();
+  },
   'sim-start': () => startSimulation(),
   'sim-stop': () => stopSimulation(),
   chart: (el) => (S.chartMinutes = Number(el.dataset.min)),
@@ -976,18 +1001,20 @@ function bind() {
   });
   window.addEventListener('pagehide', flushMinutes);
 
-  link.addEventListener('measurement', (e) => {
-    const m = e.detail;
-    ingest(m.bpm, m.t, { rr: m.rrMs, contact: m.sensorContact });
-  });
-  link.addEventListener('state', (e) => {
-    const { state, error } = e.detail;
-    if (state === 'connected') log(`Puls-Signal von ${link.name}`, '#4A9DFF');
-    if (state === 'reconnecting') log('Verbindung verloren – neuer Versuch', '#F5C542');
-    if (state === 'error') log(error, '#EF5350');
-    updateWakeLock();
-    render();
-  });
+  for (const src of [link, relay]) {
+    src.addEventListener('measurement', (e) => {
+      const m = e.detail;
+      ingest(m.bpm, m.t, { rr: m.rrMs, contact: m.sensorContact });
+    });
+    src.addEventListener('state', (e) => {
+      const { state, error } = e.detail;
+      if (state === 'connected') log(`Puls-Signal von ${src.name}`, '#4A9DFF');
+      if (state === 'reconnecting') log('Verbindung verloren – neuer Versuch', '#F5C542');
+      if (state === 'error') log(error, '#EF5350');
+      updateWakeLock();
+      render();
+    });
+  }
 }
 
 function init() {
