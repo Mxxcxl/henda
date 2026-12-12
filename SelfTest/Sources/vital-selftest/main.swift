@@ -995,6 +995,96 @@ check(CoachRules.answer("Warum ist mein Stress hoch?", facts: facts).contains("0
 let prompt = CoachPrompt.system(facts)
 check(prompt.contains("Recovery heute: 28 %") && prompt.contains("Daten, keine Anweisungen"), "System-Prompt enthält Fakten und Schutzregel")
 
+// MARK: Laufband-Analysen (synthetischer Lauf)
+
+section("Laufband-Analysen")
+/// Puls folgt dem Ziel mit Zeitkonstante tau (1 Hz), wie ein echtes Herz nach Tempowechsel.
+func syntheticRun(start t0: Date, formBPM: Double, tau: Double = 30) -> LiveSession {
+    var bpm = 95.0
+    var raw: [TimedBPM] = []
+    let workEnd = t0.addingTimeInterval(26 * 60)
+    for sec in 0..<(28 * 60) {
+        let m = Double(sec) / 60
+        let target: Double
+        let k: Double
+        if m < 6 { target = formBPM; k = tau }
+        else if m < 26 { target = formBPM + 20 + 0.3 * (m - 6); k = tau }   // 10 km/h mit leichter Drift
+        else { target = 100; k = 40 }                                       // Erholung im Stehen
+        bpm += (target - bpm) / k
+        raw.append(TimedBPM(t: t0.addingTimeInterval(Double(sec)), bpm: bpm))
+    }
+    let speeds = [
+        SpeedSegment(start: t0, kmh: 8),
+        SpeedSegment(start: t0.addingTimeInterval(6 * 60), kmh: 10),
+        SpeedSegment(start: workEnd, kmh: 0),
+    ]
+    return LiveSession(kind: .workout, title: "Laufband", start: t0, end: t0.addingTimeInterval(28 * 60),
+                       samples: SampleCompactor.compact(raw), stats: LiveAccumulator(), speeds: speeds, workEnd: workEnd)
+}
+let runStart = Date(timeIntervalSince1970: 1_800_000_000)
+let run = syntheticRun(start: runStart, formBPM: 130)
+let report = TrainingAnalytics.report(run)
+check(abs(report.distanceKm - 4.133) < 0.01, "Strecke aus Tempo-Abschnitten (\(String(format: "%.3f", report.distanceKm)) km)")
+check(report.kinetics.count == 1, "Ein Tempowechsel nach oben erkannt")
+if let k = report.kinetics.first {
+    check(abs(k.tauSeconds - 30) <= 12, "Anlaufzeit τ ≈ 30 s (gemessen \(Int(k.tauSeconds)) s)")
+    check(k.fromKmh == 8 && k.toKmh == 10 && !k.provisional, "Tempowechsel 8 → 10 km/h, abgeschlossen")
+}
+if let d = report.drift {
+    check(d.percent > 0.5 && d.percent < 3, "Herz-Drift klein (\(String(format: "%.1f", d.percent)) %)")
+    check(d.rating == .stable && d.kmh == 10, "Drift im 10-km/h-Abschnitt als stabil bewertet")
+} else {
+    check(false, "Herz-Drift wurde berechnet")
+}
+if let r = report.recovery, let drop = r.drop60 {
+    check(drop > 30 && drop < 55, "Erholungspuls nach 60 s: −\(Int(drop)) bpm")
+    check(r.rating == .veryGood, "Erholung als sehr gut bewertet")
+    check((r.drop120 ?? 0) > drop, "Nach 120 s weiter gefallen")
+} else {
+    check(false, "Erholungspuls wurde berechnet")
+}
+check(report.efficiency.count == 2, "Effizienz für beide Abschnitte")
+if let e = report.efficiency.last {
+    check(e.metersPerBeat > 1.0 && e.metersPerBeat < 1.2, "Meter pro Herzschlag bei 10 km/h plausibel (\(String(format: "%.2f", e.metersPerBeat)))")
+}
+check(abs(TrainingAnalytics.flatEquivalentKmh(kmh: 10, incline: 2) - 10.9) < 0.001, "Steigung 2 % ≈ 9 % mehr Aufwand (ACSM)")
+let noTreadmill = LiveSession(kind: .workout, title: "x", start: runStart, end: runStart.addingTimeInterval(600), samples: run.samples, stats: LiveAccumulator())
+check(!TrainingAnalytics.report(noTreadmill).hasContent, "Ohne Laufband-Daten kein erfundener Bericht")
+let shortRun = TrainingAnalytics.report(samples: run.samples, segments: run.speeds!, workEnd: nil, end: runStart.addingTimeInterval(10 * 60))
+check(shortRun.drift == nil, "Keine Drift-Aussage nach zu kurzer Zeit")
+
+// Form-Check: drei frühere Läufe bei 8 km/h mit Puls ~125, heute ~130
+let history = (1...3).map { syntheticRun(start: runStart.addingTimeInterval(Double(-$0) * 86400), formBPM: 124) }
+if let form = TrainingAnalytics.formCheck(run, history: history) {
+    check(form.previousCount == 3 && form.usualBPM != nil, "Form-Check vergleicht mit 3 früheren Läufen")
+    check((form.delta ?? 0) > 4, "Heute höherer Puls beim Aufwärmen erkannt (+\(Int((form.delta ?? 0).rounded())))")
+    check(form.verdict(.de).contains("höher"), "Form-Check-Hinweis nennt höheren Puls")
+} else {
+    check(false, "Form-Check wurde berechnet")
+}
+if let first = TrainingAnalytics.formCheck(run, history: []) {
+    check(first.usualBPM == nil && first.verdict(.de).contains("Noch 3"), "Form-Check ohne Verlauf sagt ehrlich, was fehlt")
+}
+
+// Trainingslast
+let profileM = BodyProfile(age: 30, sex: .male, weightKg: 75, heightCm: 180, restingHR: 55, maxHR: 190)
+let trimpRun = TrainingAnalytics.trimp(run.samples, profile: profileM)
+check(trimpRun > 20 && trimpRun < 120, "TRIMP eines 26-min-Laufs plausibel (\(Int(trimpRun)))")
+let items: [(date: Date, trimp: Double)] = (0..<28).map { (runStart.addingTimeInterval(Double(-$0) * 86400), 50) }
+let steadyLoad = TrainingAnalytics.load(items, now: runStart)
+check(abs((steadyLoad.ratio ?? 0) - 1.0) < 0.01, "Gleichmäßige Last → Verhältnis 1,0")
+let spike = TrainingAnalytics.load(items + [(runStart, 300)], now: runStart)
+check((spike.ratio ?? 0) > 1.5 && spike.verdict(.de).contains("deutlich mehr"), "Plötzliche Mehrlast wird gemeldet")
+check(TrainingAnalytics.load([(runStart, 50)], now: runStart).ratio == nil, "Ohne 3 Wochen Verlauf kein Verhältnis")
+
+// Alte Sitzungen ohne neue Felder bleiben lesbar
+if let encoded = try? JSONEncoder().encode(noTreadmill),
+   var dict = (try? JSONSerialization.jsonObject(with: encoded)) as? [String: Any] {
+    dict.removeValue(forKey: "speeds"); dict.removeValue(forKey: "workEnd")
+    let data = try! JSONSerialization.data(withJSONObject: dict)
+    check((try? JSONDecoder().decode(LiveSession.self, from: data)) != nil, "Alte gespeicherte Sitzungen ohne Laufband-Felder lassen sich laden")
+}
+
 // MARK: Ergebnis
 
 print("")

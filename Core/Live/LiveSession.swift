@@ -42,6 +42,10 @@ public struct LiveSession: Codable, Sendable, Identifiable, Equatable {
     public var rmssdEnd: Double?
     /// Gerätename (z. B. „Google Fitbit Air“).
     public var deviceName: String?
+    /// Laufband-Tempi (nil bei Sitzungen ohne Laufband).
+    public var speeds: [SpeedSegment]?
+    /// Ende der Belastung; danach folgt die Erholungsmessung bis `end`.
+    public var workEnd: Date?
 
     public init(
         id: UUID = UUID(),
@@ -53,7 +57,9 @@ public struct LiveSession: Codable, Sendable, Identifiable, Equatable {
         stats: LiveAccumulator,
         rmssdStart: Double? = nil,
         rmssdEnd: Double? = nil,
-        deviceName: String? = nil
+        deviceName: String? = nil,
+        speeds: [SpeedSegment]? = nil,
+        workEnd: Date? = nil
     ) {
         self.id = id
         self.kind = kind
@@ -65,6 +71,8 @@ public struct LiveSession: Codable, Sendable, Identifiable, Equatable {
         self.rmssdStart = rmssdStart
         self.rmssdEnd = rmssdEnd
         self.deviceName = deviceName
+        self.speeds = speeds
+        self.workEnd = workEnd
     }
 
     public var durationMinutes: Double {
