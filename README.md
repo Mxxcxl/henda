@@ -46,6 +46,26 @@ Coach-Fragen samt Kennzahlen-Zusammenfassung an Anthropic.
   ohne erkannte Bewegung) und anhaltender Stress (10 Minuten ≥ 2,3).
 - **Simulation** zum Ausprobieren ohne Sensor – überall als „Simulation“ markiert.
 
+### Live-Monitor fürs Training (Laufband)
+
+Start im Live-Tab mit **Laufband**: Vollbild mit großem Puls im Zonenring.
+Tempo und Steigung stellst du per Knopf ein (die Uhr kennt dein Tempo nicht).
+Daraus rechnet die App live:
+
+- **Anlaufzeit** – Sekunden, bis dein Puls nach einem schnelleren Tempo 63 % des
+  Anstiegs erreicht. Kürzer = besser trainiert.
+- **Herz-Drift** – Pulsanstieg bei gleichem Tempo (nach 5 min Einschwingen);
+  unter 5 % spricht für gute Grundlagenausdauer bei diesem Tempo.
+- **Meter pro Herzschlag** – Effizienz, Steigung nach der ACSM-Laufformel umgerechnet.
+- **Erholungspuls** – nach „Belastung beenden“ misst die App 2 Minuten, wie
+  schnell der Puls fällt (Bewertung angelehnt an Cole et al., NEJM 1999), und
+  schickt die Auswertung als Mitteilung.
+- **Form-Check** – Puls in Minute 4–5 bei deinem üblichen Starttempo gegen deine
+  letzten Läufe: zeigt, ob du heute erholt bist.
+- **Trainingslast** (TRIMP, akut : chronisch) als Rechenbaustein im Kern.
+
+Alles sind Schätzungen aus dem Puls, keine medizinischen Werte.
+
 ### Stress-Monitor
 - Bogen 0–3 (niedrig / mittel / hoch) mit „Letzte Aktualisierung“, heute auch live.
 - Tagesverlauf in 5-Minuten-Fenstern mit Schlaf- und Aktivitätsblöcken.
@@ -82,9 +102,10 @@ im persönlichen Band), Journal, Trends, Widgets, Deutsch/Englisch.
 
 ## Ehrliche Grenzen
 
-- **Ungetestet auf echtem Gerät.** Der Code wurde ohne Mac geschrieben. Die
-  Rechen-Logik ist durch Selbsttests abgedeckt; die iOS-Oberfläche muss erst
-  in Xcode oder in der CI kompilieren. Erste Kompilierfehler sind wahrscheinlich.
+- **Ungetestet auf echtem Gerät.** Die App kompiliert auf GitHubs Mac-Server
+  (Workflow `ipa`), und die Rechen-Logik ist durch Selbsttests mit synthetischen
+  Pulsverläufen abgedeckt. Auf einem echten iPhone mit echtem Fitbit Air lief sie
+  noch nicht – Fehler in der Bedienung sind möglich.
 - **Der Fitbit Air sendet live nur den Puls** (1×/s), keine Schlag-zu-Schlag-
   Intervalle. Live-HRV gibt es daher nur mit Brustgurt; die HRV der Nacht kommt
   über Google.
