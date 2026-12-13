@@ -13,7 +13,8 @@ Belastung, Schlaf und Vital-Alter steht (englisch) in
   – oder ohne Mac: fertige IPA aus der CI per Sideloading
   ([`SIDELOADING.md`](SIDELOADING.md))
 - Google-Konto (dasselbe wie in der Google-Health-App)
-- Optional: Anthropic-API-Schlüssel für den Claude-Coach
+- Optional: Google-AI-Studio-Schlüssel (gratis) für den Gemini-Coach oder
+  Anthropic-API-Schlüssel (kostenpflichtig) für den Claude-Coach
 
 ---
 
@@ -104,6 +105,28 @@ nächtliche HRV kommt über die Google Health API.
   Zusammenfassung deiner Kennzahlen gehen an Anthropic. Serverseitige
   Ausweichmodelle sind aktiviert: Ist das Hauptmodell nicht verfügbar oder lehnt es
   ab, darf Anthropic automatisch ein anderes Modell antworten lassen.
+- **Gemini (gratis):** Auf [aistudio.google.com/apikey](https://aistudio.google.com/apikey)
+  mit deinem Google-Konto einen Schlüssel erstellen → in Henda *Mehr → Gemini*
+  eintragen. Der Schlüssel liegt nur im iOS-Schlüsselbund. Ehrlich zu den Grenzen
+  (Stand 13.12.2026, laut Google):
+  - **Limits:** Die Gratisstufe hat Limits pro Minute und pro Tag; Google
+    veröffentlicht sie nur in deinem Konto unter
+    [aistudio.google.com/rate-limit](https://aistudio.google.com/rate-limit).
+    Darüber kommt Fehler 429 statt einer Antwort (es wird nichts abgebucht). Der
+    Tageszähler setzt sich um Mitternacht US-Westküstenzeit zurück.
+  - **Modelle ändern sich:** Google tauscht Gratis-Modelle regelmäßig aus. Standard
+    ist `gemini-3.8-flash`; meldet Henda „Modell gibt es nicht“ oder „Limit 0“,
+    trag unter *Mehr → Gemini* ein anderes Gratis-Modell aus
+    [Googles Preisliste](https://aistudio.google.com/docs/pricing) ein.
+  - **Datenschutz:** Deine Frage und eine Zusammenfassung deiner Kennzahlen gehen an
+    Google. Laut [Gemini-API-Bedingungen](https://ai.google.dev/gemini-api/terms)
+    nutzt Google Gratis-Anfragen zum Verbessern seiner Produkte, und Menschen können
+    sie (vom Konto getrennt) lesen. **Ausnahme:** Für Nutzer in EU/EWR, Schweiz und
+    UK gelten auch gratis die Datenregeln der bezahlten Stufe (kein Training mit
+    deinen Anfragen).
+  - **Nutzungsregeln:** Die Bedingungen verlangen ein Alter ab 18 und verbieten die
+    Nutzung als medizinische Beratung. Henda nutzt Gemini nur als Erklärhilfe zu
+    deinen eigenen Werten; das ersetzt keinen Arzt.
 
 ---
 
@@ -159,4 +182,4 @@ Kein Medizinprodukt. Alle Werte sind Schätzungen zur Orientierung, nicht klinis
 validiert und nicht für medizinische Entscheidungen. Bei Beschwerden: Arzt, nicht
 App. WHOOP ist eine Marke von WHOOP, Inc.; Google, Fitbit und Google Health sind
 Marken von Google LLC; Apple Intelligence ist eine Marke von Apple Inc.; Claude ist
-eine Marke von Anthropic. Dieses Projekt ist unabhängig.
+eine Marke von Anthropic; Gemini ist eine Marke von Google LLC. Dieses Projekt ist unabhängig.

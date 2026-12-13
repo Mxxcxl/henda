@@ -2,10 +2,11 @@ import Foundation
 
 /// Welche Engine der Coach nutzt.
 enum CoachEngine: String, CaseIterable, Identifiable {
-    /// Claude, wenn ein Schlüssel hinterlegt ist – sonst Apple auf dem Gerät –
-    /// sonst die Offline-Regeln.
+    /// Claude, wenn ein Schlüssel hinterlegt ist – sonst Gemini – sonst Apple
+    /// auf dem Gerät – sonst die Offline-Regeln.
     case automatic
     case claude
+    case gemini
     case apple
     case rules
 
@@ -16,6 +17,7 @@ enum CoachEngine: String, CaseIterable, Identifiable {
         switch self {
         case .automatic: return de ? "Automatisch" : "Automatic"
         case .claude: return "Claude (API)"
+        case .gemini: return "Gemini (API)"
         case .apple: return de ? "Apple (auf dem Gerät)" : "Apple (on device)"
         case .rules: return de ? "Offline-Regeln" : "Offline rules"
         }
@@ -100,6 +102,7 @@ extension AppModel {
         switch coachEngine {
         case .automatic:
             if CoachCredentials.hasKey { return .claude }
+            if GeminiCredentials.hasKey { return .gemini }
             if AppleCoach.isAvailable { return .apple }
             return .rules
         default:
@@ -129,6 +132,11 @@ extension AppModel {
             case .claude:
                 guard let key = CoachCredentials.apiKey else { throw CoachError.missingKey }
                 reply = try await CoachClient(apiKey: key).chat(system: CoachPrompt.system(facts), messages: history)
+            case .gemini:
+                guard let key = GeminiCredentials.apiKey else {
+                    throw CoachError.unavailable("Kein Gemini-Schlüssel hinterlegt (Mehr → Coach).")
+                }
+                reply = try await GeminiClient(apiKey: key, model: geminiModel).chat(system: CoachPrompt.system(facts), messages: history)
             case .apple:
                 reply = try await AppleCoach.respond(system: CoachPrompt.system(facts, compact: true), messages: history)
             case .rules, .automatic:

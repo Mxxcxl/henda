@@ -23,6 +23,7 @@ struct SettingsView: View {
                 }
                 LiveSettingsSection()
                 CoachSettingsSection()
+                GeminiSettingsSection()
                 ProfileFields(model: model)
                 calculationSection(model: $model)
                 demoSection
