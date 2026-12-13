@@ -178,7 +178,8 @@ und im Körper-Tab), Widgets, Deutsch/Englisch.
   Internet auf Uhr und iPhone und kommt nur an, solange Henda offen ist (iOS trennt
   WebSockets im Hintergrund; beim Öffnen verbindet Henda neu). Keine RR-Abstände,
   also keine Live-HRV. Die Anmeldung ist gegen den echten Pulsoid-Dienst noch nicht
-  getestet; falls sie scheitert, Token selbst einfügen.
+  getestet; falls sie scheitert: „Token bei Pulsoid anzeigen lassen“ und einfügen
+  (Tokens von pulsoid.net/ui/keys gehen nur mit Pulsoid-Abo BRO).
 - **Bluetooth im Hintergrund:** funktioniert bei gesperrtem iPhone, aber nicht,
   wenn du die App im App-Umschalter wegwischst. Live-Aktivitäten beendet iOS nach
   spätestens 8 Stunden.

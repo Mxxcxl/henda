@@ -124,7 +124,7 @@ struct GeminiSettingsSection: View {
     }
 
     private var modelOptions: [String] {
-        var list = models.isEmpty ? [GeminiClient.defaultModel, "gemini-2.5-pro", "gemini-2.5-flash-lite"] : models
+        var list = models.isEmpty ? [GeminiClient.defaultModel, "gemini-2.5-flash", "gemini-2.5-pro"] : models
         if !list.contains(geminiModel) { list.insert(geminiModel, at: 0) }
         return list
     }

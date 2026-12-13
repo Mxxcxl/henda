@@ -174,15 +174,3 @@ test('Schlafwert: Teile, Gewichtung, fehlende Werte', () => {
   assert.equal(P.sleepScore({}, 480), null);
   assert.equal(P.sleepScore({ sleepMin: 400 }, 0), null);
 });
-
-test('Gemini: Body abwechselnd, Text, Fehler', () => {
-  const body = P.geminiBody('System', [{ role: 'assistant', text: 'Hallo' }, { role: 'user', text: 'A' }, { role: 'user', text: 'B' }, { role: 'assistant', text: 'C' }]);
-  assert.deepEqual(body.contents.map((c) => c.role), ['user', 'model']);
-  assert.equal(body.contents[0].parts[0].text, 'A\n\nB');
-  assert.equal(body.systemInstruction.parts[0].text, 'System');
-  assert.equal(P.geminiText({ candidates: [{ content: { parts: [{ text: 'gedacht', thought: true }, { text: 'Antwort' }] } }] }), 'Antwort');
-  assert.throws(() => P.geminiText({ promptFeedback: { blockReason: 'SAFETY' } }));
-  assert.throws(() => P.geminiText({ candidates: [] }));
-  assert.match(P.geminiError(429, {}), /Kontingent/);
-  assert.match(P.geminiError(400, { error: { message: 'API key not valid' } }), /Schlüssel/);
-});

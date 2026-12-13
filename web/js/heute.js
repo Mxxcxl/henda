@@ -36,7 +36,7 @@ export const backButton = (view, label) => `<button class="backbtn noprint" data
 export function context(settings, profile) {
   const today = C.dayKey(Date.now());
   const data = store.health.data();
-  const days = I.mergeDays(data.days, store.google.days());
+  const days = I.mergeDays(data.days, store.google.days(), store.apple.days());
   const sessions = store.sessions.all();
   const items = I.trainingItems(data.workouts, sessions, C.dayKey);
   const age = Number(settings.age) || 30;
@@ -81,8 +81,8 @@ function heroReadiness(x) {
     return `<section class="card hero stack" style="gap:10px">
       <h2 class="sec" style="margin:0">Bereitschaft</h2>
       <div class="small">Für deinen Tageswert brauche ich mindestens 4 Nächte mit Ruhepuls oder HRV.</div>
-      <div class="grid2"><button class="btn" data-act="go" data-view="koerper">WHOOP-Export importieren</button><button class="btn" data-act="go" data-view="mehr">Google verbinden</button></div>
-      <div class="tiny muted">Der Fitbit Air allein liefert der Web-App keine Nachtwerte – die kommen aus Google Health oder einem Import.</div>
+      <div class="grid2"><button class="btn" data-act="go" data-view="koerper">WHOOP-Export importieren</button><button class="btn" data-act="go" data-view="mehr">Apple Health / Google</button></div>
+      <div class="tiny muted">Der Fitbit Air allein liefert der Web-App keine Nachtwerte – die kommen aus Google Health, Apple Health (Kurzbefehl) oder einem Import.</div>
     </section>`;
   }
   const color = I.BAND_COLOR[r.band];
@@ -97,7 +97,7 @@ function heroReadiness(x) {
     <div class="hero-ring">${ring(r.score, color)}<div class="hero-num"><span class="num" style="font-size:50px;font-weight:800;line-height:1">${r.score}</span><span style="color:${color};font-weight:700;font-size:13px;letter-spacing:1px">${esc(I.BAND_TEXT[r.band]).toUpperCase()}</span></div></div>
     <div class="stack" style="gap:10px">${parts}</div>
     ${r.penalty ? '<div class="small" style="color:#F5C542;margin-top:8px">Atemfrequenz erhöht (−10 Punkte) – mögliches frühes Infektzeichen.</div>' : ''}
-    ${r.stale ? `<div class="banner warn" style="margin-top:10px">Das ist die neueste Nacht, die ich habe (${dateDE(r.key, true)}). Für heute: Google unter „Mehr“ laden oder neuen WHOOP-Export importieren.</div>` : ''}
+    ${r.stale ? `<div class="banner warn" style="margin-top:10px">Das ist die neueste Nacht, die ich habe (${dateDE(r.key, true)}). Für heute: Apple-Health-Kurzbefehl ausführen, Google unter „Mehr“ laden oder neuen WHOOP-Export importieren.</div>` : ''}
     ${r.provisional ? `<div class="tiny" style="color:var(--yellow);margin-top:8px">Vorläufig: dein Vergleichswert beruht erst auf ${r.baselineN} Nächten (verlässlicher ab 14).</div>` : ''}
     <div class="tiny muted" style="margin-top:8px">Eigene Formel: HRV 45 %, Ruhepuls 25 %, Schlaf 30 % – je gegen deine eigenen 28 Nächte davor. Nicht identisch mit WHOOPs Erholung.</div>
   </section>`;
@@ -275,6 +275,8 @@ export function viewTrends(settings, profile) {
   const list = [
     { title: 'Bereitschaft', pts: I.readinessSeries(x.days, { sleepNeed: x.sleepNeed }), color: '#F2F2F2', format: (v) => fmt(v), better: 1 },
     { title: 'HRV', pts: I.seriesOf(x.days, 'hrv', from, to), color: '#9B8CFF', unit: 'ms', format: (v) => fmt(v), better: 1 },
+    { title: 'HRV (SDNN, Apple)', pts: I.seriesOf(x.days, 'hrvSdnn', from, to), color: '#9B8CFF', unit: 'ms', format: (v) => fmt(v), better: 1 },
+    { title: 'VO₂max (Apple)', pts: I.seriesOf(x.days, 'vo2max', from, to), color: '#2FD673', unit: '', format: (v) => fmt(v, 1), better: 1 },
     { title: 'Ruhepuls', pts: I.seriesOf(x.days, 'rhr', from, to), color: '#EF5350', unit: 'bpm', format: (v) => fmt(v), better: -1 },
     { title: 'Schlaf', pts: I.seriesOf(x.days, 'sleepMin', from, to), color: '#4A9DFF', unit: 'h', format: (v) => C.hm(v), better: 1 },
     { title: 'Atemfrequenz', pts: I.seriesOf(x.days, 'resp', from, to), color: '#F2F2F2', unit: '/min', format: (v) => fmt(v, 1), better: -1 },
@@ -348,6 +350,7 @@ export function viewBericht(settings, profile) {
   };
   const rhr = stat('rhr');
   const hrv = stat('hrv');
+  const sdnn = stat('hrvSdnn');
   const sl = stat('sleepMin');
   const resp = stat('resp');
   const rhythm = H.sleepRhythm(x.days);
@@ -375,6 +378,7 @@ export function viewBericht(settings, profile) {
     <section class="card"><h2 class="sec">Vitalwerte (letzte 28 Tage, Tracker)</h2><table class="rtable"><tbody>
       <tr><td>Ruhepuls</td><td>${rhr ? `Median ${fmt(rhr.med)} bpm (${fmt(rhr.min)}–${fmt(rhr.max)}, ${rhr.n} Nächte)` : '–'}</td></tr>
       <tr><td>HRV (RMSSD)</td><td>${hrv ? `Median ${fmt(hrv.med)} ms (${fmt(hrv.min)}–${fmt(hrv.max)})` : '–'}</td></tr>
+      ${sdnn ? `<tr><td>HRV (SDNN, Apple Watch)</td><td>Median ${fmt(sdnn.med)} ms (${fmt(sdnn.min)}–${fmt(sdnn.max)})</td></tr>` : ''}
       <tr><td>Schlafdauer</td><td>${sl ? `Median ${C.hm(sl.med)} h (${C.hm(sl.min)}–${C.hm(sl.max)})` : '–'}</td></tr>
       <tr><td>Einschlafen</td><td>${rhythm ? `Median ${H.clockFromMinutes(rhythm.onsetMedian)} Uhr${fin(rhythm.consistency) ? ` · Regelmäßigkeit ${fmt(rhythm.consistency)} %` : ''}` : '–'}</td></tr>
       <tr><td>Atemfrequenz nachts</td><td>${resp ? `Median ${fmt(resp.med, 1)} /min` : '–'}</td></tr>

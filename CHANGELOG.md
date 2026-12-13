@@ -6,7 +6,7 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
-### Web-App 1.5.0 und Apple Watch live über Pulsoid
+### Web-App 1.5.1 und Apple Watch live in der iPhone-App
 
 - **Web-App im Schwarz-Weiß-Design** wie die iPhone-App 0.4, mit sanften Animationen
   (abschaltbar über „Bewegung reduzieren“ im System).
@@ -15,19 +15,31 @@ All notable changes to this project are documented here. The format is based on
   Bereitschaft und Genen, geführte Intervalle mit Sprachansage und Live-Puls,
   Kraft-Log mit Gewichtsvorschlag, Ernährung (Open Food Facts, Barcode als Zahl
   eintippen), Wetter (Open-Meteo: beste Trainingsstunde, UV, Luft, Pollen), Erfolge.
-- **Gemini-Coach in der Web-App** (kostenloser Schlüssel aus Google AI Studio), Reihenfolge
-  Gemini → Claude → Offline-Regeln.
-- **Pulsoid-Anmeldung per Knopf** statt Token-Kopieren (OAuth, Henda ist bei Pulsoid
-  eingetragen). Token selbst einfügen bleibt als Ausweg.
-- **Google-Client-ID vorbelegt** (öffentliche Kennung; ein Client-Secret wird nirgends
-  verwendet oder gespeichert).
+  Der Coach bekommt Trainingsplan, Ernährung, Wetter und Gen-Hinweise als Zusammenfassung.
 - **iPhone-App: Apple Watch live über Pulsoid** – Anmeldung im Tab Live oder unter
   Mehr, Puls per WebSocket in denselben Live-Weg wie Bluetooth (Zonen, Stress,
-  Sitzungen). Die Antwort von Pulsoid läuft über die Web-App-Adresse und wird an
-  `henda://pulsoid` weitergereicht, daher reicht bei Pulsoid eine Weiterleitungsadresse.
-  Nur mit Internet und solange Henda offen ist; keine Live-HRV.
+  Sitzungen). Pulsoids Antwort läuft über die Web-App-Adresse; die Web-App reicht
+  Antworten mit `state=app.…` an `henda://pulsoid` weiter, daher reicht bei Pulsoid eine
+  Weiterleitungsadresse. Nur mit Internet und solange Henda offen ist; keine Live-HRV.
 - Fehlerbox erscheint nicht mehr, wenn nur ein fremdes Skript (z. B. Google-Anmeldung)
   offline nicht lädt.
+
+### Web-App 1.5.0 – Pulsoid ohne Abo, Apple Health, Gemini
+
+- **Pulsoid ging praktisch nicht:** Manuelle Tokens von pulsoid.net/ui/keys gibt es nur
+  mit Pulsoid-Abo (BRO). Neu: **„Mit Pulsoid anmelden“** (OAuth, kein Abo für Nutzer,
+  kein Kopieren). Ausweg „Token anzeigen lassen“ für Home-Bildschirm-Apps. Abgelaufene
+  Tokens werden erkannt statt endlos neu zu verbinden.
+- **Apple Health** über den Kurzbefehl „Henda Sync“ (Adresse `#apple=…`, Zwischenablage
+  oder Datei): Ruhepuls, HRV (SDNN, getrennt von RMSSD), Schlafphasen, Schritte ohne
+  Doppelzählung iPhone/Uhr, VO₂max, Atemfrequenz, SpO₂, Gehpuls, Puls-Minuten.
+  Anleitung: [docs/APPLE-HEALTH-KURZBEFEHL.md](docs/APPLE-HEALTH-KURZBEFEHL.md).
+- **Coach mit Gemini** (kostenloser Schlüssel aus Google AI Studio), Modell änderbar;
+  Claude bleibt optional.
+- Öffentliche Client-IDs (Pulsoid, Google) können in `web/js/config.js` für alle
+  Besucher hinterlegt werden, damit Freunde nichts selbst einrichten müssen.
+- Sicherungsdatei enthält keine Schlüssel oder Tokens mehr (auch Gemini/Pulsoid).
+- Google Health und Gemini im Browser geprüft: Google erlaubt den Abruf (CORS).
 
 ### iPhone-App 0.4 – Schwarz-Weiß, Apple Watch, Schlafwert, Herz, Training
 

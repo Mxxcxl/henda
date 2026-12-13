@@ -1,7 +1,7 @@
 // Pulsoid-Brücke: Nachrichten und Token mit synthetischen Werten prüfen.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parsePulsoidMessage, cleanToken, lacksHeartRateScope, authorizeUrl, parseRedirect, redirectFor, PULSOID_CLIENT_ID } from '../js/pulsoid.js';
+import { parsePulsoidMessage, cleanToken, lacksHeartRateScope } from '../js/pulsoid.js';
 
 test('Pulsoid-Nachricht: gültiger Puls', () => {
   const m = parsePulsoidMessage(JSON.stringify({ measured_at: 1609459200000, data: { heart_rate: 76 } }));
@@ -36,24 +36,4 @@ test('Pulsoid-Berechtigung: nur ablehnen, wenn sie ausdrücklich fehlt', () => {
   assert.equal(lacksHeartRateScope({}), false);
   assert.equal(lacksHeartRateScope({ scopes: [] }), false);
   assert.equal(lacksHeartRateScope(null), false);
-});
-
-test('Pulsoid-Anmeldung: Adresse enthält Client-ID, Weiterleitung, Scope und state', () => {
-  const url = new URL(authorizeUrl({ redirectUri: 'https://beispiel.test/henda/', state: 'abc' }));
-  assert.equal(url.origin + url.pathname, 'https://pulsoid.net/oauth2/authorize');
-  assert.equal(url.searchParams.get('response_type'), 'token');
-  assert.equal(url.searchParams.get('client_id'), PULSOID_CLIENT_ID);
-  assert.equal(url.searchParams.get('redirect_uri'), 'https://beispiel.test/henda/');
-  assert.equal(url.searchParams.get('scope'), 'data:heart_rate:read');
-  assert.equal(url.searchParams.get('state'), 'abc');
-});
-
-test('Pulsoid-Antwort: Token aus dem Fragment, Fehler, fremde Fragmente', () => {
-  const ok = parseRedirect('#access_token=8c4da8e6-1234&token_type=bearer&expires_in=3600&scope=data%3Aheart_rate%3Aread&state=xyz');
-  assert.deepEqual(ok, { token: '8c4da8e6-1234', state: 'xyz', expiresIn: 3600, scope: 'data:heart_rate:read' });
-  assert.deepEqual(parseRedirect('', '?error=access_denied&state=s1'), { error: 'access_denied', state: 's1' });
-  assert.equal(parseRedirect('#live', ''), null);
-  assert.equal(parseRedirect('', ''), null);
-  assert.equal(parseRedirect('#access_token=&state=x'), null);
-  assert.equal(redirectFor({ origin: 'https://mxxcxl.github.io', pathname: '/henda/' }), 'https://mxxcxl.github.io/henda/');
 });

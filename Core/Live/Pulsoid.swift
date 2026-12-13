@@ -29,20 +29,25 @@ public enum Pulsoid {
     }
 
     /// Adresse der Pulsoid-Anmeldung.
-    public static func authorizeURL(state: String, redirectURI: String = webRedirectURI, clientID: String = clientID) -> URL? {
-        var c = URLComponents(string: authorizeEndpoint)
-        c?.queryItems = [
+    /// `showToken`: Pulsoid zeigt den Token zum Kopieren an, statt zurückzuspringen
+    /// (kostenloser Ausweg; Tokens von pulsoid.net/ui/keys gibt es nur mit BRO-Abo).
+    public static func authorizeURL(state: String, redirectURI: String = webRedirectURI, clientID: String = clientID, showToken: Bool = false) -> URL? {
+        guard var c = URLComponents(string: authorizeEndpoint) else { return nil }
+        var items = [
             URLQueryItem(name: "response_type", value: "token"),
             URLQueryItem(name: "client_id", value: clientID),
             URLQueryItem(name: "redirect_uri", value: redirectURI),
             URLQueryItem(name: "scope", value: scope),
             URLQueryItem(name: "state", value: state),
         ]
+        if showToken { items.append(URLQueryItem(name: "response_mode", value: "web_page")) }
+        c.queryItems = items
         // URLComponents lässt „:“ im Wert stehen; für eindeutige Parameter kodieren.
-        c?.percentEncodedQuery = c?.percentEncodedQuery?
+        let encoded = (c.percentEncodedQuery ?? "")
             .replacingOccurrences(of: ":", with: "%3A")
             .replacingOccurrences(of: "+", with: "%2B")
-        return c?.url
+        c.percentEncodedQuery = encoded
+        return c.url
     }
 
     /// WebSocket-Adresse für den Echtzeit-Puls.

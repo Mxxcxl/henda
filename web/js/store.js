@@ -22,11 +22,6 @@ function write(key, value) {
   }
 }
 
-// Öffentliche OAuth-Client-ID (Typ „Webanwendung“) für die Google-Anmeldung auf
-// https://mxxcxl.github.io. Client-IDs sind kein Geheimnis; das Client-Secret wird
-// im Browser nicht gebraucht und steht nirgends im Code. Eigene ID unter „Mehr“ möglich.
-export const DEFAULT_GOOGLE_CLIENT_ID = '100140682288-hm8oqlmuuusis0qe7p7lab1r80ees42l.apps.googleusercontent.com';
-
 export const DEFAULT_SETTINGS = {
   age: 30,
   sex: 'unspecified',
@@ -37,13 +32,12 @@ export const DEFAULT_SETTINGS = {
   highHRAlert: false,
   highHRThreshold: 160,
   keepScreenOn: true,
-  googleClientId: DEFAULT_GOOGLE_CLIENT_ID,
+  googleClientId: '',
   claudeKey: '',
   geminiKey: '',
-  geminiModel: 'gemini-2.5-flash',
-  coachEngine: 'auto',
+  geminiModel: '',
   pulsoidToken: '',
-  pulsoidExpires: 0,
+  pulsoidClientId: '',
   pal: 1.55,
   sleepGoalH: '',
   treadKmh: 8,
@@ -52,10 +46,7 @@ export const DEFAULT_SETTINGS = {
 
 export const settings = {
   get() {
-    const s = { ...DEFAULT_SETTINGS, ...read('settings', {}) };
-    // Früher gespeichertes leeres Feld → vorbelegte Client-ID verwenden.
-    if (!String(s.googleClientId || '').trim()) s.googleClientId = DEFAULT_GOOGLE_CLIENT_ID;
-    return s;
+    return { ...DEFAULT_SETTINGS, ...read('settings', {}) };
   },
   set(patch) {
     const next = { ...this.get(), ...patch };
@@ -123,6 +114,40 @@ export const google = {
   },
   saveMeta(meta) {
     write('google.meta', { ...this.meta(), ...meta });
+  },
+};
+
+/** Apple-Health-Tage aus dem Kurzbefehl: {"2026-12-08": {rhr, hrvSdnn, sleepMin, steps, vo2max, …}}. */
+export const apple = {
+  days() {
+    return read('apple.days', {});
+  },
+  saveDays(days) {
+    return write('apple.days', days);
+  },
+  meta() {
+    return read('apple.meta', {});
+  },
+  saveMeta(meta) {
+    write('apple.meta', { ...this.meta(), ...meta });
+  },
+  /** Puls-Minuten aus Apple Health je Tag (nur die letzten 14 Tage). */
+  minutes() {
+    return read('apple.minutes', {});
+  },
+  addMinutes(byDay) {
+    const all = { ...this.minutes() };
+    for (const [k, list] of Object.entries(byDay || {})) {
+      const map = new Map((all[k] || []).map(([m, b]) => [m, b]));
+      for (const [m, b] of list) map.set(m, b);
+      all[k] = [...map.entries()].sort((a, b) => a[0] - b[0]);
+    }
+    const keys = Object.keys(all).sort();
+    while (keys.length > 14) delete all[keys.shift()];
+    return write('apple.minutes', all);
+  },
+  clear() {
+    ['apple.days', 'apple.meta', 'apple.minutes'].forEach((k) => localStorage.removeItem(PREFIX + k));
   },
 };
 
@@ -196,6 +221,9 @@ export const notes = {
   },
 };
 
+/** Zugangsdaten, die nie in eine Sicherungsdatei geschrieben werden. */
+export const SECRET_KEYS = ['claudeKey', 'geminiKey', 'pulsoidToken'];
+
 export function exportAll() {
   const out = { _app: 'Henda', _exported: new Date().toISOString() };
   for (let i = 0; i < localStorage.length; i++) {
@@ -203,23 +231,24 @@ export function exportAll() {
     if (k && k.startsWith(PREFIX) && k !== PREFIX + 'settings') out[k] = read(k.slice(PREFIX.length), null);
   }
   const s = settings.get();
-  // Schlüssel und Zugangs-Token gehören nicht in eine Datei, die man herumschickt.
-  out[PREFIX + 'settings'] = { ...s, claudeKey: s.claudeKey ? '(entfernt)' : '', geminiKey: s.geminiKey ? '(entfernt)' : '', pulsoidToken: '', pulsoidExpires: 0 };
+  const clean = { ...s };
+  for (const k of SECRET_KEYS) clean[k] = s[k] ? '(entfernt)' : '';
+  out[PREFIX + 'settings'] = clean;
   return out;
 }
 
 /**
  * Liest eine mit „Als Datei sichern“ erzeugte Sicherung wieder ein (auch ältere Dateien
  * von „Vital Cockpit“). Nur Schlüssel mit „vc.“ werden übernommen; vorhandene Einträge
- * mit gleichem Namen werden ersetzt, alle anderen bleiben. Claude-/Gemini-Schlüssel und
- * Pulsoid-Token stehen nie in der Sicherung – hier gespeicherte bleiben erhalten.
+ * mit gleichem Namen werden ersetzt, alle anderen bleiben. Schlüssel und Tokens stehen nie
+ * in der Sicherung – hier gespeicherte bleiben erhalten.
  */
 export function importAll(data) {
   if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error('Keine gültige Sicherungsdatei.');
   const entries = Object.entries(data).filter(([k]) => typeof k === 'string' && k.startsWith(PREFIX) && k.length > PREFIX.length);
   if (!entries.length) throw new Error('In der Datei stehen keine Daten dieser App.');
   const cur = settings.get();
-  const keep = { claudeKey: cur.claudeKey || '', geminiKey: cur.geminiKey || '', pulsoidToken: cur.pulsoidToken || '', pulsoidExpires: cur.pulsoidExpires || 0 };
+  const keep = Object.fromEntries(SECRET_KEYS.map((k) => [k, cur[k] || '']));
   let written = 0;
   const failed = [];
   for (const [k, v] of entries) {

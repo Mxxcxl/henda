@@ -33,7 +33,7 @@ function context(settings) {
   const body = store.health.body();
   const labs = H.latestLabs(labEntries);
   // Google-Tage ergänzen Ruhepuls/HRV/Schlaf, wo kein WHOOP-Wert existiert.
-  const days = I.mergeDays(data.days, store.google.days());
+  const days = I.mergeDays(data.days, store.google.days(), store.apple.days());
   return { data, dna, labEntries, labs, body, days, settings };
 }
 

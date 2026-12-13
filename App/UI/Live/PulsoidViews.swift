@@ -98,9 +98,13 @@ struct PulsoidPanel: View {
                     }
                     .buttonStyle(GhostButtonStyle(compact: true))
                     .disabled(manualToken.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    if let url = Pulsoid.authorizeURL(state: "copy", showToken: true) {
+                        Link(model.loc("Token bei Pulsoid anzeigen lassen (kostenlos)", "Let Pulsoid show a token (free)"), destination: url)
+                            .font(.caption)
+                    }
                     Text(model.loc(
-                        "Nur nötig, falls die Anmeldung nicht klappt. Der Token bleibt im Schlüsselbund dieses iPhones.",
-                        "Only needed if sign-in fails. The token stays in this iPhone's keychain."
+                        "Nur nötig, falls die Anmeldung nicht klappt: Link öffnen, anmelden, angezeigten Token kopieren und hier einfügen. Tokens von pulsoid.net/ui/keys gehen nur mit Pulsoid-Abo (BRO). Der Token bleibt im Schlüsselbund dieses iPhones.",
+                        "Only needed if sign-in fails: open the link, sign in, copy the token shown and paste it here. Tokens from pulsoid.net/ui/keys need a Pulsoid subscription (BRO). The token stays in this iPhone's keychain."
                     ))
                     .font(.caption2)
                     .foregroundStyle(Theme.textSecondary)

@@ -3,7 +3,6 @@
 // und eine Zusammenfassung deiner Kennzahlen an Anthropic.
 
 import { alternating, dec, hm } from './core.js';
-import { GEMINI_BASE, GEMINI_DEFAULT_MODEL, geminiBody, geminiText, geminiError } from './plus.js';
 
 export const SUGGESTIONS = [
   'Wie erholt bin ich heute?',
@@ -33,9 +32,9 @@ export function facts(ctx) {
     }
   }
   const g = ctx.google || {};
-  if (g.today?.restingHR) lines.push(`Ruhepuls heute (Google): ${Math.round(g.today.restingHR)} bpm.`);
+  if (g.today?.restingHR) lines.push(`Ruhepuls heute: ${Math.round(g.today.restingHR)} bpm.`);
   if (g.avgRestingHR) lines.push(`Ruhepuls Ø 7 Tage: ${Math.round(g.avgRestingHR)} bpm.`);
-  if (g.today?.hrv) lines.push(`HRV letzte Nacht (Google): ${Math.round(g.today.hrv)} ms.`);
+  if (g.today?.hrv) lines.push(`HRV letzte Nacht: ${Math.round(g.today.hrv)} ms.`);
   if (g.avgHrv) lines.push(`HRV Ø 7 Tage: ${Math.round(g.avgHrv)} ms.`);
   if (g.today?.mainSleepMinutes) lines.push(`Schlaf letzte Nacht: ${hm(g.today.mainSleepMinutes)} h.`);
   if (g.avgSleep) lines.push(`Schlaf Ø 7 Nächte: ${hm(g.avgSleep)} h.`);
@@ -137,21 +136,6 @@ Nutze nur die Werte unten; erfinde keine Zahlen. Wenn Werte fehlen, sag das.
 Der Stresswert ist eine Schätzung aus dem Puls (0–3), keine Messung von Stresshormonen.
 Gen-Hinweise sind Veranlagungen, keine Diagnosen. Kein Ersatz für ärztlichen Rat. Bei Brustschmerz, Atemnot oder Ohnmacht: sofort Notruf 112.`;
 
-/** Fragt Gemini (Google AI Studio) mit dem eigenen, kostenlosen Schlüssel – direkt aus dem Browser. */
-export async function askGemini(key, model, history, ctx) {
-  const name = String(model || '').trim() || GEMINI_DEFAULT_MODEL;
-  const path = name.startsWith('models/') ? name : `models/${name}`;
-  const system = `${SYSTEM}\n\nDeine Werte (Stand ${new Date().toLocaleString('de-DE')}):\n${facts(ctx)}`;
-  const res = await fetch(`${GEMINI_BASE}/${encodeURI(path)}:generateContent`, {
-    method: 'POST',
-    headers: { 'x-goog-api-key': key.trim(), 'content-type': 'application/json' },
-    body: JSON.stringify(geminiBody(system, history)),
-  });
-  const json = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(geminiError(res.status, json));
-  return geminiText(json);
-}
-
 /** Fragt Claude (direkt aus dem Browser mit dem Schlüssel des Nutzers). */
 export async function askClaude(key, history, ctx) {
   const res = await fetch('https://api.anthropic.com/v1/messages', {
@@ -180,3 +164,36 @@ export async function askClaude(key, history, ctx) {
   return text;
 }
 
+
+/**
+ * Fragt Gemini (Google AI Studio, Gratisstufe möglich) direkt aus dem Browser mit dem
+ * Schlüssel des Nutzers. Schlüssel im Header, nicht in der Adresse.
+ * Ehrlich: Außerhalb von EWR/Schweiz/UK darf Google Gratis-Anfragen zum Training nutzen.
+ */
+export async function askGemini(key, model, history, ctx) {
+  const m = String(model || 'gemini-3.8-flash').trim().replace(/^models\//, '');
+  let res;
+  try {
+    res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m)}:generateContent`, {
+      method: 'POST',
+      headers: { 'x-goog-api-key': key.trim(), 'content-type': 'application/json' },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: `${SYSTEM}\n\nDeine Werte (Stand ${new Date().toLocaleString('de-DE')}):\n${facts(ctx)}` }] },
+        contents: alternating(history).map((x) => ({ role: x.role === 'assistant' ? 'model' : 'user', parts: [{ text: x.text }] })),
+        generationConfig: { maxOutputTokens: 8192 },
+      }),
+    });
+  } catch {
+    throw new Error('Gemini nicht erreichbar (keine Internetverbindung?)');
+  }
+  const json = await res.json().catch(() => ({}));
+  if (res.status === 429) throw new Error('Gemini: Gratis-Limit für heute erreicht (setzt sich um 9 Uhr deutscher Zeit zurück)');
+  if (res.status === 404) throw new Error(`Gemini: Modell „${m}“ gibt es nicht (mehr). Unter „Mehr“ ein anderes Modell eintragen`);
+  if (!res.ok) throw new Error(`Gemini: HTTP ${res.status} – ${json.error?.message || 'unbekannter Fehler'}`);
+  if (json.promptFeedback?.blockReason) throw new Error('Gemini hat die Frage abgelehnt.');
+  const cand = json.candidates?.[0];
+  if (['SAFETY', 'PROHIBITED_CONTENT', 'BLOCKLIST', 'SPII'].includes(cand?.finishReason)) throw new Error('Gemini hat die Antwort abgelehnt.');
+  const text = (cand?.content?.parts || []).filter((p) => !p.thought && typeof p.text === 'string').map((p) => p.text).join('').trim();
+  if (!text) throw new Error('Gemini hat keinen Text geliefert.');
+  return text;
+}

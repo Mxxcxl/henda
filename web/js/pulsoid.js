@@ -7,50 +7,34 @@
 // enthält keine RR-Abstände (also keine HRV aus dem Live-Signal).
 
 const API = 'https://dev.pulsoid.net/api/v1';
-const WS = 'wss://dev.pulsoid.net/api/v1/data/real_time';
-
-// Henda ist bei Pulsoid als App eingetragen (öffentliche Client-ID, kein Geheimnis).
-// Anmeldung per OAuth „Implicit Grant“: Pulsoid schickt den Token im
-// URL-Fragment (#access_token=…) an die eingetragene Weiterleitungsadresse zurück.
-// Ein Client-Secret wird dafür nicht gebraucht und steht nirgends im Code.
-export const PULSOID_CLIENT_ID = '4bf9ae53-4fc5-411e-97a9-9fafc4c4e5bc';
-export const PULSOID_AUTHORIZE = 'https://pulsoid.net/oauth2/authorize';
-export const PULSOID_SCOPE = 'data:heart_rate:read';
-
-/** Adresse zur Pulsoid-Anmeldung. redirectUri muss exakt bei Pulsoid eingetragen sein. */
-export function authorizeUrl({ redirectUri, state, clientId = PULSOID_CLIENT_ID }) {
-  const q = new URLSearchParams({ response_type: 'token', client_id: clientId, redirect_uri: redirectUri, scope: PULSOID_SCOPE, state });
-  return `${PULSOID_AUTHORIZE}?${q}`;
-}
-
-/** Weiterleitungsadresse der Web-App: Ursprung + Pfad, ohne Fragment und Suche. */
-export const redirectFor = (loc) => `${loc.origin}${loc.pathname}`;
+const AUTHORIZE = 'https://pulsoid.net/oauth2/authorize';
 
 /**
- * Antwort von Pulsoid aus Fragment oder Suche lesen.
- * → null (keine Pulsoid-Antwort) | {token, state, expiresIn, scope} | {error, state}
+ * Anmelde-Adresse für den „Implicit Grant“: Pulsoid schickt nach dem Login zurück auf
+ * redirectUri#…access_token=…&state=…. Keine Geheimnisse nötig, kein Abo für Nutzer.
  */
-export function parseRedirect(hash = '', search = '') {
-  for (const raw of [hash, search]) {
-    const text = String(raw || '').replace(/^[#?]/, '');
-    if (!/(^|&)(access_token|error)=/.test(text)) continue;
-    const q = new URLSearchParams(text);
-    const state = q.get('state') || '';
-    if (q.get('error')) return { error: q.get('error_description') || q.get('error'), state };
-    const token = cleanToken(q.get('access_token') || '');
-    if (!token) continue;
-    const exp = Number(q.get('expires_in'));
-    return { token, state, expiresIn: Number.isFinite(exp) && exp > 0 ? exp : null, scope: q.get('scope') || '' };
-  }
-  return null;
+export function authorizeUrl(clientId, redirectUri, state, showToken = false) {
+  const q = new URLSearchParams({ client_id: clientId, redirect_uri: redirectUri, response_type: 'token', scope: 'data:heart_rate:read', state });
+  // web_page: Pulsoid zeigt den Token zum Kopieren an, statt zurückzuspringen (Ausweg für Home-Bildschirm-Apps).
+  if (showToken) q.set('response_mode', 'web_page');
+  return `${AUTHORIZE}?${q}`;
 }
 
-/** Zufälliger Prüfwert gegen untergeschobene Antworten. */
-export function newState() {
-  const a = new Uint8Array(16);
-  crypto.getRandomValues(a);
-  return [...a].map((b) => b.toString(16).padStart(2, '0')).join('');
+/** Liest Token und state aus der Rücksprung-Adresse (Fragment). null, wenn keins drin ist. */
+export function tokenFromRedirect(hash) {
+  const h = String(hash || '').replace(/^#/, '');
+  if (!/access_token=/.test(h)) {
+    const err = h.match(/(?:^|[&?])error=([^&]+)/);
+    return err ? { error: decodeURIComponent(err[1]) } : null;
+  }
+  const get = (k) => {
+    const m = h.match(new RegExp(`(?:^|[&?=])${k}=([^&]*)`));
+    return m ? decodeURIComponent(m[1]) : '';
+  };
+  const token = get('access_token').replace(/[^A-Za-z0-9._-]/g, '');
+  return token ? { token, state: get('state'), expiresIn: Number(get('expires_in')) || null } : null;
 }
+const WS = 'wss://dev.pulsoid.net/api/v1/data/real_time';
 
 /** Nachricht {measured_at, data:{heart_rate}} → {bpm, t} oder null. */
 export function parsePulsoidMessage(raw) {
@@ -118,7 +102,7 @@ export class PulsoidLink extends EventTarget {
       if (!res.ok) {
         this.wantConnected = false;
         this.setState('error', res.status === 401 || res.status === 403
-          ? 'Pulsoid lehnt den Token ab. Neuen Token erstellen und einfügen.'
+          ? 'Pulsoid lehnt den Zugang ab. Bitte neu „Mit Pulsoid anmelden“.'
           : `Pulsoid-Fehler ${res.status}${body.error_message ? `: ${body.error_message}` : ''}`);
         return;
       }
@@ -174,9 +158,23 @@ export class PulsoidLink extends EventTarget {
     }
     this.retries += 1;
     this.setState('reconnecting', message);
+    // Nach mehreren Fehlversuchen prüfen, ob der Token noch gilt (sonst endlos neu versuchen).
+    if (this.retries % 4 === 0) this.checkToken();
     // Ohne Obergrenze weiter versuchen (Training, Funkloch), höchstens alle 30 s.
     clearTimeout(this.timer);
     this.timer = setTimeout(() => this.wantConnected && this.open(), Math.min(30000, 1000 * 2 ** Math.min(this.retries - 1, 5)));
+  }
+
+  async checkToken() {
+    try {
+      const res = await fetch(`${API}/token/validate`, { headers: { Authorization: `Bearer ${this.token}` } });
+      if (res.status === 401 || res.status === 403) {
+        this.disconnect(true);
+        this.setState('error', 'Pulsoid-Anmeldung abgelaufen oder widerrufen. Bitte neu „Mit Pulsoid anmelden“.');
+      }
+    } catch {
+      // offline: weiter versuchen
+    }
   }
 
   disconnect(silent = false) {

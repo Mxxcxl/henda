@@ -28,7 +28,7 @@ public enum GeminiCredentials {
 /// Minimaler Client für die Gemini API (`models/{model}:generateContent`) über
 /// rohes HTTP. Schlüssel im Header `x-goog-api-key`, nie in der URL oder in Logs.
 public final class GeminiClient: Sendable {
-    public static let defaultModel = "gemini-2.5-flash"
+    public static let defaultModel = "gemini-3.8-flash"
     static let base = "https://generativelanguage.googleapis.com/v1beta"
 
     private let apiKey: String

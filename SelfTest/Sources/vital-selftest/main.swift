@@ -1563,9 +1563,11 @@ if let pURL = Pulsoid.authorizeURL(state: "app.abc") {
     let items = URLComponents(url: pURL, resolvingAgainstBaseURL: false)?.queryItems ?? []
     check(items.first { $0.name == "redirect_uri" }?.value == "https://mxxcxl.github.io/henda/", "Weiterleitung über die Web-App")
     check(items.first { $0.name == "state" }?.value == "app.abc", "state wird mitgeschickt")
+    check(items.first { $0.name == "response_mode" } == nil, "Normale Anmeldung springt zurück")
 } else {
     check(false, "Pulsoid-Anmelde-URL konnte nicht gebaut werden")
 }
+check(Pulsoid.authorizeURL(state: "copy", showToken: true)?.absoluteString.contains("response_mode=web_page") == true, "Token-Anzeige-Modus für den Ausweg")
 let pOK = URL(string: "henda://pulsoid#access_token=tok_123-abc.X&token_type=bearer&expires_in=3600&scope=data%3Aheart_rate%3Aread&state=app.abc")!
 check(Pulsoid.parseRedirect(pOK) == .token("tok_123-abc.X", state: "app.abc", expiresIn: 3600), "Token aus dem Fragment gelesen")
 if case .success(let ans) = Pulsoid.accept(pOK, expectedState: "app.abc") {
