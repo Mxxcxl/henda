@@ -12,9 +12,14 @@ Private iOS-App (iOS 17+), die deinen **Fitbit Air** auf zwei Wegen nutzt:
    Atemfrequenz, Schritte, Workouts und Puls-Tagesverlauf. Daraus berechnet die App
    Recovery, Belastung, Schlafbedarf, Stress-Monitor, Vital-Alter und Alterungstempo.
 
-Alles wird **auf dem iPhone** gerechnet. Kein Server, kein Abo. Einzige Ausnahme:
-Wenn du freiwillig einen eigenen Claude-API-Schlüssel hinterlegst, gehen deine
-Coach-Fragen samt Kennzahlen-Zusammenfassung an Anthropic.
+Seit **0.4** zusätzlich mit **Apple Watch über Apple Health** (Schlafphasen, HRV,
+Gehpuls, Pulserholung, SpO₂, EKG-Einordnung, Herz-Mitteilungen) – siehe
+„Neu in 0.4“ unten.
+
+Alles wird **auf dem iPhone** gerechnet. Kein Server, kein Abo. Ausnahmen, nur wenn
+du sie nutzt: Coach-Fragen an Claude oder Google Gemini (mit deinem eigenen
+Schlüssel; Gene und Blutwerte nur nach ausdrücklicher Freigabe), Suchbegriffe bzw.
+Barcodes an Open Food Facts, der gewählte Wetter-Ort an Open-Meteo.
 
 > **Keine Verbindung zu WHOOP, Google, Fitbit oder Apple.** Kein Medizinprodukt –
 > alle Werte sind Schätzungen. Lizenz: Apache-2.0 (siehe [`LICENSE`](LICENSE),
@@ -26,6 +31,18 @@ Coach-Fragen samt Kennzahlen-Zusammenfassung an Anthropic.
 > Grenzen: [`WEBAPP.md`](WEBAPP.md).
 
 ---
+
+## Neu in 0.4
+
+- **Schwarz-Weiß-Design** (#070708), animierte Ringe, Haptik, Konfetti für Abzeichen.
+- **Schlafwert** wie bei Bevel: Bausteine, Schlafbedarf, Einschlafzeit,
+  Nachtdiagramm HF/HRV/Atmung/SpO₂.
+- **Herz-Cockpit** (Ruhe-, Geh-Puls, Pulserholung, VO₂max, Nacht-Abfall, HRV,
+  Blutdruck, EKGs, Mitteilungen, Hebel aus Genen und Blutwerten).
+- **DNA-Plan**, **Training** mit geführten Intervallen und Sprachansage,
+  **Kraft-Log**, **Ernährung** mit Barcode, **Wetter**, **Erfolge**.
+- **Gemini-Coach** mit kostenlosem Schlüssel aus Google AI Studio.
+- **Henda teilen** mit QR-Code. Installation ohne 7-Tage-Ärger: [`SIDELOADING.md`](SIDELOADING.md).
 
 ## Was die App kann
 
@@ -140,7 +157,17 @@ und im Körper-Tab), Widgets, Deutsch/Englisch.
 - **Google im Testmodus:** Die Anmeldung läuft nach 7 Tagen ab und muss erneuert
   werden (ein Tipp).
 - **Kostenlose Apple-ID:** Die installierte App läuft nach 7 Tagen ab und muss neu
-  installiert werden.
+  signiert werden (SideStore kann das auf dem iPhone). Dauerhaft nur mit dem
+  Apple Developer Program (99 €/Jahr). Details: [`SIDELOADING.md`](SIDELOADING.md).
+- **Apple Health ungetestet auf echtem Gerät:** Der HealthKit-Code kompiliert und die
+  Zuordnungslogik ist getestet, aber mit echter Apple Watch lief er noch nicht. Ob
+  eine kostenlose Apple-ID die HealthKit-Berechtigung signiert, hängt vom
+  Sideloading-Werkzeug ab.
+- **Apple-HRV ist SDNN**, Fitbit liefert RMSSD. Henda vergleicht beide nie
+  miteinander; Recovery nutzt jeweils die eigene Basis.
+- **Gemini kostenlos:** Google darf Eingaben im kostenlosen Kontingent zur
+  Verbesserung nutzen (in der EU gelten andere Bedingungen – siehe Hinweis in den
+  Einstellungen). Gene und Blutwerte gehen nur mit, wenn du es einschaltest.
 - **Stress ist eine Puls-Schätzung.** Koffein, Hitze, Krankheit oder ein Spaziergang
   ohne Workout-Eintrag erhöhen den Puls ebenfalls.
 - **Vital-Alter und Alterungstempo** sind Trends deiner eigenen Tracker-Werte,

@@ -604,9 +604,39 @@ final class AppModel {
         }
         defaults.set(DayKey.addDays(DayKey.today(), -1), forKey: "journal.promptedFor")
         journalPromptDay = nil
+        fillScreenshotExtras()
         // Ziel direkt per Startargument (-hendaOpen henda://…), ohne den Systemdialog von „openurl“.
         if let link = defaults.string(forKey: "hendaOpen"), let url = URL(string: link) {
             handleDeepLink(url)
+        }
+    }
+
+    /// Synthetische Trainings-, Ernährungs- und Wetter-Beispiele nur für Simulator-Screenshots
+    /// (nur im Speicher, wird nicht gesichert).
+    private func fillScreenshotExtras() {
+        let now = Date()
+        let today = DayKey.today()
+        if trainingFile.cardio.isEmpty && trainingFile.sessions.isEmpty {
+            trainingFile.cardio = [
+                CardioLog(date: now.addingTimeInterval(-2 * 86400), routineID: "norwegian-4x4", title: "Norwegisches 4×4", seconds: 2280, averageHR: 148, timeInZone: 0.78),
+                CardioLog(date: now.addingTimeInterval(-4 * 86400), routineID: "zone2-40", title: "Zone 2 · 40 min", seconds: 2700, averageHR: 128, timeInZone: 0.86),
+            ]
+            trainingFile.sessions = [
+                StrengthSession(date: now.addingTimeInterval(-86400), routineID: "full-a", routineName: "Ganzkörper A", exercises: [
+                    ExerciseLog(exerciseID: "squat", name: "Kniebeuge", sets: [SetLog(weight: 60, reps: 8), SetLog(weight: 60, reps: 8), SetLog(weight: 60, reps: 8)]),
+                    ExerciseLog(exerciseID: "bench", name: "Bankdrücken", sets: [SetLog(weight: 45, reps: 8), SetLog(weight: 45, reps: 8), SetLog(weight: 45, reps: 7)]),
+                ]),
+            ]
+        }
+        if foodEntries(on: today).isEmpty, let day = DayKey.date(from: today) {
+            let picks: [(String, Double, Double)] = [("p-oats", 70, 7.5), ("p-skyr", 150, 7.6), ("p-latte", 250, 9.5), ("p-chicken", 150, 12.5), ("p-rice", 200, 12.6), ("p-salad", 200, 12.7)]
+            for (id, grams, hour) in picks {
+                guard let product = NutritionMath.presets.first(where: { $0.id == id }) else { continue }
+                nutritionFile.entries.append(product.entry(grams: grams, date: today, time: day.addingTimeInterval(hour * 3600)))
+            }
+        }
+        if weatherPlace == nil {
+            weatherPlace = WeatherPlace(name: "Berlin", latitude: 52.52, longitude: 13.41, country: "Deutschland")
         }
     }
 

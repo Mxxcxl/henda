@@ -106,6 +106,14 @@ jobs:
           shot "henda://live" 11-live
           shot "henda://coach" 12-coach
           shot "henda://mehr" 13-mehr
+          shot "henda://schlaf" 14-schlaf
+          shot "henda://herz" 15-herz
+          shot "henda://dna-plan" 16-dna-plan
+          shot "henda://training" 17-training
+          shot "henda://ernaehrung" 18-ernaehrung
+          shot "henda://wetter" 19-wetter
+          shot "henda://erfolge" 20-erfolge
+          shot "henda://teilen" 21-teilen
           ls -lh shots
 
       - name: Crash reports

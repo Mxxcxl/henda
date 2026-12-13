@@ -6,6 +6,33 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+### iPhone-App 0.4 – Schwarz-Weiß, Apple Watch, Schlafwert, Herz, Training
+
+- **Neues Design:** tiefschwarz (#070708) mit weißen Akzenten, animierte Ringe und
+  Zahlen, Haptik, Konfetti bei neuen Abzeichen, Karten mit Scroll-Effekt.
+- **Apple Health / Apple Watch** als zweite Datenquelle (eigene IPA
+  `VitalCockpit-AppleHealth.ipa` mit HealthKit-Berechtigung): Schlafphasen,
+  Ruhe-/Geh-/Minutenpuls, HRV (SDNN, getrennt von RMSSD behandelt), Pulserholung,
+  SpO₂, Atemfrequenz, Handgelenkstemperatur, VO₂max, EKG-Einordnung,
+  Herz-Mitteilungen, Vorhofflimmern-Last, Atemaussetzer (ab Series 9/Ultra 2 mit watchOS 11).
+- **Schlaf im Bevel-Stil:** Schlafwert mit Bausteinen (Dauer, Puls-Abfall, REM,
+  Tiefschlaf, Effizienz, Beständigkeit), Schlafbedarf, Einschlafzeit, Nachtdiagramm
+  HF/HRV/Atmung/SpO₂ zum Wischen.
+- **Herz-Cockpit** mit Bewertung je Kennzahl, EKG-Liste, Warnungen und Hebeln aus
+  Genen und Blutwerten.
+- **DNA-Plan:** konkrete Schritte je Bereich, Gene × Blutwerte, Medikamenten-Check,
+  Selbst-Experimente (prüfen mit eigenen Daten, ob eine Gen-Tendenz bei dir zutrifft).
+- **Training:** Wochenplan nach Ziel, Recovery und Genen; geführte Intervalle
+  (4×4, Zone 2, 30/30 …) mit Sprachansage und Live-Puls; Kraft-Log mit
+  Gewichtsvorschlag.
+- **Ernährung** (Open Food Facts, Barcode-Scanner), **Wetter** (Open-Meteo: beste
+  Trainingsstunde, UV/Vitamin D, Luft, Pollen), **Erfolge** (Serien, Abzeichen).
+- **Coach:** Google Gemini (kostenloser AI-Studio-Schlüssel) als weitere Engine;
+  Gene/Blutwerte gehen nur nach ausdrücklicher Freigabe an Cloud-KIs.
+- **Henda teilen:** Link und QR-Code zur Web-App, ehrliche Hinweise zur Installation.
+- 10 weitere Blutwerte (Homocystein, Folat, Holo-TC, Transferrinsättigung, Hb,
+  Insulin, Omega-3-Index, ALT, Harnsäure, Magnesium) und Blutdruck in Messungen.
+
 ### Web-App 1.4.2 und iPhone-App
 
 - Gene: MTHFR C677T gilt erst bei zwei Kopien als „beachten“ (bei einer Kopie sagt der
