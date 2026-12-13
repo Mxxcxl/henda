@@ -90,6 +90,27 @@ Drei Engines, automatisch in dieser Reihenfolge:
 Der Coach bekommt nur echte, berechnete Werte: Recovery, HRV, Ruhepuls, Schlaf,
 Belastung, Stress, Live-Puls, Vital-Alter, Alterungstempo und 7 Tageszeilen.
 
+### Körper (Tab „Körper“, ab App 0.3)
+- **Was jetzt zählt:** priorisierte Hinweise aus Blutwerten, Waage, Genen, Schlafrhythmus
+  und Trainingslast, jeweils als *Befund*, *Gene* oder *Vermutung* gekennzeichnet.
+- **Blutwerte** (13 Werte, gleiche Grenzen wie die Web-App) mit Bewertung und Verlauf,
+  **Waage & Maßband** (Gewichtskurve, BMI, Taille/Größe, Trend pro Woche),
+  **Fitness** (VO₂max gegen die Norm deines Alters), **Energiebedarf** (Mifflin-St Jeor mit
+  wählbarer Aktivität).
+- **Gene:** DNA-Rohdaten von 23andMe, AncestryDNA oder MyHeritage (auch als ZIP).
+  Gespeichert werden nur die 29 Varianten des Panels, nicht die ganze Datei.
+- **Arztbericht:** automatische Fragen, eigene Notizen, Blutwerte, Basisdaten,
+  28-Tage-Vitalwerte vom Tracker, genetische Hinweise – als A4-PDF zum Teilen.
+- **Daten aus der Web-App übernehmen:** dort *Mehr → Daten → Als Datei sichern*, hier
+  *Körper → + → Datei einlesen*. Übernommen werden Blutwerte, Messungen, Gene,
+  Notizen und die Aktivitätsstufe; doppelte Einträge werden erkannt. WHOOP-Nachtwerte,
+  Check-ins und Laufband-Läufe aus der Web-App bleiben dort – die App rechnet mit
+  deinen Google-Daten.
+- **Plan für heute** (Heute-Tab): eine klare Ansage aus Recovery, Frühwarnung,
+  Trainingslast und Schlafschuld, mit Strain-Ziel und Schlafenszeit.
+- Links in die App: `henda://heute`, `henda://koerper`, `henda://koerper/arztbericht`,
+  `henda://trends`, `henda://live`, `henda://coach`, `henda://mehr`.
+
 ### Vital-Alter & Alterungstempo
 - Biologisches „Vital-Alter“ aus VO₂max, HRV, Ruhepuls, Schlaf und Aktivität
   (von Pulse übernommen) – jetzt mit einer Nachkommastelle.
@@ -100,7 +121,8 @@ Belastung, Stress, Live-Puls, Vital-Alter, Alterungstempo und 7 Tageszeilen.
 ### Aus Pulse übernommen
 Recovery (1–99 %), Belastung (0–21) mit Tagesziel, Schlaf (Bedarf, Schuld,
 Leistung, Hypnogramm), Health-Monitor (Ruhepuls, HRV, Atmung, SpO₂, Temperatur
-im persönlichen Band), Journal, Trends, Widgets, Deutsch/Englisch.
+im persönlichen Band), Journal, Trends (jetzt über das Diagramm-Symbol im Heute-Tab
+und im Körper-Tab), Widgets, Deutsch/Englisch.
 
 ---
 
@@ -154,7 +176,7 @@ vital-cockpit/
 │   ├── AppModel*.swift    # zentrales Modell (+Live, +Coach)
 │   ├── Live/              # HeartRateMonitor (CoreBluetooth), MotionContext, LiveModel
 │   ├── Coach/             # AppleCoach (FoundationModels, auf dem Gerät)
-│   └── UI/                # Heute, Live, Stress, Coach, Trends, Mehr …
+│   └── UI/                # Heute, Live, Körper, Stress, Coach, Trends, Mehr …
 ├── Core/                  # plattformneutral, durch Selbsttests geprüft
 │   ├── Live/              # BLE-Parser, Zonen, Kalorien, HRV, Sitzungen, Atem-Taktgeber
 │   ├── Metrics/           # Recovery, Belastung, Schlaf, Alter, Stress, Alterungstempo

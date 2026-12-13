@@ -33,6 +33,18 @@ Das Werkzeug vergibt eine eigene Bundle-ID (meist `de.vitalcockpit.app.<TEAMID>`
 Henda zeigt sie unter **Google Health verbinden** an (lange drücken zum
 Kopieren). Genau diese ID beim Anlegen der iOS-Client-ID in Google Cloud eintragen.
 
+## 3. Update installieren (z. B. auf 0.3)
+
+1. Neue `VitalCockpit.ipa` holen (Release-Seite oder letzter Lauf von *Build IPA*).
+2. Mit **demselben Werkzeug und derselben Apple-ID** wie beim ersten Mal installieren
+   (Sideloadly: IPA hineinziehen, gleiche Apple-ID, *Start*). Die App wird dabei
+   **überschrieben** – Google-Anmeldung, Tagesdaten und Körperdaten bleiben.
+3. **Die alte App vorher nicht löschen.** Löschen entfernt die Daten der App
+   (Tagesdaten, Körperdaten, Einstellungen samt Google-Client-ID); du müsstest neu
+   einrichten und neu synchronisieren.
+4. Ändert das Werkzeug die Bundle-ID (andere Apple-ID, andere Einstellung), entsteht
+   eine zweite App ohne deine Daten und ohne passende Google-Client-ID.
+
 ## Grenzen
 
 - **7 Tage (kostenlose Apple-ID):** danach startet die App nicht mehr, bis sie

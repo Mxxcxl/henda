@@ -6,6 +6,18 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+### iPhone-App 0.3 – Körper-Tab und Arztbericht
+
+- Neuer Tab **Körper**: priorisierte Hinweise, Blutwerte mit Verlauf, Waage &
+  Maßband mit Gewichtskurve, Fitness (VO₂max gegen Altersnorm), Energiebedarf, Gene.
+- **Import** der Web-App-Sicherung (Blutwerte, Messungen, Gene, Notizen, Aktivität;
+  doppelte Einträge werden erkannt) und von DNA-Rohdaten (23andMe, AncestryDNA,
+  MyHeritage, auch ZIP). Export der Körperdaten im Web-Format.
+- **Arztbericht** mit automatischen Fragen, Notizen und PDF-Export (A4).
+- Karte **Plan für heute** im Heute-Tab.
+- Tab-Leiste: Heute, Live, Körper, Coach, Mehr. Trends über Heute und Körper.
+- Links `henda://…`, Simulator-Screenshots mit Demo-Daten (`screenshots.yml`).
+
 ### Web-App 1.4 – neuer Name „Henda“
 
 - App heißt jetzt **Henda** (Web-App und iPhone-App: Anzeigename, Texte, Coach).
