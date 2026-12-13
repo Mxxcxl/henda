@@ -81,7 +81,7 @@ struct LiveSessionDetailView: View {
                         Label(model.loc("Sitzung löschen", "Delete session"), systemImage: "trash")
                             .frame(maxWidth: .infinity)
                     }
-                    .buttonStyle(.bordered)
+                    .buttonStyle(GhostButtonStyle(compact: true))
                 }
                 .padding(.horizontal, 16)
                 .padding(.bottom, 24)

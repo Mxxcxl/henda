@@ -1092,7 +1092,7 @@ check(LabDefinition.find("lpa")?.status(70) == .high, "Lp(a) 70 mg/dl = hoch")
 check(LabDefinition.find("lpa")?.status(35) == .borderline, "Lp(a) 35 mg/dl = grenzwertig")
 check(LabDefinition.find("vitd")?.status(25) == .borderline && LabDefinition.find("vitd")?.status(15) == .low, "Vitamin D: 25 grenzwertig, 15 niedrig")
 check(LabDefinition.find("hdl")?.status(38) == .low, "HDL 38 = niedrig")
-check(LabDefinition.all.count == 13, "13 Blutwerte definiert (wie Web-App)")
+check(LabDefinition.all.count == 23, "23 Blutwerte definiert (wie Web-App)")
 let labList = [LabEntry(date: "2026-01-10", key: "ldl", value: 150), LabEntry(date: "2026-06-01", key: "ldl", value: 128)]
 check(LabEntry.latest(labList)["ldl"]?.value == 128, "Neuester Blutwert gewinnt")
 check(BodyFormat.parse("5,4") == 5.4 && BodyFormat.parse("abc") == nil, "Zahlen mit Komma werden gelesen")

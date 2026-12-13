@@ -12,9 +12,9 @@ struct DashboardView: View {
                 if model.hasData {
                     content
                 } else {
-                    EmptyDataHint(text: model.isConnected
+                    EmptyDataHint(text: model.canSync
                         ? model.loc("Noch keine Daten – starte oben rechts eine Synchronisierung.", "No data yet – tap sync in the top right corner.")
-                        : model.loc("Keine Daten vorhanden. Verbinde Google Health oder starte den Demo-Modus unter „Mehr“.", "No data. Connect Google Health or start demo mode under More."))
+                        : model.loc("Keine Daten vorhanden. Verbinde Apple Health (Apple Watch) oder Google Health unter „Mehr“ – oder starte den Demo-Modus.", "No data. Connect Apple Health (Apple Watch) or Google Health under More – or start demo mode."))
                 }
             }
             .navigationTitle(Fmt.dayTitle(model.selectedDayKey))
@@ -27,9 +27,9 @@ struct DashboardView: View {
                     }
                 }
                 ToolbarItem(placement: .topBarTrailing) {
-                    if model.isConnected {
+                    if model.canSync {
                         Button {
-                            Task { await model.syncNow() }
+                            Task { await model.syncAll() }
                         } label: {
                             if model.syncing {
                                 ProgressView()
@@ -104,8 +104,9 @@ struct DashboardView: View {
             .padding(.bottom, 24)
         }
         .refreshable {
-            if model.isConnected {
-                await model.syncNow()
+            if model.canSync {
+                Haptics.soft()
+                await model.syncAll()
             }
         }
     }

@@ -80,8 +80,8 @@ private func zoneColor(_ zone: String) -> Color {
     }
 }
 
-private let sleepPurple = Color(red: 0.608, green: 0.549, blue: 1.0)
-private let strainBlue = Color(red: 0.290, green: 0.616, blue: 1.0)
+private let sleepPurple = Color(red: 0.651, green: 0.651, blue: 0.682)
+private let strainBlue = Color(red: 0.929, green: 0.929, blue: 0.941)
 
 private struct WidgetRing: View {
     var value: Double? // 0–1

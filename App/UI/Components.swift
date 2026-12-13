@@ -23,7 +23,12 @@ struct SectionCard<Content: View>: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(Theme.card))
+        .background(
+            RoundedRectangle(cornerRadius: 22, style: .continuous)
+                .fill(Theme.cardGradient)
+                .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(Color.white.opacity(0.06), lineWidth: 1))
+        )
+        .scrollReveal()
     }
 }
 
@@ -34,18 +39,24 @@ struct RingGauge<Center: View>: View {
     var color: Color
     var lineWidth: CGFloat = 16
     @ViewBuilder var center: Center
+    @Environment(\.gaugesAnimate) private var animate
+    @State private var shown: Double?
 
     var body: some View {
+        let value = animate ? (shown ?? 0) : progress
         ZStack {
             Circle()
-                .stroke(color.opacity(0.14), lineWidth: lineWidth)
+                .stroke(color.opacity(0.12), lineWidth: lineWidth)
             Circle()
-                .trim(from: 0, to: CGFloat(max(0.003, min(1, progress))))
+                .trim(from: 0, to: CGFloat(max(0.003, min(1, value))))
                 .stroke(color, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
                 .rotationEffect(.degrees(-90))
+                .shadow(color: color.opacity(0.35), radius: lineWidth * 0.6)
             center
         }
         .padding(lineWidth / 2)
+        .onAppear { withAnimation(.easeOut(duration: 1.0)) { shown = progress } }
+        .onChange(of: progress) { _, new in withAnimation(.spring(response: 0.6, dampingFraction: 0.8)) { shown = new } }
     }
 }
 
@@ -57,17 +68,21 @@ struct ArcGauge<Center: View>: View {
     var lineWidth: CGFloat = 16
     var marker: Double? = nil
     @ViewBuilder var center: Center
+    @Environment(\.gaugesAnimate) private var animate
+    @State private var shown: Double?
 
     var body: some View {
+        let value = animate ? (shown ?? 0) : fraction
         ZStack {
             Circle()
                 .trim(from: 0, to: 0.75)
-                .stroke(color.opacity(0.14), style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
+                .stroke(color.opacity(0.12), style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
                 .rotationEffect(.degrees(135))
             Circle()
-                .trim(from: 0, to: 0.75 * CGFloat(max(0.004, min(1, fraction))))
+                .trim(from: 0, to: 0.75 * CGFloat(max(0.004, min(1, value))))
                 .stroke(color, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
                 .rotationEffect(.degrees(135))
+                .shadow(color: color.opacity(0.35), radius: lineWidth * 0.6)
             if let marker {
                 GeometryReader { geo in
                     let radius = min(geo.size.width, geo.size.height) / 2
@@ -82,6 +97,8 @@ struct ArcGauge<Center: View>: View {
             center
         }
         .padding(lineWidth / 2)
+        .onAppear { withAnimation(.easeOut(duration: 1.0)) { shown = fraction } }
+        .onChange(of: fraction) { _, new in withAnimation(.spring(response: 0.6, dampingFraction: 0.8)) { shown = new } }
     }
 }
 
@@ -154,6 +171,8 @@ struct TripleRingView: View {
     var strainOfTarget: Double? // 0–1 (Strain / Tagesziel, gekappt)
     var recoveryColor: Color
     var lineWidth: CGFloat = 10
+    @Environment(\.gaugesAnimate) private var animate
+    @State private var grown = false
 
     var body: some View {
         ZStack {
@@ -162,15 +181,17 @@ struct TripleRingView: View {
             ring(strainOfTarget, color: Theme.strainBlue, inset: 2 * (lineWidth + 3))
         }
         .padding(lineWidth / 2)
+        .onAppear { withAnimation(.spring(response: 1.1, dampingFraction: 0.85)) { grown = true } }
     }
 
     @ViewBuilder
     private func ring(_ value: Double?, color: Color, inset: CGFloat) -> some View {
+        let factor = (!animate || grown) ? 1.0 : 0.0
         ZStack {
             Circle()
-                .stroke(color.opacity(0.14), lineWidth: lineWidth)
+                .stroke(color.opacity(0.12), lineWidth: lineWidth)
             Circle()
-                .trim(from: 0, to: CGFloat(Stats.clamp(value ?? 0, 0.004, 1)))
+                .trim(from: 0, to: CGFloat(Stats.clamp((value ?? 0) * factor, 0.004, 1)))
                 .stroke(
                     color.opacity(value == nil ? 0.25 : 1),
                     style: StrokeStyle(lineWidth: lineWidth, lineCap: .round)

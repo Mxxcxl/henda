@@ -11,6 +11,7 @@ struct SettingsView: View {
         NavigationStack {
             Form {
                 languageSection
+                AppleHealthSection()
                 connectionSection
                 syncSection
                 notificationsSection
@@ -23,6 +24,8 @@ struct SettingsView: View {
                 }
                 LiveSettingsSection()
                 CoachSettingsSection()
+                GeminiSettingsSection()
+                CoachPrivacySection()
                 ProfileFields(model: model)
                 calculationSection(model: $model)
                 demoSection
@@ -89,7 +92,7 @@ struct SettingsView: View {
         @Bindable var model = model
         return Section(model.loc("Synchronisierung", "Sync")) {
             Button {
-                Task { await model.syncNow() }
+                Task { await model.syncAll() }
             } label: {
                 HStack {
                     Text(model.syncing ? model.syncMessage : model.loc("Jetzt synchronisieren", "Sync now"))
@@ -99,7 +102,7 @@ struct SettingsView: View {
                     }
                 }
             }
-            .disabled(!model.isConnected || model.syncing)
+            .disabled(!model.canSync || model.syncing)
 
             if let lastSync = model.lastSyncAt {
                 LabeledContent(model.loc("Letzter Sync", "Last sync"), value: Fmt.relative(lastSync))
@@ -216,9 +219,14 @@ struct SettingsView: View {
 
     private var aboutSection: some View {
         Section(model.loc("Über", "About")) {
-            LabeledContent("App", value: "Henda \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.3")")
-            LabeledContent(model.loc("Datenquelle", "Data source"), value: "Google Health API (v4)")
-            Text(model.loc("Henda liest die Tagesdaten deiner Fitbit Air über die Google Health API (Nachfolger der Fitbit Web API) und die Herzfrequenz live per Bluetooth. Daraus berechnet es Recovery, Belastung, Schlaf, Stress und Vital-Alter – rein lokal, ohne Abo. Alle Werte sind Schätzungen, keine medizinischen Befunde.\n\nBasiert auf dem Open-Source-Projekt „Pulse“ von Luraxx (Apache-2.0), Stress-Idee und Coach-Anbindung angelehnt an „Fittr“ (Apache-2.0).", "Henda reads your Fitbit Air daily data via the Google Health API (successor of the Fitbit Web API) and your heart rate live over Bluetooth. From that it computes recovery, strain, sleep, stress and Vital Age – fully local, no subscription. All values are estimates, not medical findings.\n\nBased on the open-source project “Pulse” by Luraxx (Apache-2.0); stress idea and coach integration inspired by “Fittr” (Apache-2.0)."))
+            NavigationLink {
+                ShareAppView()
+            } label: {
+                Label(model.loc("Henda teilen", "Share Henda"), systemImage: "square.and.arrow.up")
+            }
+            LabeledContent("App", value: "Henda \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.4")")
+            LabeledContent(model.loc("Datenquelle", "Data source"), value: model.appleHealthEnabled ? (model.isConnected ? "Apple Health + Google Health" : "Apple Health") : "Google Health API (v4)")
+            Text(model.loc("Henda liest die Tagesdaten deiner Apple Watch aus Apple Health oder deiner Fitbit Air über die Google Health API (Nachfolger der Fitbit Web API) und die Herzfrequenz live per Bluetooth. Daraus berechnet es Recovery, Belastung, Schlaf, Stress und Vital-Alter – rein lokal, ohne Abo. Alle Werte sind Schätzungen, keine medizinischen Befunde.\n\nBasiert auf dem Open-Source-Projekt „Pulse“ von Luraxx (Apache-2.0), Stress-Idee und Coach-Anbindung angelehnt an „Fittr“ (Apache-2.0).", "Henda reads your Apple Watch data from Apple Health or your Fitbit Air daily data via the Google Health API (successor of the Fitbit Web API) and your heart rate live over Bluetooth. From that it computes recovery, strain, sleep, stress and Vital Age – fully local, no subscription. All values are estimates, not medical findings.\n\nBased on the open-source project “Pulse” by Luraxx (Apache-2.0); stress idea and coach integration inspired by “Fittr” (Apache-2.0)."))
                 .font(.footnote)
                 .foregroundStyle(Theme.textSecondary)
         }

@@ -8,7 +8,7 @@ struct LiveHeartActivityWidget: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: LiveHeartAttributes.self) { context in
             LiveHeartLockScreenView(context: context)
-                .activityBackgroundTint(Color(red: 0.04, green: 0.06, blue: 0.08))
+                .activityBackgroundTint(Color(red: 0.027, green: 0.027, blue: 0.031))
                 .activitySystemActionForegroundColor(.white)
         } dynamicIsland: { context in
             let state = context.state

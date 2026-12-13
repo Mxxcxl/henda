@@ -173,7 +173,7 @@ struct BodyView: View {
                         Label(model.loc("Datei einlesen", "Import file"), systemImage: "square.and.arrow.down")
                             .frame(maxWidth: .infinity)
                     }
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(PillButtonStyle())
                     .tint(Theme.teal)
                     Button {
                         showLabSheet = true
@@ -181,7 +181,7 @@ struct BodyView: View {
                         Label(model.loc("Blutwert", "Lab value"), systemImage: "drop")
                             .frame(maxWidth: .infinity)
                     }
-                    .buttonStyle(.bordered)
+                    .buttonStyle(GhostButtonStyle(compact: true))
                 }
             }
         }

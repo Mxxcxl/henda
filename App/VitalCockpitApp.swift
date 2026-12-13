@@ -25,6 +25,7 @@ struct VitalCockpitApp: App {
                     case .active:
                         model.live.activateIfDeviceSaved()
                         model.maybeShowJournalPrompt()
+                        model.syncAppleHealthIfStale()
                     default:
                         break
                     }

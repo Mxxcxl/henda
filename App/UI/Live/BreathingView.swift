@@ -112,7 +112,7 @@ struct BreathingView: View {
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 6)
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(PillButtonStyle())
 
                 Text(model.loc("Langsames Atmen mit langer Ausatmung aktiviert den Parasympathikus. Das ist kein medizinisches Verfahren; bei Schwindel normal weiteratmen.", "Slow breathing with a long exhale activates the parasympathetic system. This is not a medical treatment; if you feel dizzy, breathe normally."))
                     .font(.caption2)
@@ -195,7 +195,7 @@ struct BreathingView: View {
             } label: {
                 Text(model.loc("Beenden", "Finish")).frame(maxWidth: .infinity)
             }
-            .buttonStyle(.bordered)
+            .buttonStyle(GhostButtonStyle(compact: true))
         }
     }
 
@@ -228,7 +228,7 @@ struct BreathingView: View {
             } label: {
                 Text(model.loc("Fertig", "Done")).frame(maxWidth: .infinity)
             }
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(PillButtonStyle())
             Spacer()
         }
     }

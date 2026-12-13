@@ -44,7 +44,7 @@ struct TrainingMonitorView: View {
                         } label: {
                             Text(model.loc("Fertig", "Done")).frame(maxWidth: .infinity).padding(.vertical, 6)
                         }
-                        .buttonStyle(.borderedProminent)
+                        .buttonStyle(PillButtonStyle())
                         .tint(Theme.teal)
                     } else {
                         EmptyDataHint(text: model.loc("Kein Training aktiv. Starte im Live-Tab ein Laufband-Training.", "No workout running. Start a treadmill workout in the Live tab."))
@@ -105,7 +105,7 @@ struct TrainingMonitorView: View {
                 } label: {
                     Text(model.loc("Erholung überspringen & sichern", "Skip recovery & save")).frame(maxWidth: .infinity).padding(.vertical, 6)
                 }
-                .buttonStyle(.bordered)
+                .buttonStyle(GhostButtonStyle(compact: true))
             } else {
                 Button {
                     live.finishWorkout()
@@ -115,8 +115,7 @@ struct TrainingMonitorView: View {
                         .padding(.vertical, 8)
                         .font(.headline)
                 }
-                .buttonStyle(.borderedProminent)
-                .tint(Theme.red)
+                .buttonStyle(PillButtonStyle(fill: Theme.red, text: .white))
                 Text(model.loc(
                     "Danach misst die App 2 Minuten lang deinen Erholungspuls. Bleib dafür stehen oder geh ganz langsam.",
                     "Afterwards the app measures your recovery heart rate for 2 minutes. Stand still or walk very slowly."

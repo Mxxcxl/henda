@@ -1,20 +1,31 @@
 import SwiftUI
 
 enum Theme {
-    static let bg = Color(hex: 0x0B0F14)
-    static let card = Color(hex: 0x141A22)
-    static let cardElevated = Color(hex: 0x1C242E)
-    static let stroke = Color(hex: 0x232D38)
-    static let textPrimary = Color(hex: 0xF0F4F8)
-    static let textSecondary = Color(hex: 0x8A97A5)
+    // Henda 0.4: Schwarz-Weiß. Grundton #070708, Flächen in neutralem Grau,
+    // Weiß als Akzent. Farbe nur, wo sie etwas bedeutet (Recovery-Ampel, Warnung).
+    static let bg = Color(hex: 0x070708)
+    static let card = Color(hex: 0x111113)
+    static let cardElevated = Color(hex: 0x1A1A1E)
+    static let stroke = Color(hex: 0x26262A)
+    static let textPrimary = Color(hex: 0xF5F5F7)
+    static let textSecondary = Color(hex: 0x8E8E93)
+    static let textTertiary = Color(hex: 0x5A5A60)
 
-    static let green = Color(hex: 0x2FD673)
-    static let yellow = Color(hex: 0xF5C542)
-    static let red = Color(hex: 0xEF5350)
-    static let strainBlue = Color(hex: 0x4A9DFF)
-    static let sleepPurple = Color(hex: 0x9B8CFF)
-    static let teal = Color(hex: 0x35D0BA)
+    /// Akzent (Knöpfe, Auswahl, Ringe) und die Schrift darauf.
+    static let accent = Color.white
+    static let onAccent = Color(hex: 0x070708)
+
+    static let green = Color(hex: 0x30D27A)
+    static let yellow = Color(hex: 0xF2C94C)
+    static let red = Color(hex: 0xF0524F)
+    /// Belastung: fast weiß. Schlaf: helles Grau. (Namen bleiben aus Kompatibilität.)
+    static let strainBlue = Color(hex: 0xEDEDF0)
+    static let sleepPurple = Color(hex: 0xA6A6AE)
+    /// Früher Türkis, jetzt der weiße Akzent.
+    static let teal = Color.white
     static let orange = Color(hex: 0xFF9F4A)
+
+    static let cardGradient = LinearGradient(colors: [Color(hex: 0x16161A), Color(hex: 0x0E0E10)], startPoint: .top, endPoint: .bottom)
 
     static func recoveryColor(zone: RecoveryZone) -> Color {
         switch zone {
@@ -32,10 +43,10 @@ enum Theme {
 
     static func stageColor(_ stage: SleepStage) -> Color {
         switch stage {
-        case .awake: return Color(hex: 0xF2617A) // Koralle/Rot – wie „Wach"
-        case .rem: return Color(hex: 0x35D0BA)   // Cyan/Teal – wie „REM"
-        case .light: return Color(hex: 0x5B8CFF) // klares Blau – wie „Leicht"
-        case .deep: return Color(hex: 0x6B4BE0)  // sattes Lila – wie „Tief"
+        case .awake: return Color(hex: 0xF5F5F7) // Weiß – wach
+        case .rem: return Color(hex: 0xC2C2CA)   // Hellgrau – REM
+        case .light: return Color(hex: 0x7A7A84) // Mittelgrau – leicht
+        case .deep: return Color(hex: 0x494951)  // Dunkelgrau – tief
         case .unknown: return textSecondary
         }
     }

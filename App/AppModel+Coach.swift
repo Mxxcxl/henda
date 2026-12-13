@@ -6,6 +6,7 @@ enum CoachEngine: String, CaseIterable, Identifiable {
     /// sonst die Offline-Regeln.
     case automatic
     case claude
+    case gemini
     case apple
     case rules
 
@@ -16,6 +17,7 @@ enum CoachEngine: String, CaseIterable, Identifiable {
         switch self {
         case .automatic: return de ? "Automatisch" : "Automatic"
         case .claude: return "Claude (API)"
+        case .gemini: return de ? "Gemini (kostenlos, eigener Schlüssel)" : "Gemini (free, own key)"
         case .apple: return de ? "Apple (auf dem Gerät)" : "Apple (on device)"
         case .rules: return de ? "Offline-Regeln" : "Offline rules"
         }
@@ -23,6 +25,9 @@ enum CoachEngine: String, CaseIterable, Identifiable {
 }
 
 extension AppModel {
+    static let geminiModelKey = "coach.geminiModel"
+    static let sharePersonalKey = "coach.sharePersonal"
+
     // MARK: - Fakten für den Coach
 
     /// Alle Kennzahlen, die der Coach kennen darf – nur echte, berechnete
@@ -78,6 +83,9 @@ extension AppModel {
         f.paceOfAging = paceOfAging.flatMap { $0.calibrating ? nil : $0.pace }
         f.vo2max = store.chronological(upTo: today, count: 30).compactMap(\.vo2max).last
         f.healthAlert = healthAlert?.message
+        f.hrvIsSDNN = record?.hrvIsSDNN == true
+        f.insights = coachInsights
+        f.personal = coachPersonal
 
         // Kurzverlauf der letzten 7 Tage (eine Zeile pro Tag).
         f.recentDays = store.chronological(upTo: today, count: 7).map { day in
@@ -100,6 +108,7 @@ extension AppModel {
         switch coachEngine {
         case .automatic:
             if CoachCredentials.hasKey { return .claude }
+            if GeminiCredentials.hasKey { return .gemini }
             if AppleCoach.isAvailable { return .apple }
             return .rules
         default:
@@ -118,9 +127,13 @@ extension AppModel {
         coachBusy = true
         defer { coachBusy = false }
 
-        let facts = coachFacts
+        var facts = coachFacts
         let history = CoachClient.alternating(Array(coachMessages.suffix(16)))
         let engine = effectiveCoachEngine
+        // Gene, Blutwerte & Co. gehen nur mit ausdrücklicher Freigabe an eine Cloud-KI.
+        if (engine == .claude || engine == .gemini) && !UserDefaults.standard.bool(forKey: Self.sharePersonalKey) {
+            facts.personal = []
+        }
         var reply: String
         var usedEngine = engine.rawValue
 
@@ -129,6 +142,10 @@ extension AppModel {
             case .claude:
                 guard let key = CoachCredentials.apiKey else { throw CoachError.missingKey }
                 reply = try await CoachClient(apiKey: key).chat(system: CoachPrompt.system(facts), messages: history)
+            case .gemini:
+                guard let key = GeminiCredentials.apiKey else { throw CoachError.missingKey }
+                let model = UserDefaults.standard.string(forKey: Self.geminiModelKey) ?? GeminiClient.defaultModel
+                reply = try await GeminiClient(apiKey: key, model: model).chat(system: CoachPrompt.system(facts), messages: history)
             case .apple:
                 reply = try await AppleCoach.respond(system: CoachPrompt.system(facts, compact: true), messages: history)
             case .rules, .automatic:

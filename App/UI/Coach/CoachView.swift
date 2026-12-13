@@ -90,6 +90,7 @@ struct CoachView: View {
     private var engineColor: Color {
         switch model.effectiveCoachEngine {
         case .claude: return Theme.orange
+        case .gemini: return Theme.textPrimary
         case .apple: return Theme.teal
         case .rules, .automatic: return Theme.textSecondary
         }
@@ -195,6 +196,11 @@ private struct CoachIntroCard: View {
             return model.loc(
                 "Claude (Anthropic) über deinen eigenen API-Schlüssel. Deine Frage und eine Zusammenfassung deiner Kennzahlen gehen dafür an Anthropic. Ist das Hauptmodell nicht verfügbar oder lehnt ab, darf Anthropic automatisch ein Ausweichmodell nutzen.",
                 "Claude (Anthropic) via your own API key. Your question and a summary of your metrics are sent to Anthropic. If the main model is unavailable or declines, Anthropic may automatically use a fallback model."
+            )
+        case .gemini:
+            return model.loc(
+                "Gemini (Google) über deinen eigenen kostenlosen AI-Studio-Schlüssel. Deine Frage und eine Zusammenfassung deiner Kennzahlen gehen an Google. Gene und Blutwerte nur, wenn du das unter Mehr → Coach erlaubt hast. Im kostenlosen Kontingent gilt ein Tageslimit.",
+                "Gemini (Google) via your own free AI Studio key. Your question and a summary of your metrics are sent to Google. Genes and lab values only if you allowed it under More → Coach. The free tier has a daily limit."
             )
         case .apple:
             return model.loc(

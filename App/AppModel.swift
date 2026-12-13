@@ -35,6 +35,8 @@ final class AppModel {
         static let hiddenModules = "dashboard.hiddenModules"
         static let language = "app.language"
         static let coachEngine = "coach.engine"
+        static let appleHealth = "apple.enabled"
+        static let lastAppleSync = "apple.lastSync"
     }
 
     /// Identifier des Hintergrund-Sync-Tasks (muss in Info.plist unter
@@ -112,6 +114,19 @@ final class AppModel {
             }
         }
     }
+    /// Apple Health (Apple Watch) als Datenquelle eingeschaltet.
+    var appleHealthEnabled: Bool {
+        didSet { defaults.set(appleHealthEnabled, forKey: Keys.appleHealth) }
+    }
+    var lastAppleSyncAt: Date? {
+        didSet {
+            if let lastAppleSyncAt {
+                defaults.set(lastAppleSyncAt.timeIntervalSince1970, forKey: Keys.lastAppleSync)
+            } else {
+                defaults.removeObject(forKey: Keys.lastAppleSync)
+            }
+        }
+    }
     /// Opt-in für morgendliche Recovery-Benachrichtigung + Hintergrund-Sync.
     private(set) var notificationsEnabled: Bool {
         didSet { defaults.set(notificationsEnabled, forKey: Keys.notifications) }
@@ -129,9 +144,10 @@ final class AppModel {
 
     // MARK: - Laufzeit-Zustand
 
-    private(set) var syncing = false
-    private(set) var syncMessage = ""
-    private(set) var syncFraction: Double = 0
+    // Setter intern (nicht private), weil der Apple-Health-Sync in AppModel+Apple.swift liegt.
+    var syncing = false
+    var syncMessage = ""
+    var syncFraction: Double = 0
     var lastError: String?
     private(set) var syncLog: [SyncLogEntry] = []
     var selectedDayKey: String
@@ -213,6 +229,21 @@ final class AppModel {
     /// Abschnitt im Körper-Tab, zu dem gescrollt werden soll (z. B. „gene“).
     var bodyScrollTarget: String?
 
+    // MARK: - Henda 0.4: Training, Ernährung, Wetter, Erfolge
+    // (Logik in AppModel+Plus.swift; hier nur die gespeicherten Zustände.)
+
+    /// Trainingsziel, Kraft-Routinen und Protokolle (training.json).
+    var trainingFile = TrainingFile()
+    /// Ernährungs-Einträge (nutrition.json).
+    var nutritionFile = NutritionFile()
+    /// Gewählter Ort fürs Wetter (nil = noch keiner).
+    var weatherPlace: WeatherPlace?
+    var weather: WeatherReport?
+    var weatherLoading = false
+    var weatherError: String?
+    /// Zählt hoch, wenn ein Abzeichen neu freigeschaltet wurde (löst Konfetti aus).
+    var celebration = 0
+
     private let defaults = UserDefaults.standard
 
     init() {
@@ -245,6 +276,8 @@ final class AppModel {
         maxHROverride = (defaults.object(forKey: Keys.maxHR) as? Double) ?? 0
         lastSyncAt = (defaults.object(forKey: Keys.lastSync) as? Double).map(Date.init(timeIntervalSince1970:))
         notificationsEnabled = defaults.bool(forKey: Keys.notifications)
+        appleHealthEnabled = defaults.bool(forKey: Keys.appleHealth)
+        lastAppleSyncAt = (defaults.object(forKey: Keys.lastAppleSync) as? Double).map(Date.init(timeIntervalSince1970:))
         connectedAt = (defaults.object(forKey: Keys.connectedAt) as? Double).map(Date.init(timeIntervalSince1970:))
         coachEngine = defaults.string(forKey: Keys.coachEngine).flatMap(CoachEngine.init(rawValue:)) ?? .automatic
         selectedDayKey = DayKey.today()
@@ -268,6 +301,9 @@ final class AppModel {
 
         liveSessions = liveStore.sessions
         bodyFile = bodyStore.file
+        trainingFile = Self.loadJSON(directory.appendingPathComponent("training.json")) ?? TrainingFile()
+        nutritionFile = Self.loadJSON(directory.appendingPathComponent("nutrition.json")) ?? NutritionFile()
+        weatherPlace = defaults.data(forKey: "weather.place").flatMap { try? JSONDecoder().decode(WeatherPlace.self, from: $0) }
         coachMessages = Self.loadCoachMessages(from: coachURL)
         recomputeAll()
         configureLive()
@@ -281,6 +317,17 @@ final class AppModel {
 
     var isConnected: Bool {
         auth.isConnected
+    }
+
+    /// Irgendeine Datenquelle verbunden (Google Health oder Apple Health).
+    var canSync: Bool {
+        isConnected || appleHealthEnabled
+    }
+
+    /// Alle eingeschalteten Quellen nacheinander synchronisieren.
+    func syncAll() async {
+        if isConnected { await syncNow() }
+        if appleHealthEnabled { await syncAppleHealth() }
     }
 
     var strainConfig: StrainConfig {
@@ -703,10 +750,16 @@ final class AppModel {
         journal.wipe()
         bodyStore.reset()
         bodyFile = bodyStore.file
+        trainingFile = TrainingFile()
+        nutritionFile = NutritionFile()
+        saveTraining()
+        saveNutrition()
         wipeLiveData()
         clearCoach()
         syncLog = []
         lastSyncAt = nil
+        lastAppleSyncAt = nil
+        appleHealthEnabled = false
         connectedAt = nil
         demoMode = false
         onboarded = false
@@ -736,7 +789,7 @@ final class AppModel {
     /// Plant den nächsten Hintergrund-Sync. iOS entscheidet über den realen
     /// Zeitpunkt – „ab früh morgens" ist nur ein Wunsch, keine Garantie.
     func scheduleBackgroundRefresh() {
-        guard notificationsEnabled, isConnected else { return }
+        guard notificationsEnabled, canSync else { return }
         let request = BGAppRefreshTaskRequest(identifier: Self.refreshTaskID)
         request.earliestBeginDate = Self.nextEarlyMorning()
         try? BGTaskScheduler.shared.submit(request)
@@ -745,8 +798,9 @@ final class AppModel {
     /// Aufgerufen vom `.backgroundTask`-Handler: leichter Sync + Morgen-Notification.
     func performBackgroundRefresh() async {
         scheduleBackgroundRefresh() // sofort den nächsten Lauf einplanen
-        guard isConnected else { return }
-        await syncNow(daysBackOverride: 3, hrDaysBackOverride: 1)
+        guard canSync else { return }
+        if isConnected { await syncNow(daysBackOverride: 3, hrDaysBackOverride: 1) }
+        if appleHealthEnabled { await syncAppleHealth() }
         guard notificationsEnabled, await PulseNotifications.isAuthorized() else { return }
         let today = DayKey.today()
         if let rec = recovery(for: today) {

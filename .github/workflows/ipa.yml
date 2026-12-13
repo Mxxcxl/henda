@@ -92,18 +92,26 @@ jobs:
           codesign --force --sign - --entitlements App/VitalCockpit.entitlements "$APP"
           (cd dist && zip -qry VitalCockpit.ipa Payload)
           echo "Version: $(plutil -extract CFBundleShortVersionString raw "$APP/Info.plist")"
-          ls -lh dist/VitalCockpit.ipa
+          # Zweite Variante mit Apple-Health-Berechtigung (für die Apple Watch).
+          mkdir -p dist-health/Payload
+          cp -R build/Build/Products/Release-iphoneos/VitalCockpit.app dist-health/Payload/
+          APP2=dist-health/Payload/VitalCockpit.app
+          codesign --force --sign - --entitlements VitalWidget/VitalWidget.entitlements "$APP2/PlugIns/VitalWidget.appex"
+          codesign --force --sign - --entitlements App/VitalCockpit-Health.entitlements "$APP2"
+          codesign -d --entitlements - "$APP2" 2>&1 | grep -q healthkit
+          (cd dist-health && zip -qry ../dist/VitalCockpit-AppleHealth.ipa Payload)
+          ls -lh dist/*.ipa
 
       - name: Attach to release
         if: github.event_name == 'release'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload "$GITHUB_REF_NAME" dist/VitalCockpit.ipa --clobber --repo "$GITHUB_REPOSITORY"
+        run: gh release upload "$GITHUB_REF_NAME" dist/VitalCockpit.ipa dist/VitalCockpit-AppleHealth.ipa --clobber --repo "$GITHUB_REPOSITORY"
 
       - name: Keep as workflow artifact
         if: github.event_name != 'release'
         uses: actions/upload-artifact@v4
         with:
           name: VitalCockpit-ipa
-          path: dist/VitalCockpit.ipa
+          path: dist/*.ipa
           retention-days: 14

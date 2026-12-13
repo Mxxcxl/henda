@@ -39,6 +39,12 @@
 	<false/>
 	<key>NSBluetoothAlwaysUsageDescription</key>
 	<string>Henda verbindet sich per Bluetooth mit deinem Fitbit Air oder Brustgurt, um deine Herzfrequenz live anzuzeigen.</string>
+	<key>NSHealthShareUsageDescription</key>
+	<string>Henda liest Schlaf, Puls, HRV, EKG-Ergebnisse, Trainings und weitere Werte deiner Apple Watch aus Apple Health, um Recovery, Schlafwert und Herz-Cockpit zu berechnen. Die Daten bleiben auf deinem iPhone.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Henda nutzt die Kamera nur zum Scannen von Barcodes auf Lebensmitteln.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Henda nutzt deinen ungefähren Ort nur für Wetter, UV-Index und Pollen. Der Ort wird nicht gespeichert oder weitergegeben.</string>
 	<key>NSMotionUsageDescription</key>
 	<string>Henda nutzt den Bewegungssensor des iPhones, damit Bewegung beim Live-Stress nicht als Stress zählt.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>

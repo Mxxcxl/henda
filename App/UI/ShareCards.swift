@@ -431,6 +431,7 @@ enum ShareRenderer {
     @MainActor
     static func render<V: View>(_ view: V, fileName: String) -> RenderedShare? {
         let renderer = ImageRenderer(content: view
+            .environment(\.gaugesAnimate, false)
             .environment(\.colorScheme, .dark)
             .environment(\.dynamicTypeSize, .large))
         renderer.scale = 3

@@ -13,7 +13,7 @@ settings:
     SWIFT_VERSION: "5.0"
     CODE_SIGN_STYLE: Automatic
     CURRENT_PROJECT_VERSION: 1
-    MARKETING_VERSION: "0.3.0"
+    MARKETING_VERSION: "0.4.0"
     ENABLE_USER_SCRIPT_SANDBOXING: YES
 
 targets:
@@ -50,6 +50,9 @@ targets:
         NSPhotoLibraryAddUsageDescription: Henda speichert das Bild, das du teilen willst, in deiner Fotomediathek.
         NSBluetoothAlwaysUsageDescription: Henda verbindet sich per Bluetooth mit deinem Fitbit Air oder Brustgurt, um deine Herzfrequenz live anzuzeigen.
         NSMotionUsageDescription: Henda nutzt den Bewegungssensor des iPhones, damit Bewegung beim Live-Stress nicht als Stress zählt.
+        NSHealthShareUsageDescription: Henda liest Schlaf, Puls, HRV, EKG-Ergebnisse, Trainings und weitere Werte deiner Apple Watch aus Apple Health, um Recovery, Schlafwert und Herz-Cockpit zu berechnen. Die Daten bleiben auf deinem iPhone.
+        NSCameraUsageDescription: Henda nutzt die Kamera nur zum Scannen von Barcodes auf Lebensmitteln.
+        NSLocationWhenInUseUsageDescription: Henda nutzt deinen ungefähren Ort nur für Wetter, UV-Index und Pollen. Der Ort wird nicht gespeichert oder weitergegeben.
         NSSupportsLiveActivities: true
         CFBundleURLTypes:
           - CFBundleURLName: de.vitalcockpit.app.deeplink

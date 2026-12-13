@@ -118,7 +118,7 @@ private struct LiveConnectCard: View {
                         Label(model.loc("Sensor verbinden", "Connect sensor"), systemImage: "dot.radiowaves.left.and.right")
                             .frame(maxWidth: .infinity)
                     }
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(PillButtonStyle())
                 }
             }
         }
@@ -322,7 +322,7 @@ private struct LiveSessionCard: View {
                             Label(model.loc("Live-Monitor öffnen", "Open live monitor"), systemImage: "rectangle.expand.vertical")
                                 .frame(maxWidth: .infinity)
                         }
-                        .buttonStyle(.bordered)
+                        .buttonStyle(GhostButtonStyle(compact: true))
                         .tint(Theme.teal)
                     }
                     if kind == .breathing {
@@ -332,7 +332,7 @@ private struct LiveSessionCard: View {
                             Label(model.loc("Atemübung öffnen", "Open breathing"), systemImage: "wind")
                                 .frame(maxWidth: .infinity)
                         }
-                        .buttonStyle(.bordered)
+                        .buttonStyle(GhostButtonStyle(compact: true))
                     }
                     HStack {
                         Button(role: .destructive) {
@@ -340,7 +340,7 @@ private struct LiveSessionCard: View {
                         } label: {
                             Text(model.loc("Verwerfen", "Discard")).frame(maxWidth: .infinity)
                         }
-                        .buttonStyle(.bordered)
+                        .buttonStyle(GhostButtonStyle(compact: true))
                         Button {
                             if kind == .workout {
                                 live.finishWorkout()
@@ -353,7 +353,7 @@ private struct LiveSessionCard: View {
                                  : model.loc("Beenden & sichern", "Finish & save"))
                                 .frame(maxWidth: .infinity)
                         }
-                        .buttonStyle(.borderedProminent)
+                        .buttonStyle(PillButtonStyle())
                     }
                     Text(model.loc("Die Sitzung läuft weiter, wenn das iPhone gesperrt ist (Bluetooth im Hintergrund).", "The session keeps running while the iPhone is locked (Bluetooth in the background)."))
                         .font(.caption2)

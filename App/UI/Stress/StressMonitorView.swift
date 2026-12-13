@@ -73,14 +73,14 @@ struct StressMonitorView: View {
                         Label(model.loc("Frag den Coach", "Ask the coach"), systemImage: "bubble.left.and.text.bubble.right")
                             .font(.footnote.weight(.semibold))
                     }
-                    .buttonStyle(.bordered)
+                    .buttonStyle(GhostButtonStyle(compact: true))
                     Button {
                         showBreathing = true
                     } label: {
                         Label(model.loc("Atemübung", "Breathing"), systemImage: "wind")
                             .font(.footnote.weight(.semibold))
                     }
-                    .buttonStyle(.bordered)
+                    .buttonStyle(GhostButtonStyle(compact: true))
                 }
             }
         }
