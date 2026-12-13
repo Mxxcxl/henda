@@ -73,7 +73,7 @@ final class PulsoidLink {
 
     // MARK: - Anmeldung
 
-    /// Öffnet die Pulsoid-Anmeldung und verbindet danach direkt.
+    /// Öffnet die Pulsoid-Anmeldung. Verbinden macht danach `LiveModel.startPulsoid()`.
     func signIn() async {
         guard !signingIn else { return }
         let state = Pulsoid.newState()
@@ -89,7 +89,6 @@ final class PulsoidLink {
             case .success(let answer):
                 store(token: answer.token, expiresIn: answer.expiresIn)
                 lastError = nil
-                connect()
             case .failure(let error):
                 lastError = error.message
             }
@@ -111,7 +110,6 @@ final class PulsoidLink {
         }
         store(token: clean, expiresIn: nil)
         lastError = nil
-        connect()
         return true
     }
 
