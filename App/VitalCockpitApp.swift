@@ -15,6 +15,8 @@ struct VitalCockpitApp: App {
         WindowGroup {
             RootView()
                 .environment(model)
+                .onOpenURL { url in model.handleDeepLink(url) }
+                .task { model.prepareScreenshotDemoIfRequested() }
                 .onChange(of: scenePhase) { _, phase in
                     switch phase {
                     case .background:

@@ -1,0 +1,548 @@
+import SwiftUI
+import Charts
+import UniformTypeIdentifiers
+
+/// Ziele innerhalb des Körper-Tabs (auch per Link henda://koerper/<ziel> erreichbar).
+enum BodyRoute: String, Hashable, CaseIterable {
+    case trends, doctor = "arztbericht", genes = "gene", labs = "blutwerte", measurements = "messungen"
+}
+
+/// Körper-Tab: Empfehlungen, Blutwerte, Waage, Fitness, Energie, Gene, Import/Export.
+struct BodyView: View {
+    @Environment(AppModel.self) private var model
+    @State private var showImporter = false
+    @State private var importing = false
+    @State private var feedback: BodyImportFeedback?
+    @State private var showLabSheet = false
+    @State private var showBodySheet = false
+    @State private var showAllRecommendations = false
+
+    static let importTypes: [UTType] = [.json, .plainText, .commaSeparatedText, .zip, .data]
+
+    var body: some View {
+        @Bindable var model = model
+        NavigationStack(path: $model.bodyPath) {
+            ZStack {
+                Theme.bg.ignoresSafeArea()
+                ScrollViewReader { proxy in
+                    ScrollView {
+                        VStack(spacing: 14) {
+                            quickLinks
+                            if importing { importingBanner }
+                            if let feedback { feedbackBanner(feedback) }
+                            if !model.hasBodyData { welcomeCard }
+                            recommendationsCard.id("empfehlungen")
+                            labsCard.id("blutwerte")
+                            measurementsCard.id("messungen")
+                            fitnessCard.id("fitness")
+                            energyCard.id("energie")
+                            genesCard.id("gene")
+                            dataCard.id("daten")
+                            Text(model.loc("Schätzungen und Hinweise, keine Diagnose. Verbraucher-Gentests sind nicht klinisch validiert.", "Estimates and hints, not a diagnosis. Consumer gene tests are not clinically validated."))
+                                .font(.caption2)
+                                .foregroundStyle(Theme.textSecondary)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                        .padding(.horizontal, 16)
+                        .padding(.bottom, 24)
+                    }
+                    .onChange(of: model.bodyScrollTarget) { _, target in
+                        guard let target else { return }
+                        withAnimation { proxy.scrollTo(target, anchor: .top) }
+                        model.bodyScrollTarget = nil
+                    }
+                    .task {
+                        // Deep-Link kam, bevor der Tab sichtbar war: nach dem ersten Layout springen.
+                        guard let target = model.bodyScrollTarget else { return }
+                        try? await Task.sleep(nanoseconds: 300_000_000)
+                        proxy.scrollTo(target, anchor: .top)
+                        model.bodyScrollTarget = nil
+                    }
+                }
+            }
+            .navigationTitle(model.loc("Körper", "Body"))
+            .navigationDestination(for: BodyRoute.self) { route in
+                switch route {
+                case .trends: TrendsView(embedded: true)
+                case .doctor: DoctorReportView()
+                case .genes: DNAListView()
+                case .labs: LabHistoryView()
+                case .measurements: BodyHistoryView()
+                }
+            }
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Menu {
+                        Button { showLabSheet = true } label: { Label(model.loc("Blutwert eintragen", "Add lab value"), systemImage: "drop") }
+                        Button { showBodySheet = true } label: { Label(model.loc("Messung eintragen", "Add measurement"), systemImage: "scalemass") }
+                        Button { showImporter = true } label: { Label(model.loc("Datei einlesen", "Import file"), systemImage: "square.and.arrow.down") }
+                    } label: {
+                        Image(systemName: "plus.circle.fill")
+                    }
+                    .accessibilityLabel(model.loc("Hinzufügen", "Add"))
+                }
+            }
+            .sheet(isPresented: $showLabSheet) { LabEntrySheet() }
+            .sheet(isPresented: $showBodySheet) { BodyEntrySheet() }
+            .fileImporter(isPresented: $showImporter, allowedContentTypes: Self.importTypes, allowsMultipleSelection: false) { result in
+                handleImport(result)
+            }
+        }
+    }
+
+    // MARK: - Import
+
+    private func handleImport(_ result: Result<[URL], Error>) {
+        switch result {
+        case .success(let urls):
+            guard let url = urls.first else { return }
+            importing = true
+            feedback = nil
+            Task {
+                let outcome = await model.importBodyFile(at: url)
+                feedback = outcome
+                importing = false
+            }
+        case .failure(let error):
+            feedback = BodyImportFeedback(ok: false, message: error.localizedDescription)
+        }
+    }
+
+    private var importingBanner: some View {
+        SectionCard {
+            HStack(spacing: 10) {
+                ProgressView()
+                Text(model.loc("Lese Datei …", "Reading file …"))
+                    .font(.footnote)
+                    .foregroundStyle(Theme.textSecondary)
+            }
+        }
+    }
+
+    private func feedbackBanner(_ fb: BodyImportFeedback) -> some View {
+        HStack(alignment: .top, spacing: 10) {
+            Image(systemName: fb.ok ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
+                .foregroundStyle(fb.ok ? Theme.green : Theme.orange)
+            Text(fb.message)
+                .font(.footnote)
+                .foregroundStyle(Theme.textPrimary)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+            Button {
+                feedback = nil
+            } label: {
+                Image(systemName: "xmark")
+                    .font(.caption.weight(.bold))
+                    .foregroundStyle(Theme.textSecondary)
+            }
+            .accessibilityLabel(model.loc("Schließen", "Close"))
+        }
+        .padding(14)
+        .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill((fb.ok ? Theme.green : Theme.orange).opacity(0.12)))
+    }
+
+    // MARK: - Schnellzugriff
+
+    private var quickLinks: some View {
+        HStack(spacing: 10) {
+            NavigationLink(value: BodyRoute.trends) {
+                QuickTile(title: "Trends", subtitle: model.loc("HRV, Puls, Schlaf", "HRV, HR, sleep"), symbol: "chart.xyaxis.line", color: Theme.strainBlue)
+            }
+            NavigationLink(value: BodyRoute.doctor) {
+                QuickTile(title: model.loc("Arztbericht", "Doctor report"), subtitle: model.loc("PDF mit Fragen", "PDF with questions"), symbol: "doc.text.fill", color: Theme.teal)
+            }
+        }
+        .buttonStyle(.plain)
+    }
+
+    private var welcomeCard: some View {
+        SectionCard(model.loc("Daten übernehmen", "Bring your data")) {
+            VStack(alignment: .leading, spacing: 10) {
+                Text(model.loc("Blutwerte, Waage und Gene aus der Henda-Web-App holst du so: dort Mehr → Daten → „Als Datei sichern“ → In Dateien sichern. Dann hier „Datei einlesen“ und die Datei wählen.", "Get lab values, scale and genes from the Henda web app: there More → Data → Save as file → Save to Files. Then tap Import file here."))
+                    .font(.subheadline)
+                    .foregroundStyle(Theme.textPrimary)
+                    .fixedSize(horizontal: false, vertical: true)
+                Text(model.loc("Auch direkt möglich: DNA-Rohdaten (23andMe, AncestryDNA, MyHeritage – auch als ZIP) oder Werte von Hand eintragen.", "Also possible: raw DNA files (23andMe, AncestryDNA, MyHeritage – ZIP works too) or enter values by hand."))
+                    .font(.footnote)
+                    .foregroundStyle(Theme.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                HStack(spacing: 10) {
+                    Button {
+                        showImporter = true
+                    } label: {
+                        Label(model.loc("Datei einlesen", "Import file"), systemImage: "square.and.arrow.down")
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .tint(Theme.teal)
+                    Button {
+                        showLabSheet = true
+                    } label: {
+                        Label(model.loc("Blutwert", "Lab value"), systemImage: "drop")
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.bordered)
+                }
+            }
+        }
+    }
+
+    // MARK: - Empfehlungen
+
+    @ViewBuilder
+    private var recommendationsCard: some View {
+        let recs = model.bodyRecommendations
+        if !recs.isEmpty {
+            SectionCard(model.loc("Was jetzt zählt", "What matters now")) {
+                VStack(alignment: .leading, spacing: 14) {
+                    ForEach(showAllRecommendations ? recs : Array(recs.prefix(4))) { rec in
+                        RecommendationRow(rec: rec)
+                    }
+                    if recs.count > 4 {
+                        Button(showAllRecommendations ? model.loc("Weniger anzeigen", "Show less") : model.loc("Alle \(recs.count) anzeigen", "Show all \(recs.count)")) {
+                            withAnimation { showAllRecommendations.toggle() }
+                        }
+                        .font(.footnote.weight(.semibold))
+                    }
+                }
+            }
+        }
+    }
+
+    // MARK: - Blutwerte
+
+    private var labsCard: some View {
+        let latest = model.latestLabs
+        let measured = LabDefinition.all.filter { latest[$0.key] != nil }
+        let missing = LabDefinition.all.filter { latest[$0.key] == nil }
+        return SectionCard(model.loc("Blutwerte", "Lab values")) {
+            VStack(alignment: .leading, spacing: 12) {
+                if measured.isEmpty {
+                    Text(model.loc("Noch keine Blutwerte. Trag sie vom Laborbefund ab – die App bewertet sie und baut daraus die Fragen für den Arzttermin.", "No lab values yet. Copy them from your lab report – the app rates them and builds questions for your doctor."))
+                        .font(.footnote)
+                        .foregroundStyle(Theme.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                } else {
+                    ForEach(measured) { def in
+                        if let entry = latest[def.key] {
+                            LabRow(definition: def, entry: entry)
+                        }
+                    }
+                    if !missing.isEmpty {
+                        Text(model.loc("Nicht gemessen: ", "Not measured: ") + missing.map(\.label).joined(separator: ", "))
+                            .font(.caption)
+                            .foregroundStyle(Theme.textSecondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                HStack {
+                    Button {
+                        showLabSheet = true
+                    } label: {
+                        Label(model.loc("Eintragen", "Add"), systemImage: "plus")
+                    }
+                    Spacer()
+                    if !model.bodyFile.labs.isEmpty {
+                        NavigationLink(value: BodyRoute.labs) {
+                            Text(model.loc("Verlauf (\(model.bodyFile.labs.count))", "History (\(model.bodyFile.labs.count))"))
+                        }
+                    }
+                }
+                .font(.footnote.weight(.semibold))
+            }
+        }
+    }
+
+    // MARK: - Waage & Maßband
+
+    private var measurementsCard: some View {
+        let weights = model.bodyFile.body.compactMap { entry -> (date: Date, kg: Double)? in
+            guard let w = entry.weight, let d = DayKey.date(from: entry.date) else { return nil }
+            return (d, w)
+        }
+        let whtr = BodyMath.waistToHeight(waistCm: model.latestWaist, heightCm: model.heightCm)
+        return SectionCard(model.loc("Waage & Maßband", "Scale & tape")) {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack(alignment: .top) {
+                    StatCell(label: model.loc("Gewicht", "Weight"),
+                             value: "\(BodyFormat.de(model.effectiveWeight, 1)) kg",
+                             sub: model.latestWeight == nil ? model.loc("aus dem Profil", "from profile") : nil)
+                    StatCell(label: "BMI", value: BodyFormat.de(model.bmi, 1),
+                             color: (model.bmi ?? 22) < 20 ? Theme.orange : Theme.textPrimary)
+                    StatCell(label: model.loc("Taille", "Waist"), value: model.latestWaist.map { "\(BodyFormat.de($0, 1)) cm" } ?? "–",
+                             sub: whtr.map { model.loc("Taille/Größe ", "Waist/height ") + BodyFormat.de($0, 2) })
+                }
+                if let fat = model.latestBodyFat {
+                    Text(model.loc("Körperfett laut Waage: \(BodyFormat.de(fat, 1)) % – Heimwaagen schätzen grob, der Verlauf zählt mehr als der Wert.", "Body fat (scale): \(BodyFormat.de(fat, 1)) % – home scales are rough, the trend matters more."))
+                        .font(.caption)
+                        .foregroundStyle(Theme.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                if weights.count >= 2 {
+                    Chart(weights, id: \.date) { point in
+                        LineMark(x: .value("Tag", point.date), y: .value("kg", point.kg))
+                            .interpolationMethod(.monotone)
+                            .foregroundStyle(Theme.teal)
+                        PointMark(x: .value("Tag", point.date), y: .value("kg", point.kg))
+                            .foregroundStyle(Theme.teal)
+                            .symbolSize(20)
+                    }
+                    .chartYScale(domain: .automatic(includesZero: false))
+                    .frame(height: 110)
+                }
+                if let trend = model.weightTrend {
+                    let sign = trend.perWeek > 0 ? "+" : ""
+                    Text(model.loc("Trend: \(sign)\(BodyFormat.de(trend.perWeek, 2)) kg pro Woche (≈ \(sign)\(BodyFormat.de(trend.kcalPerDay, 0)) kcal/Tag Bilanz, grobe Näherung).", "Trend: \(sign)\(BodyFormat.de(trend.perWeek, 2)) kg per week (≈ \(sign)\(BodyFormat.de(trend.kcalPerDay, 0)) kcal/day balance, rough estimate)."))
+                        .font(.caption)
+                        .foregroundStyle(Theme.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                HStack {
+                    Button {
+                        showBodySheet = true
+                    } label: {
+                        Label(model.loc("Messung eintragen", "Add measurement"), systemImage: "plus")
+                    }
+                    Spacer()
+                    if !model.bodyFile.body.isEmpty {
+                        NavigationLink(value: BodyRoute.measurements) {
+                            Text(model.loc("Alle (\(model.bodyFile.body.count))", "All (\(model.bodyFile.body.count))"))
+                        }
+                    }
+                }
+                .font(.footnote.weight(.semibold))
+            }
+        }
+    }
+
+    // MARK: - Fitness
+
+    @ViewBuilder
+    private var fitnessCard: some View {
+        if let fitness = model.latestFitness, let vo2 = fitness.vo2max {
+            let norm = AgeNorms.vo2max(age: Double(model.age), sex: model.sex)
+            SectionCard(model.loc("Fitness", "Fitness")) {
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack(alignment: .top) {
+                        StatCell(label: "VO₂max", value: BodyFormat.de(vo2, 1),
+                                 sub: fitness.vo2maxEstimated ? model.loc("geschätzt aus Puls", "estimated from HR") : model.loc("gemessen", "measured"),
+                                 color: vo2 >= norm ? Theme.green : Theme.yellow)
+                        StatCell(label: model.loc("Fitness-Alter", "Fitness age"), value: fitness.fitnessAge.map { BodyFormat.de($0, 0) } ?? "–",
+                                 sub: model.loc("echt: \(model.age)", "actual: \(model.age)"))
+                        StatCell(label: model.loc("Norm in deinem Alter", "Norm for your age"), value: BodyFormat.de(norm, 1))
+                    }
+                    Text(model.loc("VO₂max ist einer der stärksten Einzelwerte für Lebenserwartung. Mehr Ausdauer (2–3 Einheiten pro Woche, eine davon intensiv) hebt ihn am schnellsten.", "VO₂max is one of the strongest single predictors of lifespan. More endurance work (2–3 sessions a week, one intense) raises it fastest."))
+                        .font(.caption)
+                        .foregroundStyle(Theme.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        }
+    }
+
+    // MARK: - Energie
+
+    @ViewBuilder
+    private var energyCard: some View {
+        if let energy = model.energyEstimate {
+            SectionCard(model.loc("Energiebedarf", "Energy needs")) {
+                VStack(alignment: .leading, spacing: 10) {
+                    Picker(model.loc("Aktivität", "Activity"), selection: Binding(
+                        get: { model.bodyFile.pal },
+                        set: { model.setPAL($0) }
+                    )) {
+                        ForEach(BodyMath.palOptions, id: \.value) { option in
+                            Text(option.label).tag(option.value)
+                        }
+                    }
+                    .pickerStyle(.menu)
+                    .tint(Theme.teal)
+                    HStack(alignment: .top) {
+                        StatCell(label: model.loc("Gesamtbedarf", "Total"), value: "\(BodyFormat.de(energy.tdee, 0)) kcal", color: Theme.orange)
+                        StatCell(label: model.loc("Grundumsatz", "BMR"), value: "\(BodyFormat.de(energy.bmr, 0)) kcal")
+                        StatCell(label: "Protein", value: "\(BodyFormat.de(energy.proteinLow, 0))–\(BodyFormat.de(energy.proteinHigh, 0)) g")
+                    }
+                    Text(model.loc("Aufbauen ≈ \(BodyFormat.de(energy.gain, 0)) kcal, Abnehmen ≈ \(BodyFormat.de(energy.cut, 0)) kcal pro Tag. Formel nach Mifflin-St Jeor – auf ±10 % genau; die Waage über 2–3 Wochen zeigt, ob es passt.", "Gain ≈ \(BodyFormat.de(energy.gain, 0)) kcal, cut ≈ \(BodyFormat.de(energy.cut, 0)) kcal per day. Mifflin-St Jeor formula – about ±10 %; the scale over 2–3 weeks tells you if it fits."))
+                        .font(.caption)
+                        .foregroundStyle(Theme.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        }
+    }
+
+    // MARK: - Gene
+
+    private var genesCard: some View {
+        SectionCard(model.loc("Gene", "Genes")) {
+            VStack(alignment: .leading, spacing: 12) {
+                if let dna = model.bodyFile.dna {
+                    let findings = model.dnaFindings
+                    let attention = findings.filter { $0.flag == .attention }
+                    HStack {
+                        StatCell(label: model.loc("beachten", "notable"), value: "\(attention.count)", color: attention.isEmpty ? Theme.textPrimary : Theme.orange)
+                        StatCell(label: model.loc("günstig", "favourable"), value: "\(findings.filter { $0.flag == .good }.count)", color: Theme.green)
+                        StatCell(label: model.loc("nicht auf dem Chip", "not on chip"), value: "\(findings.filter { $0.flag == .unknown }.count)")
+                    }
+                    ForEach(attention.prefix(4)) { finding in
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(finding.variant.gene)
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(Theme.textPrimary)
+                            Text(finding.text)
+                                .font(.caption)
+                                .foregroundStyle(Theme.textSecondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                    NavigationLink(value: BodyRoute.genes) {
+                        Text(model.loc("Alle \(findings.count) Varianten · \(dna.format)", "All \(findings.count) variants · \(dna.format)"))
+                            .font(.footnote.weight(.semibold))
+                    }
+                } else {
+                    Text(model.loc("DNA-Rohdaten einlesen (23andMe, AncestryDNA, MyHeritage). Ausgewertet und gespeichert werden nur \(DNAPanel.variants.count) gut belegte Varianten – nicht die ganze Datei.", "Import raw DNA (23andMe, AncestryDNA, MyHeritage). Only \(DNAPanel.variants.count) well-studied variants are read and stored – not the whole file."))
+                        .font(.footnote)
+                        .foregroundStyle(Theme.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Button {
+                        showImporter = true
+                    } label: {
+                        Label(model.loc("DNA-Datei wählen", "Choose DNA file"), systemImage: "square.and.arrow.down")
+                    }
+                    .font(.footnote.weight(.semibold))
+                }
+            }
+        }
+    }
+
+    // MARK: - Daten
+
+    private var dataCard: some View {
+        SectionCard(model.loc("Daten", "Data")) {
+            VStack(alignment: .leading, spacing: 10) {
+                Button {
+                    showImporter = true
+                } label: {
+                    Label(model.loc("Datei einlesen (Web-Sicherung oder DNA)", "Import file (web backup or DNA)"), systemImage: "square.and.arrow.down")
+                }
+                if model.hasBodyData || !model.bodyFile.notes.isEmpty {
+                    ShareLink(item: model.bodyExport, preview: SharePreview(model.loc("Henda Körperdaten", "Henda body data"))) {
+                        Label(model.loc("Körperdaten sichern (für Web-App)", "Export body data (for web app)"), systemImage: "square.and.arrow.up")
+                    }
+                }
+                Text(model.loc("Alles bleibt auf diesem iPhone (body.json). Einlesen ist mehrfach möglich – gleiche Einträge werden nicht doppelt angelegt.", "Everything stays on this iPhone (body.json). Importing again is safe – identical entries are not duplicated."))
+                    .font(.caption)
+                    .foregroundStyle(Theme.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .font(.footnote.weight(.semibold))
+        }
+    }
+}
+
+// MARK: - Bausteine
+
+struct QuickTile: View {
+    let title: String
+    let subtitle: String
+    let symbol: String
+    let color: Color
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Image(systemName: symbol)
+                .font(.headline)
+                .foregroundStyle(color)
+                .frame(width: 36, height: 36)
+                .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(color.opacity(0.15)))
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Theme.textPrimary)
+                Text(subtitle)
+                    .font(.caption)
+                    .foregroundStyle(Theme.textSecondary)
+                    .lineLimit(1)
+            }
+            Spacer(minLength: 0)
+            Image(systemName: "chevron.right")
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(Theme.textSecondary)
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity)
+        .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Theme.card))
+        .contentShape(Rectangle())
+    }
+}
+
+struct RecommendationRow: View {
+    let rec: Recommendation
+
+    private var color: Color {
+        switch rec.priority {
+        case 1: return Theme.red
+        case 2: return Theme.yellow
+        default: return Theme.teal
+        }
+    }
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 10) {
+            RoundedRectangle(cornerRadius: 2)
+                .fill(color)
+                .frame(width: 4)
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(spacing: 6) {
+                    PillBadge(text: rec.kind.label, color: color)
+                    Text("Evidenz \(rec.evidence.label)")
+                        .font(.caption2)
+                        .foregroundStyle(Theme.textSecondary)
+                }
+                Text(rec.title)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Theme.textPrimary)
+                    .fixedSize(horizontal: false, vertical: true)
+                Text(rec.text)
+                    .font(.caption)
+                    .foregroundStyle(Theme.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+}
+
+struct LabRow: View {
+    let definition: LabDefinition
+    let entry: LabEntry
+
+    var body: some View {
+        let status = definition.status(entry.value)
+        HStack(alignment: .firstTextBaseline) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(definition.label)
+                    .font(.subheadline)
+                    .foregroundStyle(Theme.textPrimary)
+                Text("\(Fmt.dayShort(entry.date)) · Ref. \(definition.reference)")
+                    .font(.caption2)
+                    .foregroundStyle(Theme.textSecondary)
+                    .lineLimit(1)
+            }
+            Spacer(minLength: 8)
+            VStack(alignment: .trailing, spacing: 3) {
+                Text("\(BodyFormat.compact(entry.value)) \(definition.unit)")
+                    .font(.system(.subheadline, design: .rounded).weight(.semibold))
+                    .foregroundStyle(Theme.textPrimary)
+                PillBadge(text: status.label, color: Self.color(status))
+            }
+        }
+    }
+
+    static func color(_ status: LabStatus) -> Color {
+        switch status {
+        case .ok: return Theme.green
+        case .borderline: return Theme.yellow
+        case .high, .low: return Theme.red
+        }
+    }
+}

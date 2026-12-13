@@ -205,7 +205,8 @@ public enum WebBackup {
 
     /// Liest die mit „Als Datei sichern“ erzeugte JSON-Datei der Web-App (auch ältere von „Vital Cockpit“).
     public static func parse(_ data: Data) throws -> WebBackupContent {
-        guard let object = try? JSONSerialization.jsonObject(with: data),
+        let body = data.starts(with: [0xEF, 0xBB, 0xBF]) ? data.dropFirst(3) : data
+        guard let object = try? JSONSerialization.jsonObject(with: Data(body)),
               let root = object as? [String: Any] else {
             throw WebBackupError.notJSON
         }

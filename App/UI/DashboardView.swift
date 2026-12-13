@@ -26,23 +26,6 @@ struct DashboardView: View {
                     }
                 }
                 ToolbarItem(placement: .topBarTrailing) {
-                    if model.hasData {
-                        Button {
-                            showShare = true
-                        } label: {
-                            Image(systemName: "square.and.arrow.up")
-                        }
-                        .accessibilityLabel(model.loc("Als Bild teilen", "Share as image"))
-                    }
-                }
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button {
-                        showCustomize = true
-                    } label: {
-                        Image(systemName: "slider.horizontal.3")
-                    }
-                }
-                ToolbarItem(placement: .topBarTrailing) {
                     if model.isConnected {
                         Button {
                             Task { await model.syncNow() }
@@ -54,7 +37,37 @@ struct DashboardView: View {
                             }
                         }
                         .disabled(model.syncing)
+                        .accessibilityLabel(model.loc("Jetzt synchronisieren", "Sync now"))
                     }
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    if model.hasData {
+                        NavigationLink {
+                            TrendsView(embedded: true)
+                        } label: {
+                            Image(systemName: "chart.xyaxis.line")
+                        }
+                        .accessibilityLabel("Trends")
+                    }
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Menu {
+                        if model.hasData {
+                            Button {
+                                showShare = true
+                            } label: {
+                                Label(model.loc("Als Bild teilen", "Share as image"), systemImage: "square.and.arrow.up")
+                            }
+                        }
+                        Button {
+                            showCustomize = true
+                        } label: {
+                            Label(model.loc("Heute anpassen", "Customize Today"), systemImage: "slider.horizontal.3")
+                        }
+                    } label: {
+                        Image(systemName: "ellipsis.circle")
+                    }
+                    .accessibilityLabel(model.loc("Mehr Aktionen", "More actions"))
                 }
             }
             .sheet(isPresented: $showCustomize) {
@@ -102,6 +115,7 @@ struct DashboardView: View {
     private func moduleView(_ module: DashboardModule) -> some View {
         switch module {
         case .overview: TodayOverviewCard()
+        case .plan: TodayPlanCard()
         case .live: LiveDashboardCard()
         case .stress: StressDashboardCard()
         case .recovery: recoveryCard

@@ -6,7 +6,7 @@ import UIKit
 
 /// Tabs der App.
 enum AppTab: Hashable {
-    case today, live, coach, trends, more
+    case today, live, body, coach, more
 }
 
 /// Zentrales App-Modell: hält Store, Auth, Einstellungen und die berechneten
@@ -170,6 +170,9 @@ final class AppModel {
 
     let store: MetricsStore
     let journal: JournalStore
+    /// Blutwerte, Waage, Gene, Arzt-Notizen (body.json). `bodyFile` ist der observable Spiegel.
+    let bodyStore: BodyStore
+    var bodyFile = BodyFile()
     let auth = GoogleAuth()
     private(set) var strainResults: [String: StrainResult] = [:]
     private(set) var sleepAnalyses: [String: SleepAnalysis] = [:]
@@ -205,6 +208,10 @@ final class AppModel {
     var selectedTab: AppTab = .today
     /// Vorbelegte Frage für den Coach-Tab.
     var coachPrefill: String?
+    /// Navigationspfad im Körper-Tab (für Deep-Links wie henda://koerper/arztbericht).
+    var bodyPath: [BodyRoute] = []
+    /// Abschnitt im Körper-Tab, zu dem gescrollt werden soll (z. B. „gene“).
+    var bodyScrollTarget: String?
 
     private let defaults = UserDefaults.standard
 
@@ -214,6 +221,7 @@ final class AppModel {
             .appendingPathComponent("VitalCockpit", isDirectory: true)
         store = MetricsStore(directory: directory)
         journal = JournalStore(directory: directory)
+        bodyStore = BodyStore(directory: directory)
         liveStore = LiveStore(directory: directory)
         coachURL = directory.appendingPathComponent("coach-messages.json")
 
@@ -245,7 +253,12 @@ final class AppModel {
         var order = (defaults.stringArray(forKey: Keys.moduleOrder) ?? [])
             .compactMap(DashboardModule.init(rawValue:))
         for module in DashboardModule.allCases where !order.contains(module) {
-            order.append(module)
+            // Der Tagesplan gehört direkt unter die Übersicht, alles andere ans Ende.
+            if module == .plan, let overview = order.firstIndex(of: .overview) {
+                order.insert(module, at: overview + 1)
+            } else {
+                order.append(module)
+            }
         }
         moduleOrder = order
         hiddenModules = Set(
@@ -254,6 +267,7 @@ final class AppModel {
         )
 
         liveSessions = liveStore.sessions
+        bodyFile = bodyStore.file
         coachMessages = Self.loadCoachMessages(from: coachURL)
         recomputeAll()
         configureLive()
@@ -510,6 +524,41 @@ final class AppModel {
 
     // MARK: - Aktionen
 
+    /// Übernimmt Profilangaben aus einer Web-Sicherung nur dort, wo in der App noch nichts gespeichert ist.
+    func adoptProfile(from content: WebBackupContent) -> [String] {
+        var adopted: [String] = []
+        if let value = content.heightCm, (120...230).contains(value), defaults.object(forKey: Keys.heightCm) == nil {
+            heightCm = value
+            adopted.append(loc("Größe", "height"))
+        }
+        if let value = content.weightKg, (30...250).contains(value), defaults.object(forKey: Keys.weightKg) == nil {
+            weightKg = value
+            adopted.append(loc("Gewicht", "weight"))
+        }
+        if let value = content.age, (14...100).contains(value), defaults.object(forKey: Keys.age) == nil {
+            age = value
+            adopted.append(loc("Alter", "age"))
+        }
+        if let value = content.sex, value != .unspecified, defaults.string(forKey: Keys.sex) == nil {
+            sex = value
+            adopted.append(loc("Geschlecht", "sex"))
+        }
+        return adopted
+    }
+
+    /// Nur für automatische Simulator-Screenshots (Startargument `-hendaScreenshotDemo`):
+    /// Demo-Daten plus synthetische Körperdaten, kein Journal-Popup.
+    func prepareScreenshotDemoIfRequested() {
+        guard ProcessInfo.processInfo.arguments.contains("-hendaScreenshotDemo") else { return }
+        if !hasData { startDemo() }
+        if !hasBodyData {
+            bodyStore.merge(DemoBody.content())
+            bodyFile = bodyStore.file
+        }
+        defaults.set(DayKey.addDays(DayKey.today(), -1), forKey: "journal.promptedFor")
+        journalPromptDay = nil
+    }
+
     func startDemo() {
         store.replaceAll(DemoData.generate(daysBack: 120, seed: 42))
         store.save()
@@ -648,6 +697,8 @@ final class AppModel {
     func resetAll() {
         store.wipe()
         journal.wipe()
+        bodyStore.reset()
+        bodyFile = bodyStore.file
         wipeLiveData()
         clearCoach()
         syncLog = []

@@ -37,12 +37,12 @@ struct MainTabs: View {
             LiveView()
                 .tabItem { Label("Live", systemImage: "heart.circle.fill") }
                 .tag(AppTab.live)
+            BodyView()
+                .tabItem { Label(model.loc("Körper", "Body"), systemImage: "figure.stand") }
+                .tag(AppTab.body)
             CoachView()
                 .tabItem { Label("Coach", systemImage: "bubble.left.and.text.bubble.right.fill") }
                 .tag(AppTab.coach)
-            TrendsView()
-                .tabItem { Label("Trends", systemImage: "chart.xyaxis.line") }
-                .tag(AppTab.trends)
             SettingsView()
                 .tabItem { Label(model.loc("Mehr", "More"), systemImage: "gearshape.fill") }
                 .tag(AppTab.more)

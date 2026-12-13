@@ -3,11 +3,20 @@ import SwiftUI
 struct TrendsView: View {
     @Environment(AppModel.self) private var model
     @State private var range = 30
+    /// true, wenn die Ansicht in einem fremden NavigationStack liegt (Körper-Tab, Heute).
+    var embedded = false
 
     private var today: String { DayKey.today() }
 
     var body: some View {
-        NavigationStack {
+        if embedded {
+            content
+        } else {
+            NavigationStack { content }
+        }
+    }
+
+    private var content: some View {
             ZStack {
                 Theme.bg.ignoresSafeArea()
                 ScrollView {
@@ -35,7 +44,6 @@ struct TrendsView: View {
                 }
             }
             .navigationTitle("Trends")
-        }
     }
 
     private var journalInsightsCard: some View {
