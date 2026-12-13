@@ -1496,6 +1496,51 @@ check((try? GeminiClient.text(from: jsonDict(#"{"candidates":[]}"#))) == nil, "L
 let gemModels = GeminiClient.models(from: Data(#"{"models":[{"name":"models/gemini-2.5-flash","supportedGenerationMethods":["generateContent","countTokens"]},{"name":"models/text-embedding-004","supportedGenerationMethods":["embedContent"]},{"name":"models/gemini-2.5-pro","supportedGenerationMethods":["generateContent"]}]}"#.utf8))
 check(gemModels == ["gemini-2.5-flash", "gemini-2.5-pro"], "Modellliste nur Text-Modelle")
 
+section("Apple Health: Schlaf bündeln")
+let asmBase = DayKey.date(from: "2026-03-10")!
+func asmAt(_ h: Double) -> Date { asmBase.addingTimeInterval(h * 3600) }
+let asmSpans: [StageSpan] = [
+    StageSpan(stage: .light, start: asmAt(-1.5), end: asmAt(1)),
+    StageSpan(stage: .deep, start: asmAt(1), end: asmAt(2)),
+    StageSpan(stage: .awake, start: asmAt(2), end: asmAt(2 + 10.0 / 60)),
+    StageSpan(stage: .rem, start: asmAt(2 + 10.0 / 60), end: asmAt(3)),
+    StageSpan(stage: .light, start: asmAt(3.5), end: asmAt(6.5)),          // 30 min Lücke → gleiche Nacht
+    StageSpan(stage: .light, start: asmAt(4), end: asmAt(5)),              // zweite Quelle, liegt komplett innen
+    StageSpan(stage: .light, start: asmAt(14), end: asmAt(14.5)),          // Nickerchen
+    StageSpan(stage: .light, start: asmAt(18), end: asmAt(18 + 5.0 / 60)), // zu kurz
+]
+let asmSessions = SleepSessionBuilder.sessions(asmSpans)
+check(asmSessions.count == 2, "Nacht + Nickerchen erkannt, 5-min-Schnipsel verworfen")
+let asmMain = asmSessions.first { $0.isMainSleep }
+check(asmMain?.start == asmAt(-1.5) && asmMain?.end == asmAt(6.5), "Hauptschlaf 22:30–06:30 trotz Lücke")
+check(abs((asmMain?.minutesAsleep ?? 0) - 440) < 0.01, "Doppelte Quelle nicht doppelt gezählt (440 min Schlaf)")
+check(abs((asmMain?.minutesAwake ?? 0) - 10) < 0.01, "Wachphase 10 min")
+check(asmSessions.contains { !$0.isMainSleep && abs($0.minutesAsleep - 30) < 0.01 }, "Nickerchen ist kein Hauptschlaf")
+check(asmSessions.allSatisfy { $0.id.hasPrefix("apple-") }, "Apple-Sessions eindeutig benannt")
+check(SleepSessionBuilder.nightKey(for: asmAt(3), sessions: asmSessions) == "2026-03-10", "Nachtwert 03:00 → Aufwachtag")
+check(SleepSessionBuilder.nightKey(for: asmAt(12), sessions: asmSessions) == nil, "Messung am Mittag ist kein Nachtwert")
+check(SleepSessionBuilder.nightKey(for: asmAt(21.5), sessions: asmSessions) == "2026-03-11", "Abendmessung zählt zur nächsten Nacht")
+
+section("Coach-Prompt: Auswertungen, Gene, SDNN")
+var gpf = CoachFacts()
+gpf.hrv = 45
+gpf.hrvIsSDNN = true
+gpf.insights = ["Schlafwert letzte Nacht 81 %"]
+gpf.personal = ["Lp(a) 50 nmol/l (Beispiel)"]
+let gpPrompt = CoachPrompt.system(gpf)
+check(gpPrompt.contains("WEITERE AUSWERTUNGEN") && gpPrompt.contains("Schlafwert letzte Nacht 81 %"), "Auswertungen im Prompt")
+check(gpPrompt.contains("GENE UND BLUTWERTE") && gpPrompt.contains("Lp(a) 50"), "Freigegebene Gene/Blutwerte im Prompt")
+check(gpPrompt.contains("SDNN"), "Apple-HRV als SDNN gekennzeichnet")
+let gpEmpty = CoachPrompt.system(CoachFacts())
+check(!gpEmpty.contains("GENE UND BLUTWERTE") && !gpEmpty.contains("WEITERE AUSWERTUNGEN"), "Ohne Daten keine leeren Abschnitte")
+
+section("Demo: Apple-Watch-Werte")
+let demoWatch = demoDays.values.filter { $0.walkingHR != nil }.count
+check(demoWatch == 120, "Demo hat Gehpuls an allen Tagen")
+check(demoDays.values.contains { ($0.night?.hrv.count ?? 0) >= 3 }, "Demo hat Nacht-HRV-Reihen")
+check(demoDays.values.flatMap { $0.ecgs ?? [] }.count == 2, "Demo hat 2 EKGs")
+check(demoDays.values.allSatisfy { $0.hrvIsSDNN != true }, "Demo-HRV bleibt RMSSD (Recovery unverändert)")
+
 // MARK: Ergebnis
 
 print("")

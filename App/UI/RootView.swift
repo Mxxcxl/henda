@@ -12,6 +12,10 @@ struct RootView: View {
                 OnboardingView()
             }
         }
+        .overlay {
+            ConfettiView(trigger: model.celebration)
+                .ignoresSafeArea()
+        }
         .preferredColorScheme(.dark)
         .tint(Theme.teal)
         .sheet(isPresented: Binding(

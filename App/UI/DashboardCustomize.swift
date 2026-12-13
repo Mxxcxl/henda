@@ -17,6 +17,11 @@ enum DashboardModule: String, CaseIterable, Codable, Identifiable {
     case steps
     case health
     case journal
+    case training
+    case heart
+    case nutrition
+    case weather
+    case achievements
 
     var id: String { rawValue }
 
@@ -43,6 +48,15 @@ enum DashboardModule: String, CaseIterable, Codable, Identifiable {
         case (.health, .de): return "Health-Monitor"
         case (.health, .en): return "Health monitor"
         case (.journal, _): return "Journal"
+        case (.training, _): return "Training"
+        case (.heart, .de): return "Herz"
+        case (.heart, .en): return "Heart"
+        case (.nutrition, .de): return "Ernährung"
+        case (.nutrition, .en): return "Nutrition"
+        case (.weather, .de): return "Wetter"
+        case (.weather, .en): return "Weather"
+        case (.achievements, .de): return "Erfolge"
+        case (.achievements, .en): return "Achievements"
         }
     }
 
@@ -60,6 +74,11 @@ enum DashboardModule: String, CaseIterable, Codable, Identifiable {
         case .steps: return "shoeprints.fill"
         case .health: return "heart.text.square"
         case .journal: return "checklist"
+        case .training: return "figure.run"
+        case .heart: return "heart.fill"
+        case .nutrition: return "fork.knife"
+        case .weather: return "cloud.sun.fill"
+        case .achievements: return "trophy.fill"
         }
     }
 }

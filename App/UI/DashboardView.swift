@@ -128,7 +128,21 @@ struct DashboardView: View {
         case .steps: StepsCard()
         case .health: healthCard
         case .journal: JournalCard()
+        case .training: dashLink(.training) { TrainingTodayCard() }
+        case .heart: dashLink(.heart) { HeartMiniCard() }
+        case .nutrition: dashLink(.nutrition) { NutritionMiniCard() }
+        case .weather: dashLink(.weather) { WeatherMiniCard() }
+        case .achievements: dashLink(.achievements) { StreaksMiniCard() }
         }
+    }
+
+    private func dashLink<Card: View>(_ route: BodyRoute, @ViewBuilder label: () -> Card) -> some View {
+        NavigationLink {
+            route.destination
+        } label: {
+            label()
+        }
+        .buttonStyle(PressableStyle())
     }
 
     // MARK: - Banner

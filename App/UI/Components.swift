@@ -301,41 +301,60 @@ struct JournalFactorGrid: View {
 
     var body: some View {
         let entry = model.journalEntry(for: dayKey)
-        LazyVGrid(
-            columns: [GridItem(.adaptive(minimum: 108), spacing: 8)],
-            alignment: .leading,
-            spacing: 8
-        ) {
-            ForEach(JournalFactor.allCases) { factor in
-                let active = entry.factors.contains(factor)
-                Button {
-                    model.toggleJournal(factor, on: dayKey)
-                } label: {
-                    HStack(spacing: 6) {
-                        Image(systemName: factor.symbol)
-                            .font(.caption)
-                        Text(factor.label(model.language))
-                            .font(.caption)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.85)
-                        Spacer(minLength: 0)
+        VStack(alignment: .leading, spacing: 12) {
+            group(model.loc("Gewohnheiten", "Habits"), JournalFactor.allCases.filter { !$0.isSymptom }, entry)
+            group(model.loc("Beschwerden", "Symptoms"), JournalFactor.allCases.filter(\.isSymptom), entry)
+        }
+    }
+
+    @ViewBuilder
+    private func group(_ title: String, _ factors: [JournalFactor], _ entry: JournalEntry) -> some View {
+        if !factors.isEmpty {
+            VStack(alignment: .leading, spacing: 8) {
+                Text(title.uppercased())
+                    .font(.caption2.weight(.semibold))
+                    .tracking(1.2)
+                    .foregroundStyle(Theme.textTertiary)
+                LazyVGrid(
+                    columns: [GridItem(.adaptive(minimum: 108), spacing: 8)],
+                    alignment: .leading,
+                    spacing: 8
+                ) {
+                    ForEach(factors) { factor in
+                        chip(factor, active: entry.factors.contains(factor))
                     }
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 8)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(
-                        RoundedRectangle(cornerRadius: 10, style: .continuous)
-                            .fill(active ? Theme.teal.opacity(0.20) : Theme.cardElevated)
-                    )
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 10, style: .continuous)
-                            .stroke(active ? Theme.teal : .clear, lineWidth: 1)
-                    )
-                    .foregroundStyle(active ? Theme.teal : Theme.textSecondary)
                 }
-                .buttonStyle(.plain)
             }
         }
+    }
+
+    private func chip(_ factor: JournalFactor, active: Bool) -> some View {
+        Button {
+            Haptics.select()
+            withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) {
+                model.toggleJournal(factor, on: dayKey)
+            }
+        } label: {
+            HStack(spacing: 6) {
+                Image(systemName: factor.symbol)
+                    .font(.caption)
+                    .symbolEffect(.bounce, value: active)
+                Text(factor.label(model.language))
+                    .font(.caption.weight(active ? .semibold : .regular))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.85)
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 10)
+            .padding(.vertical, 8)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .fill(active ? (factor.isSymptom ? Theme.orange.opacity(0.9) : Theme.accent) : Theme.cardElevated)
+            )
+            .foregroundStyle(active ? Theme.onAccent : Theme.textSecondary)
+        }
+        .buttonStyle(PressableStyle())
     }
 }
 

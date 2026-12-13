@@ -133,12 +133,46 @@ public enum DemoData {
                 record.hrSyncedAt = Date()
             }
 
+            addWatchExtras(&record, offset: offset, seed: seed, session: session, workout: workout, rhr: rhr, hrv: hrv,
+                           spo2: spo2, resp: record.respiratoryRate ?? 14)
+
             record.syncedAt = Date()
             result[key] = record
             previousIntensity = intensity
             previousAlcohol = alcohol
         }
         return result
+    }
+
+    /// Apple-Watch-Zusatzwerte (Gehpuls, Pulserholung, Nachtreihen, EKG). Eigener Zufallsstrom,
+    /// damit die übrigen Demo-Werte unverändert bleiben.
+    private static func addWatchExtras(_ record: inout DayRecord, offset: Int, seed: UInt64, session: SleepSession,
+                                       workout: Workout?, rhr: Double, hrv: Double, spo2: Double, resp: Double) {
+        var r = SeededRNG(seed: seed &+ 0xA11CE &+ UInt64(offset) &* 7919)
+        record.walkingHR = rhr + 36 + Double.random(in: -3...3, using: &r)
+        if workout != nil { record.hrRecovery1Min = 27 + Double.random(in: -4...5, using: &r) }
+        if offset < 30 { record.breathingDisturbances = 4.5 + Double.random(in: -2...2.5, using: &r) }
+        if offset < 14 {
+            var night = NightSeries()
+            var t = session.start.addingTimeInterval(25 * 60)
+            while t < session.end.addingTimeInterval(-10 * 60) {
+                let progress = t.timeIntervalSince(session.start) / max(1, session.end.timeIntervalSince(session.start))
+                night.respiratory.append(TimedValue(t: t, v: resp + sin(progress * 6) * 0.5 + Double.random(in: -0.4...0.4, using: &r)))
+                if Int(t.timeIntervalSince(session.start) / 1800) % 2 == 0 {
+                    night.spo2.append(TimedValue(t: t, v: Stats.clamp(spo2 + Double.random(in: -1.5...1.2, using: &r), 91, 100)))
+                }
+                if Int(t.timeIntervalSince(session.start) / 1800) % 3 == 0 {
+                    // HRV steigt im Lauf der Nacht leicht an (mehr Parasympathikus im Tiefschlaf).
+                    night.hrv.append(TimedValue(t: t, v: max(15, hrv * (0.85 + progress * 0.3) + Double.random(in: -8...8, using: &r))))
+                }
+                t = t.addingTimeInterval(30 * 60)
+            }
+            record.night = night
+        }
+        if offset == 3 || offset == 41 {
+            let at = session.end.addingTimeInterval(2 * 3600)
+            record.ecgs = [ECGRecord(id: "demo-ecg-\(offset)", date: at, classification: .sinusRhythm, averageHR: rhr + 14, symptoms: false)]
+        }
     }
 
     private static func trainingIntensity(weekday: Int, rng: inout SeededRNG) -> Double {

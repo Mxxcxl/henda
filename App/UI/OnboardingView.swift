@@ -150,25 +150,36 @@ struct ProfileSetupView: View {
             .background(Theme.bg)
 
             VStack(spacing: 12) {
+                if HealthKitSource.isAvailable {
+                    Button {
+                        Task { await model.enableAppleHealth() }
+                    } label: {
+                        Label(model.loc("Mit Apple Health verbinden", "Connect Apple Health"), systemImage: "applewatch")
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(PillButtonStyle())
+                    if let error = model.lastError {
+                        Text(error)
+                            .font(.caption)
+                            .foregroundStyle(Theme.orange)
+                            .multilineTextAlignment(.center)
+                    }
+                }
                 Button {
                     onConnect()
                 } label: {
-                    Text(model.loc("Mit Google Health verbinden", "Connect Google Health"))
-                        .font(.headline)
+                    Text(model.loc("Mit Google Health verbinden (Fitbit)", "Connect Google Health (Fitbit)"))
                         .frame(maxWidth: .infinity)
-                        .padding(.vertical, 15)
-                        .background(RoundedRectangle(cornerRadius: 16).fill(Theme.teal))
-                        .foregroundStyle(Color.black)
                 }
+                .buttonStyle(GhostButtonStyle())
                 Button {
                     onDemo()
                 } label: {
                     Text(model.loc("Erstmal mit Demo-Daten starten", "Start with demo data first"))
                         .font(.subheadline.weight(.semibold))
                         .frame(maxWidth: .infinity)
-                        .padding(.vertical, 13)
-                        .background(RoundedRectangle(cornerRadius: 16).fill(Theme.card))
-                        .foregroundStyle(Theme.textPrimary)
+                        .padding(.vertical, 10)
+                        .foregroundStyle(Theme.textSecondary)
                 }
             }
             .padding(.horizontal, 24)

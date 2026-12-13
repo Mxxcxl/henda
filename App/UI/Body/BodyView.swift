@@ -5,6 +5,30 @@ import UniformTypeIdentifiers
 /// Ziele innerhalb des Körper-Tabs (auch per Link henda://koerper/<ziel> erreichbar).
 enum BodyRoute: String, Hashable, CaseIterable {
     case trends, doctor = "arztbericht", genes = "gene", labs = "blutwerte", measurements = "messungen"
+    case heart = "herz", sleep = "schlaf", dnaPlan = "dna-plan", training, nutrition = "ernaehrung"
+    case weather = "wetter", achievements = "erfolge", share = "teilen"
+}
+
+extension BodyRoute {
+    /// Gemeinsames Ziel für alle Navigations-Stapel (Körper-Tab und Heute-Tab).
+    @MainActor @ViewBuilder
+    var destination: some View {
+        switch self {
+        case .trends: TrendsView(embedded: true)
+        case .doctor: DoctorReportView()
+        case .genes: DNAListView()
+        case .labs: LabHistoryView()
+        case .measurements: BodyHistoryView()
+        case .heart: HeartView()
+        case .sleep: SleepDetailView()
+        case .dnaPlan: DNAPlanView()
+        case .training: TrainingView()
+        case .nutrition: NutritionView()
+        case .weather: WeatherView()
+        case .achievements: AchievementsView()
+        case .share: ShareAppView()
+        }
+    }
 }
 
 /// Körper-Tab: Empfehlungen, Blutwerte, Waage, Fitness, Energie, Gene, Import/Export.
@@ -62,13 +86,7 @@ struct BodyView: View {
             }
             .navigationTitle(model.loc("Körper", "Body"))
             .navigationDestination(for: BodyRoute.self) { route in
-                switch route {
-                case .trends: TrendsView(embedded: true)
-                case .doctor: DoctorReportView()
-                case .genes: DNAListView()
-                case .labs: LabHistoryView()
-                case .measurements: BodyHistoryView()
-                }
+                route.destination
             }
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
@@ -144,15 +162,25 @@ struct BodyView: View {
     // MARK: - Schnellzugriff
 
     private var quickLinks: some View {
-        HStack(spacing: 10) {
-            NavigationLink(value: BodyRoute.trends) {
-                QuickTile(title: "Trends", subtitle: model.loc("HRV, Puls, Schlaf", "HRV, HR, sleep"), symbol: "chart.xyaxis.line", color: Theme.strainBlue)
-            }
-            NavigationLink(value: BodyRoute.doctor) {
-                QuickTile(title: model.loc("Arztbericht", "Doctor report"), subtitle: model.loc("PDF mit Fragen", "PDF with questions"), symbol: "doc.text.fill", color: Theme.teal)
+        let tiles: [(BodyRoute, String, String, String)] = [
+            (.heart, model.loc("Herz", "Heart"), model.loc("Puls, EKG, Hebel", "HR, ECG, levers"), "heart.fill"),
+            (.training, "Training", model.loc("Plan & Routinen", "Plan & routines"), "figure.run"),
+            (.nutrition, model.loc("Ernährung", "Nutrition"), model.loc("Essen & Ziele", "Food & goals"), "fork.knife"),
+            (.dnaPlan, model.loc("DNA-Plan", "DNA plan"), model.loc("Gene → Schritte", "Genes → steps"), "allergens"),
+            (.weather, model.loc("Wetter", "Weather"), model.loc("Sonne, Luft, Pollen", "Sun, air, pollen"), "cloud.sun.fill"),
+            (.achievements, model.loc("Erfolge", "Achievements"), model.loc("Serien & Abzeichen", "Streaks & badges"), "trophy.fill"),
+            (.trends, "Trends", model.loc("HRV, Puls, Schlaf", "HRV, HR, sleep"), "chart.xyaxis.line"),
+            (.doctor, model.loc("Arztbericht", "Doctor report"), model.loc("PDF mit Fragen", "PDF with questions"), "doc.text.fill"),
+        ]
+        return LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
+            ForEach(Array(tiles.enumerated()), id: \.offset) { index, tile in
+                NavigationLink(value: tile.0) {
+                    QuickTile(title: tile.1, subtitle: tile.2, symbol: tile.3, color: Theme.textPrimary)
+                }
+                .buttonStyle(PressableStyle())
+                .appear(delay: Double(index) * 0.03)
             }
         }
-        .buttonStyle(.plain)
     }
 
     private var welcomeCard: some View {

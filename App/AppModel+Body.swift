@@ -324,7 +324,7 @@ struct TodayPlan: Equatable {
 // MARK: - Deep-Links (henda://…)
 
 extension AppModel {
-    /// henda://heute | live | koerper[/route][#abschnitt] | trends | coach | mehr
+    /// henda://heute | live | koerper[/route][#abschnitt] | trends | coach | mehr | herz | training | ernaehrung | wetter | erfolge | dna-plan | schlaf | teilen
     func handleDeepLink(_ url: URL) {
         guard url.scheme?.lowercased() == "henda" else { return }
         let host = (url.host ?? "").lowercased()
@@ -346,7 +346,11 @@ extension AppModel {
         case "mehr", "more", "einstellungen":
             selectedTab = .more
         default:
-            break
+            // Kurzform: henda://herz, henda://training, henda://ernaehrung, henda://wetter …
+            if let route = BodyRoute(rawValue: host) {
+                selectedTab = .body
+                bodyPath = [route]
+            }
         }
     }
 }
