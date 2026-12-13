@@ -6,6 +6,15 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+### Web-App 1.4.1 – Fehlerbehebung Live-Tab
+
+- **Pulsoid-Token ließ sich nicht eingeben:** Der Live-Tab zeichnete sich jede Sekunde
+  neu und löschte dabei das gerade getippte oder eingefügte Token (und schloss die
+  Tastatur). Jetzt pausiert das Neuzeichnen, solange in einem Feld getippt wird oder
+  ein Finger auf einem Knopf liegt; das Token wird sofort gespeichert.
+- Pulsoid-Token wird nur noch abgelehnt, wenn Pulsoid die Puls-Berechtigung
+  ausdrücklich nicht nennt.
+
 ### iPhone-App 0.3 – Körper-Tab und Arztbericht
 
 - Neuer Tab **Körper**: priorisierte Hinweise, Blutwerte mit Verlauf, Waage &

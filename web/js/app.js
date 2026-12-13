@@ -75,6 +75,7 @@ const S = {
   refCache: null,
   wakeLock: null,
   backupMsg: null,
+  touchAt: 0, // letzter Fingerdruck (Sekunden-Neuzeichnen kurz aussetzen, damit kein Tipp verloren geht)
 };
 
 const link = new HeartRateLink();
@@ -1003,11 +1004,49 @@ const TAB_IDS = TABS.map((t) => t[0]);
 const PARENT = { atmen: 'stress', laufband: 'live', trends: 'heute', bericht: 'heute' };
 const TAB_LABEL = Object.fromEntries(TABS.map((t) => [t[0], t[1]]));
 
+/** Feld im Hauptbereich, in dem gerade getippt wird (Text, Zahl, Auswahl), sonst null. */
+function focusedField() {
+  const a = document.activeElement;
+  const main = $('#main');
+  if (!a || !main || !main.contains(a) || !a.matches('input, textarea, select')) return null;
+  if (a.matches('input[type=checkbox], input[type=radio], input[type=file], input[type=range], input[type=button]')) return null;
+  const sel = a.id ? `#${CSS.escape(a.id)}` : a.dataset.set ? `[data-set="${a.dataset.set}"]` : null;
+  if (!sel) return null;
+  let start = null;
+  let end = null;
+  try {
+    start = a.selectionStart;
+    end = a.selectionEnd;
+  } catch {
+    // Zahlenfelder haben keine Auswahl.
+  }
+  return { sel, value: a.value, start, end };
+}
+
+/** Nicht neu zeichnen, solange getippt wird oder ein Finger gerade auf einem Knopf liegt. */
+function userBusy() {
+  return focusedField() !== null || Date.now() - S.touchAt < 800;
+}
+
 function render() {
   const main = $('#main');
+  const keep = focusedField();
   const sub = !TAB_IDS.includes(S.view);
   const backTo = sub ? (S.prevView && S.prevView !== S.view ? S.prevView : PARENT[S.view]) : null;
   main.innerHTML = (sub ? Hx.backButton(backTo, TAB_LABEL[backTo] || 'Zurück') : '') + VIEWS[S.view]();
+  // Eingabe retten, falls doch neu gezeichnet wurde (z. B. Verbindungswechsel beim Tippen).
+  if (keep) {
+    const el = main.querySelector(keep.sel);
+    if (el) {
+      if (el.value !== keep.value) el.value = keep.value;
+      el.focus({ preventScroll: true });
+      try {
+        if (keep.start !== null) el.setSelectionRange(keep.start, keep.end);
+      } catch {
+        // egal
+      }
+    }
+  }
   $('#alert').innerHTML = S.alert ? `<div class="banner err" role="alert">${esc(S.alert)} <button class="btn" style="min-height:32px;margin-left:8px" data-act="alert-close">OK</button></div>` : '';
   const active = sub ? PARENT[S.view] : S.view;
   document.querySelectorAll('nav.tabs button').forEach((b) => b.setAttribute('aria-current', b.dataset.view === active ? 'page' : 'false'));
@@ -1027,7 +1066,7 @@ function tick() {
     finishTread(true);
     log('Erholungspuls gemessen – Lauf gesichert', '#4A9DFF');
   }
-  if (['live', 'stress', 'atmen', 'laufband'].includes(S.view)) render();
+  if (['live', 'stress', 'atmen', 'laufband'].includes(S.view) && !userBusy()) render();
 }
 
 // ---------- Aktionen ----------
@@ -1250,6 +1289,7 @@ const actions = {
 };
 
 function bind() {
+  document.addEventListener('pointerdown', () => (S.touchAt = Date.now()), true);
   document.body.addEventListener('click', async (ev) => {
     const el = ev.target.closest('[data-act]');
     if (!el || el.disabled) return;
@@ -1296,6 +1336,7 @@ function bind() {
     true,
   );
   document.body.addEventListener('input', (ev) => {
+    if (ev.target.dataset?.set === 'pulsoidToken') S.settings = store.settings.set({ pulsoidToken: cleanToken(ev.target.value) });
     if (ev.target.id === 'coach-input') S.coach.draft = ev.target.value;
     if (ev.target.id === 'doctor-notes') store.notes.set(ev.target.value);
   });

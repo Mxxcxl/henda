@@ -30,6 +30,13 @@ export function cleanToken(input) {
   return s.replace(/^Bearer\s+/i, '').replace(/\s+/g, '');
 }
 
+/** true nur, wenn Pulsoid ausdrücklich Berechtigungen nennt und die Puls-Berechtigung fehlt. */
+export function lacksHeartRateScope(body) {
+  const scopes = body?.scopes;
+  if (!Array.isArray(scopes) || scopes.length === 0) return false;
+  return !scopes.includes('data:heart_rate:read');
+}
+
 export class PulsoidLink extends EventTarget {
   constructor() {
     super();
@@ -72,8 +79,7 @@ export class PulsoidLink extends EventTarget {
           : `Pulsoid-Fehler ${res.status}${body.error_message ? `: ${body.error_message}` : ''}`);
         return;
       }
-      const scopes = body.scopes ?? [];
-      if (!scopes.includes('data:heart_rate:read')) {
+      if (lacksHeartRateScope(body)) {
         this.wantConnected = false;
         this.setState('error', 'Dem Token fehlt die Berechtigung „data:heart_rate:read“. Beim Erstellen diesen Haken setzen.');
         return;
