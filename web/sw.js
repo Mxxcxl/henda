@@ -1,6 +1,6 @@
 // Service Worker: hält die App-Dateien offline bereit. Daten liegen nicht hier,
 // sondern im localStorage. Bei neuer Version VERSION erhöhen.
-const VERSION = 'vc-web-1.1.0';
+const VERSION = 'vc-web-1.2.0';
 const FILES = [
   './',
   './index.html',
@@ -11,6 +11,9 @@ const FILES = [
   './js/store.js',
   './js/ble.js',
   './js/pulsoid.js',
+  './js/health.js',
+  './js/unzip.js',
+  './js/koerper.js',
   './js/google.js',
   './js/coach.js',
   './icons/icon.svg',

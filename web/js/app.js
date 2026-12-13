@@ -4,6 +4,7 @@ import * as C from './core.js';
 import * as store from './store.js';
 import { HeartRateLink, bluetoothAvailable } from './ble.js';
 import { PulsoidLink, cleanToken } from './pulsoid.js';
+import * as K from './koerper.js';
 import * as G from './google.js';
 import { SUGGESTIONS, rulesAnswer, askClaude } from './coach.js';
 
@@ -31,6 +32,7 @@ const I = {
 const TABS = [
   ['live', 'Live', `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 20s-7-4.3-8.9-8.6A4.9 4.9 0 0 1 12 6.6a4.9 4.9 0 0 1 8.9 4.8C19 15.7 12 20 12 20z"/></svg>`],
   ['stress', 'Stress', `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 17a8 8 0 1 1 16 0"/><path d="M12 17l4-5"/></svg>`],
+  ['koerper', 'Körper', `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="4.5" r="2"/><path d="M5 9h14M12 9v6M12 15l-3 6M12 15l3 6"/></svg>`],
   ['atmen', 'Atmen', `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 8h11a3 3 0 1 0-3-3M3 12h15a3 3 0 1 1-3 3M3 16h8"/></svg>`],
   ['coach', 'Coach', `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg>`],
   ['mehr', 'Mehr', `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>`],
@@ -773,7 +775,7 @@ function viewMehr() {
   </div>`;
 }
 
-const VIEWS = { live: viewLive, stress: viewStress, atmen: viewAtmen, coach: viewCoach, mehr: viewMehr };
+const VIEWS = { live: viewLive, stress: viewStress, koerper: () => K.view(S.settings), atmen: viewAtmen, coach: viewCoach, mehr: viewMehr };
 
 function render() {
   const main = $('#main');
@@ -956,6 +958,7 @@ const actions = {
     S.refCache = null;
   },
   'alert-close': () => (S.alert = null),
+  ...K.actions,
 };
 
 function bind() {
@@ -979,6 +982,14 @@ function bind() {
     if (key === 'googleClientId') G.prepare(value);
     if (el.type === 'checkbox' || el.tagName === 'SELECT' || key === 'googleClientId') render();
   });
+  document.body.addEventListener('change', (ev) => {
+    const el = ev.target.closest('input[data-import]');
+    if (!el || !el.files?.length) return;
+    const files = [...el.files];
+    el.value = '';
+    K.importFiles(files, render);
+  });
+  document.body.addEventListener('toggle', (ev) => K.rememberOpen(ev.target), true);
   document.body.addEventListener('input', (ev) => {
     if (ev.target.id === 'coach-input') S.coach.draft = ev.target.value;
   });

@@ -106,16 +106,46 @@ im Browser dieses Geräts.
 
 ---
 
+## 4b. Körper: Importe, Frühwarnung, Gene und Blutwerte
+
+Im Tab **Körper** wertet die App deine eigenen Exporte aus, nur auf dem Gerät:
+
+- **WHOOP-Export** (ZIP oder die CSV-Dateien, deutsch oder englisch): Nächte,
+  Trainings und Logbuch. Doppelte Importe werden zusammengeführt, nichts doppelt.
+- **DNA-Rohdaten** (AncestryDNA, 23andMe, MyHeritage; ZIP oder TXT/CSV): Gelesen
+  werden nur 29 kuratierte Varianten (Herz/Lipide, Nährstoffe, Koffein, Stoffwechsel,
+  Sport, Medikamente). Gespeichert werden nur diese Genotypen, nicht die Datei.
+- **Blutwerte** und **Gewicht/Taille** zum Eintippen.
+
+Daraus entstehen:
+
+- **Empfehlungen** nach Priorität, jeweils gekennzeichnet als *Befund* (gemessen),
+  *Gene* (Veranlagung) oder *Vermutung*, mit Evidenzstärke.
+- **Infekt- und Überlastungs-Frühwarnung:** Ruhepuls, HRV, Atemfrequenz und
+  Hauttemperatur jeder Nacht gegen den eigenen 28-Nächte-Median (robust über MAD).
+  Ab 2 Signalen in einer Nacht „Achtung“, in 2 Nächten in Folge „Warnung“.
+  Das braucht mindestens 8 Nächte.
+- **Gewohnheits-Check:** Logbuch-Antwort eines Tages gegen die folgende Nacht
+  (Welch-t-Test). „Deutlich“ erst ab je 5 Ja- und Nein-Tagen und |t| ≥ 2.
+- **Schlafrhythmus**, **Belastungssteuerung (ACWR)** aus Edwards-TRIMP der Trainings.
+
+Grenzen: Keine Diagnose. Gene zeigen Wahrscheinlichkeiten, Messwerte zählen mehr.
+Herzrhythmus-Erkennung und Live-HRV-Biofeedback brauchen Schlagabstände (RR), die
+der Fitbit Air per Bluetooth nicht sendet.
+
+---
+
 ## 5. Daten und Datenschutz
 
 - Alles liegt im `localStorage` des Browsers auf diesem Gerät: Minutenwerte des
-  Pulses (62 Tage), Sitzungen, Coach-Verlauf, Einstellungen.
+  Pulses (62 Tage), Sitzungen, Coach-Verlauf, Einstellungen, Körper-Daten
+  (Importe, DNA-Panel, Blut- und Körperwerte).
 - Es gibt keinen eigenen Server. Netzwerkverkehr nur zu GitHub Pages (App-Dateien),
   zu Google (nur wenn du Google Health verbindest) und zu Anthropic (nur mit
   Claude-Schlüssel).
 - *Mehr → Daten → Als Datei sichern* lädt alles als JSON herunter
   (ohne Claude-Schlüssel). *Alles löschen* entfernt alle Daten dieser Web-App.
-- Löschst du die Website-Daten von Bluefy, sind die Werte weg.
+- Löschst du die Website-Daten des Browsers (oder die Home-Bildschirm-App), sind die Werte weg.
 
 ---
 

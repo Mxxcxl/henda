@@ -110,6 +110,37 @@ export const google = {
   },
 };
 
+/** Gesundheitsprofil: WHOOP-Importe, DNA-Panel (nur ausgewählte Varianten), Blutwerte, Körperwerte. */
+export const health = {
+  data() {
+    return read('health.data', { days: {}, workouts: [], journal: [] });
+  },
+  saveData(d) {
+    return write('health.data', d);
+  },
+  dna() {
+    return read('health.dna', null);
+  },
+  saveDna(d) {
+    return write('health.dna', d);
+  },
+  labs() {
+    return read('health.labs', []);
+  },
+  saveLabs(list) {
+    return write('health.labs', list);
+  },
+  body() {
+    return read('health.body', []);
+  },
+  saveBody(list) {
+    return write('health.body', list);
+  },
+  clear() {
+    ['health.data', 'health.dna', 'health.labs', 'health.body'].forEach((k) => localStorage.removeItem(PREFIX + k));
+  },
+};
+
 export function exportAll() {
   const out = {};
   for (let i = 0; i < localStorage.length; i++) {
