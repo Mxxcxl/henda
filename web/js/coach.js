@@ -3,6 +3,7 @@
 // und eine Zusammenfassung deiner Kennzahlen an Anthropic.
 
 import { alternating, dec, hm } from './core.js';
+import { GEMINI_BASE, GEMINI_DEFAULT_MODEL, geminiBody, geminiText, geminiError } from './plus.js';
 
 export const SUGGESTIONS = [
   'Wie erholt bin ich heute?',
@@ -50,6 +51,7 @@ export function facts(ctx) {
   if (ctx.sessionsToday?.length) {
     lines.push(`Live-Sitzungen heute: ${ctx.sessionsToday.map((s) => `${s.title} ${Math.round(s.minutes)} min, Belastung ${dec(s.strain)}`).join('; ')}.`);
   }
+  if (ctx.plus) lines.push(ctx.plus);
   return lines.join('\n');
 }
 
@@ -127,13 +129,28 @@ export function rulesAnswer(question, ctx) {
   if (has(q, ['puls'])) {
     return ctx.bpm ? `Dein Puls ist gerade ${ctx.bpm} bpm.` : 'Gerade kommt kein Live-Puls. Auf „Live“ den Fitbit Air verbinden.';
   }
-  return 'Das kann ich offline nicht beantworten. Ich kenne feste Antworten zu Erholung, Training, Stress, Schlaf, Ruhepuls und VO₂max. Für freie Fragen trag unter „Mehr“ einen Claude-Schlüssel ein.';
+  return 'Das kann ich offline nicht beantworten. Ich kenne feste Antworten zu Erholung, Training, Stress, Schlaf, Ruhepuls und VO₂max. Für freie Fragen trag unter „Mehr“ einen kostenlosen Gemini-Schlüssel ein.';
 }
 
-const SYSTEM = `Du bist der Coach in der App „Henda“ für einen Fitbit Air. Antworte auf Deutsch, kurz (höchstens 6 Sätze), konkret und ehrlich.
+const SYSTEM = `Du bist der Coach in der App „Henda“ (Fitbit Air, Apple Watch oder Pulsgurt). Antworte auf Deutsch, kurz (höchstens 6 Sätze), konkret und ehrlich.
 Nutze nur die Werte unten; erfinde keine Zahlen. Wenn Werte fehlen, sag das.
 Der Stresswert ist eine Schätzung aus dem Puls (0–3), keine Messung von Stresshormonen.
-Kein Ersatz für ärztlichen Rat. Bei Brustschmerz, Atemnot oder Ohnmacht: sofort Notruf 112.`;
+Gen-Hinweise sind Veranlagungen, keine Diagnosen. Kein Ersatz für ärztlichen Rat. Bei Brustschmerz, Atemnot oder Ohnmacht: sofort Notruf 112.`;
+
+/** Fragt Gemini (Google AI Studio) mit dem eigenen, kostenlosen Schlüssel – direkt aus dem Browser. */
+export async function askGemini(key, model, history, ctx) {
+  const name = String(model || '').trim() || GEMINI_DEFAULT_MODEL;
+  const path = name.startsWith('models/') ? name : `models/${name}`;
+  const system = `${SYSTEM}\n\nDeine Werte (Stand ${new Date().toLocaleString('de-DE')}):\n${facts(ctx)}`;
+  const res = await fetch(`${GEMINI_BASE}/${encodeURI(path)}:generateContent`, {
+    method: 'POST',
+    headers: { 'x-goog-api-key': key.trim(), 'content-type': 'application/json' },
+    body: JSON.stringify(geminiBody(system, history)),
+  });
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(geminiError(res.status, json));
+  return geminiText(json);
+}
 
 /** Fragt Claude (direkt aus dem Browser mit dem Schlüssel des Nutzers). */
 export async function askClaude(key, history, ctx) {

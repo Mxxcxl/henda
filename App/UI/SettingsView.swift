@@ -23,6 +23,7 @@ struct SettingsView: View {
                     }
                 }
                 LiveSettingsSection()
+                PulsoidSettingsSection()
                 CoachSettingsSection()
                 GeminiSettingsSection()
                 CoachPrivacySection()

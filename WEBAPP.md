@@ -19,6 +19,7 @@ Stress-Tagesverlauf, Workout-Belastung, Kalorien, Atemübung und Coach.
 |---|---|---|
 | Live-Puls vom Fitbit Air | ✅ in Bluefy (iPhone), Chrome (Android/Mac/Windows) | ✅ |
 | Live-Puls in Safari auf dem iPhone | ❌ Safari kann kein Web Bluetooth | ✅ |
+| Live-Puls über Pulsoid (Apple Watch, Fitbit, andere Uhren) | ✅ ab 1.5 mit Anmelde-Knopf, auch in Safari | ✅ ab 0.4 |
 | Messen bei gesperrtem iPhone / im Hintergrund | ❌ nur solange Seite offen und Bildschirm an | ✅ |
 | Live-Aktivität, Dynamic Island, Widgets, Mitteilungen | ❌ | ✅ |
 | Stress-Monitor, Atemübung, Workout, Coach | ✅ | ✅ |
@@ -26,7 +27,21 @@ Stress-Tagesverlauf, Workout-Belastung, Kalorien, Atemübung und Coach.
 | Bereitschaft (eigene Formel), Schlafbedarf, Trends, Check-in | ✅ ab 1.3 (braucht Nachtwerte aus Import/Google) | teilweise |
 | Laufband-Monitor (Anlaufzeit, Drift, Erholungspuls, Form-Check) | ✅ ab 1.3 | ✅ |
 | Vital-Alter, Alterungstempo | ❌ noch nicht | ✅ |
+| Schlafwert, Training, Intervalle, Kraft-Log, Ernährung, Wetter, Erfolge | ✅ ab 1.5 (Schlafwert ohne Puls-Abfall, Barcode nur als Zahl) | ✅ |
+| Herz-Cockpit, DNA-Plan, Apple Health | ❌ (Gene: Seite Empfehlungen/Gen-Profil) | ✅ |
+| Gemini-Coach (kostenloser Schlüssel) | ✅ ab 1.5 | ✅ |
 | Daten | nur im Browser dieses Geräts | nur auf dem iPhone |
+
+---
+
+## Neu in 1.5
+
+- Schwarz-Weiß-Design wie die iPhone-App, mit sanften Animationen.
+- Tab **Körper** oben: **Schlaf, Training, Kraft, Ernährung, Wetter, Erfolge**.
+- **Coach mit Gemini** (kostenloser Schlüssel aus https://aistudio.google.com/api-keys,
+  unter *Mehr → Coach* eintragen).
+- **Pulsoid per Knopf:** *Live → Mit Pulsoid anmelden* (Abschnitt 2c).
+- **Google-Client-ID ist vorbelegt** – unter *Mehr → Google Health* nur noch verbinden.
 
 ---
 
@@ -76,6 +91,24 @@ Stress-Tagesverlauf, Workout-Belastung, Kalorien, Atemübung und Coach.
 - Ohne Gerät: **Live → „Ohne Gerät ausprobieren (Simulation)“**. Simulierte Werte
   werden nie gespeichert.
 
+## 2c. Live-Puls über Pulsoid (Apple Watch, auch in Safari)
+
+Safari kann kein Bluetooth. Die kostenlose App **Pulsoid** holt den Puls von der Uhr
+und reicht ihn über ihren Server an Henda weiter.
+
+1. App **Pulsoid** aus dem App Store auf iPhone und Apple Watch, dort anmelden und die
+   Messung auf der Uhr starten.
+2. In Henda **Live → Mit Pulsoid anmelden** → mit demselben Pulsoid-Konto anmelden →
+   Zugriff auf die Herzfrequenz erlauben. Henda springt zurück und verbindet.
+3. Klappt die Anmeldung nicht: *Token lieber selbst einfügen* (einen Token mit der
+   Berechtigung `data:heart_rate:read` aus deinem Pulsoid-Konto auf pulsoid.net).
+
+Ehrlich: braucht Internet, Puls läuft über Pulsoids Server, keine RR-Abstände (keine
+Live-HRV). Die Anmelde-Weiterleitung ist bei Pulsoid für
+`https://mxxcxl.github.io/henda/` eingetragen – die Adresse muss dort **genau so**
+stehen (ohne Leerzeichen). Die iPhone-App nutzt dieselbe Adresse; die Web-App reicht
+die Antwort an die App weiter.
+
 ## 2b. Neuer Name und neues Symbol (ab 1.4)
 
 iOS übernimmt Name und Symbol einer Home-Bildschirm-App **nur beim Hinzufügen**.
@@ -114,6 +147,7 @@ App den Fehler unter *Mehr → Google Health*; alles andere läuft weiter.
    - Weiterleitungs-URIs: leer lassen.
 3. Client-ID kopieren (endet auf `.apps.googleusercontent.com`) und in der Web-App
    unter **Mehr → Google Health** eintragen. Ein Client-Secret wird nicht gebraucht.
+   Ab 1.5 ist die Client-ID für `https://mxxcxl.github.io/henda/` schon vorbelegt.
 4. **Mit Google verbinden** → **Jetzt laden**.
 
 Google gibt Webseiten nur etwa **eine Stunde** Zugang (kein Dauer-Token). Danach

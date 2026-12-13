@@ -45,7 +45,7 @@ struct LiveView: View {
                     Button {
                         showDevices = true
                     } label: {
-                        Image(systemName: live.monitor.isConnected ? "dot.radiowaves.left.and.right" : "antenna.radiowaves.left.and.right.slash")
+                        Image(systemName: live.anySourceConnected ? "dot.radiowaves.left.and.right" : "antenna.radiowaves.left.and.right.slash")
                     }
                     .accessibilityLabel(model.loc("Live-Sensor", "Live sensor"))
                 }
@@ -120,6 +120,8 @@ private struct LiveConnectCard: View {
                     }
                     .buttonStyle(PillButtonStyle())
                 }
+                Divider().overlay(Color.white.opacity(0.08))
+                PulsoidPanel(showIntro: true)
             }
         }
     }
@@ -252,6 +254,9 @@ private struct LiveNowCard: View {
     private func hrvText(_ live: LiveModel) -> String {
         if let rmssd = live.liveRMSSD {
             return model.loc("Live-HRV (RMSSD, 60 s): \(Int(rmssd.rounded())) ms", "Live HRV (RMSSD, 60 s): \(Int(rmssd.rounded())) ms")
+        }
+        if live.pulsoid.isActive && !live.monitor.isConnected {
+            return model.loc("Live-HRV: Pulsoid liefert keine Schlagabstände.", "Live HRV: Pulsoid sends no beat intervals.")
         }
         if live.monitor.isConnected && !live.monitor.deviceSendsRR {
             return model.loc("Live-HRV: dein Sensor sendet keine Schlagabstände (beim Fitbit Air normal).", "Live HRV: your sensor sends no beat intervals (normal for the Fitbit Air).")

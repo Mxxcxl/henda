@@ -220,7 +220,7 @@ export function viewHeute(settings, profile) {
 // ---------- Trends ----------
 
 /** Punkte, 7-Tage-Mittel und Median über den Zeitraum als SVG. */
-export function trendChart(points, { from, to, color = '#35D0BA', label = 'Verlauf', format = (v) => fmt(v) } = {}) {
+export function trendChart(points, { from, to, color = '#F2F2F2', label = 'Verlauf', format = (v) => fmt(v) } = {}) {
   const W = 326;
   const Hh = 118;
   const pts = points.filter((p) => p.key >= from && p.key <= to && fin(p.v));
@@ -260,9 +260,9 @@ function loadChart(form, from, to) {
   const bw = Math.max(1.5, (W / span) * 0.6);
   const bars = s.filter((p) => p.load > 0).map((p) => `<rect x="${(X(p.key) - bw / 2).toFixed(1)}" y="${Y(p.load).toFixed(1)}" width="${bw.toFixed(1)}" height="${(Hh - 2 - Y(p.load)).toFixed(1)}" fill="#4A9DFF" fill-opacity=".35" rx="1"/>`).join('');
   const pl = (f, col) => `<polyline points="${s.map((p) => `${X(p.key).toFixed(1)},${Y(p[f]).toFixed(1)}`).join(' ')}" fill="none" stroke="${col}" stroke-width="2.2" stroke-linejoin="round"/>`;
-  return `<svg width="100%" viewBox="0 0 ${W} ${Hh + 16}" role="img" aria-label="Trainingslast, Fitness und Ermüdung" style="display:block">${bars}${pl('ctl', '#35D0BA')}${pl('atl', '#FF9F4A')}
+  return `<svg width="100%" viewBox="0 0 ${W} ${Hh + 16}" role="img" aria-label="Trainingslast, Fitness und Ermüdung" style="display:block">${bars}${pl('ctl', '#F2F2F2')}${pl('atl', '#FF9F4A')}
     <text x="0" y="${Hh + 14}" fill="#8A97A5" font-size="10">${dateDE(from)}</text><text x="${W}" y="${Hh + 14}" fill="#8A97A5" font-size="10" text-anchor="end">${dateDE(to)}</text></svg>
-    <div class="row tiny muted" style="gap:12px;margin-top:4px"><span class="row" style="gap:4px"><span class="dot" style="background:#35D0BA"></span>Fitness (42 T.)</span><span class="row" style="gap:4px"><span class="dot" style="background:#FF9F4A"></span>Ermüdung (7 T.)</span><span class="row" style="gap:4px"><span class="dot" style="border-radius:2px;background:#4A9DFF88"></span>Tageslast</span></div>`;
+    <div class="row tiny muted" style="gap:12px;margin-top:4px"><span class="row" style="gap:4px"><span class="dot" style="background:#F2F2F2"></span>Fitness (42 T.)</span><span class="row" style="gap:4px"><span class="dot" style="background:#FF9F4A"></span>Ermüdung (7 T.)</span><span class="row" style="gap:4px"><span class="dot" style="border-radius:2px;background:#4A9DFF88"></span>Tageslast</span></div>`;
 }
 
 export function viewTrends(settings, profile) {
@@ -273,11 +273,11 @@ export function viewTrends(settings, profile) {
   const ci = store.checkins.all();
   const ciSeries = (f) => Object.keys(ci).sort().filter((k) => fin(ci[k][f])).map((k) => ({ key: k, v: ci[k][f] }));
   const list = [
-    { title: 'Bereitschaft', pts: I.readinessSeries(x.days, { sleepNeed: x.sleepNeed }), color: '#35D0BA', format: (v) => fmt(v), better: 1 },
+    { title: 'Bereitschaft', pts: I.readinessSeries(x.days, { sleepNeed: x.sleepNeed }), color: '#F2F2F2', format: (v) => fmt(v), better: 1 },
     { title: 'HRV', pts: I.seriesOf(x.days, 'hrv', from, to), color: '#9B8CFF', unit: 'ms', format: (v) => fmt(v), better: 1 },
     { title: 'Ruhepuls', pts: I.seriesOf(x.days, 'rhr', from, to), color: '#EF5350', unit: 'bpm', format: (v) => fmt(v), better: -1 },
     { title: 'Schlaf', pts: I.seriesOf(x.days, 'sleepMin', from, to), color: '#4A9DFF', unit: 'h', format: (v) => C.hm(v), better: 1 },
-    { title: 'Atemfrequenz', pts: I.seriesOf(x.days, 'resp', from, to), color: '#35D0BA', unit: '/min', format: (v) => fmt(v, 1), better: -1 },
+    { title: 'Atemfrequenz', pts: I.seriesOf(x.days, 'resp', from, to), color: '#F2F2F2', unit: '/min', format: (v) => fmt(v, 1), better: -1 },
     { title: 'Schritte', pts: I.seriesOf(x.days, 'steps', from, to), color: '#2FD673', unit: '', format: (v) => fmt(v), better: 1 },
     { title: 'Gewicht', pts: body.filter((b) => fin(b.weight)).map((b) => ({ key: b.date, v: b.weight })), color: '#F5C542', unit: 'kg', format: (v) => fmt(v, 1), better: 0 },
     { title: 'Taille', pts: body.filter((b) => fin(b.waist)).map((b) => ({ key: b.date, v: b.waist })), color: '#FF9F4A', unit: 'cm', format: (v) => fmt(v, 1), better: 0 },

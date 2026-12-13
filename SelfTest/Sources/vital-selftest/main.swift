@@ -1548,6 +1548,61 @@ let demoDeepMean = Stats.mean(demoDeepShares)
 print(String(format: "    (Demo: Tiefschlaf im Mittel %.1f %%, Nächte ohne Tiefschlaf: %d)", demoDeepMean, demoDeepShares.filter { $0 == 0 }.count))
 check(demoDeepMean > 8 && demoDeepMean < 30, "Demo-Nächte haben plausiblen Tiefschlaf-Anteil")
 
+// MARK: Pulsoid (Apple Watch live, synthetische Antworten)
+
+section("Pulsoid")
+let pState = Pulsoid.newState()
+check(pState.hasPrefix("app.") && pState.count > 20, "state hat App-Präfix und genug Zufall")
+check(pState != Pulsoid.newState(), "state ist zufällig")
+if let pURL = Pulsoid.authorizeURL(state: "app.abc") {
+    let a = pURL.absoluteString
+    check(a.hasPrefix("https://pulsoid.net/oauth2/authorize?"), "Anmelde-URL zeigt auf Pulsoid")
+    check(a.contains("response_type=token"), "Implicit Grant (Token im Fragment)")
+    check(a.contains("client_id=4bf9ae53-4fc5-411e-97a9-9fafc4c4e5bc"), "Öffentliche Client-ID")
+    check(a.contains("scope=data%3Aheart_rate%3Aread"), "Nur Puls-Berechtigung")
+    let items = URLComponents(url: pURL, resolvingAgainstBaseURL: false)?.queryItems ?? []
+    check(items.first { $0.name == "redirect_uri" }?.value == "https://mxxcxl.github.io/henda/", "Weiterleitung über die Web-App")
+    check(items.first { $0.name == "state" }?.value == "app.abc", "state wird mitgeschickt")
+} else {
+    check(false, "Pulsoid-Anmelde-URL konnte nicht gebaut werden")
+}
+let pOK = URL(string: "henda://pulsoid#access_token=tok_123-abc.X&token_type=bearer&expires_in=3600&scope=data%3Aheart_rate%3Aread&state=app.abc")!
+check(Pulsoid.parseRedirect(pOK) == .token("tok_123-abc.X", state: "app.abc", expiresIn: 3600), "Token aus dem Fragment gelesen")
+if case .success(let ans) = Pulsoid.accept(pOK, expectedState: "app.abc") {
+    check(ans.token == "tok_123-abc.X" && ans.expiresIn == 3600, "Antwort mit passendem state angenommen")
+} else {
+    check(false, "Antwort mit passendem state angenommen")
+}
+if case .failure(let e) = Pulsoid.accept(pOK, expectedState: "app.andere") {
+    check(e == .stateMismatch, "Fremder state wird abgelehnt")
+} else {
+    check(false, "Fremder state wird abgelehnt")
+}
+if case .failure(let e) = Pulsoid.accept(pOK, expectedState: "") {
+    check(e == .stateMismatch, "Ohne erwarteten state nichts übernehmen")
+} else {
+    check(false, "Ohne erwarteten state nichts übernehmen")
+}
+let pDenied = URL(string: "henda://pulsoid#error=access_denied&error_description=User%20denied&state=app.abc")!
+if case .failure(let e) = Pulsoid.accept(pDenied, expectedState: "app.abc") {
+    check(e == .denied("User denied"), "Ablehnung wird erkannt")
+} else {
+    check(false, "Ablehnung wird erkannt")
+}
+check(Pulsoid.parseRedirect(URL(string: "henda://pulsoid?error=access_denied&state=app.x")!) == .failure("access_denied", state: "app.x"), "Fehler auch in der Abfrage")
+check(Pulsoid.parseRedirect(URL(string: "henda://live")!) == nil, "Andere Links sind keine Pulsoid-Antwort")
+check(Pulsoid.parseRedirect(URL(string: "henda://pulsoid#access_token=&state=app.x")!) == nil, "Leerer Token zählt nicht")
+check(Pulsoid.parseMessage(#"{"measured_at":1700000000000,"data":{"heart_rate":72}}"#) == Pulsoid.Reading(bpm: 72, measuredAt: Date(timeIntervalSince1970: 1_700_000_000)), "Echtzeit-Nachricht gelesen")
+check(Pulsoid.parseMessage(#"{"data":{"heart_rate":131.6}}"#)?.bpm == 132, "Kommazahl wird gerundet, Zeit optional")
+check(Pulsoid.parseMessage(#"{"data":{"heart_rate":0}}"#) == nil, "Puls 0 wird verworfen")
+check(Pulsoid.parseMessage(#"{"data":{"heart_rate":300}}"#) == nil, "Unmöglicher Puls wird verworfen")
+check(Pulsoid.parseMessage("kein json") == nil, "Kaputte Nachricht wird verworfen")
+check(Pulsoid.parseMessage(#"{"data":{}}"#) == nil, "Nachricht ohne Puls wird verworfen")
+check(Pulsoid.cleanToken("  Bearer abc-123 ") == "abc-123", "Bearer-Präfix und Leerzeichen entfernt")
+check(Pulsoid.cleanToken("https://x.y/#access_token=tok.9_Z&state=1") == "tok.9_Z", "Token aus kopierter URL")
+check(Pulsoid.realtimeURL(token: "tok 1")?.absoluteString == "wss://dev.pulsoid.net/api/v1/data/real_time?access_token=tok1", "WebSocket-Adresse mit Token")
+check(Pulsoid.realtimeURL(token: "   ") == nil, "Ohne Token keine Verbindung")
+
 // MARK: Ergebnis
 
 print("")

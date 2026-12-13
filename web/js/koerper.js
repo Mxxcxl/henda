@@ -250,9 +250,10 @@ function cardDNA(ctx) {
   </section>`;
 }
 
-export function view(settings) {
+export function view(settings, top = '') {
   const ctx = context(settings);
   return `<div class="title-row"><h1>Körper</h1><button class="btn" style="min-height:36px" data-act="go" data-view="bericht">Arztbericht</button></div>
+  ${top}
   <div class="stack">
     ${cardRecs(ctx)}
     ${cardWarning(ctx)}

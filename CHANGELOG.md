@@ -6,6 +6,29 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+### Web-App 1.5.0 und Apple Watch live über Pulsoid
+
+- **Web-App im Schwarz-Weiß-Design** wie die iPhone-App 0.4, mit sanften Animationen
+  (abschaltbar über „Bewegung reduzieren“ im System).
+- **Neue Seiten in der Web-App** (Tab Körper): Schlafwert (ohne Puls-Abfall und
+  Einschlafzeit, die liefert der Import nicht), Training mit Wochenplan nach Ziel,
+  Bereitschaft und Genen, geführte Intervalle mit Sprachansage und Live-Puls,
+  Kraft-Log mit Gewichtsvorschlag, Ernährung (Open Food Facts, Barcode als Zahl
+  eintippen), Wetter (Open-Meteo: beste Trainingsstunde, UV, Luft, Pollen), Erfolge.
+- **Gemini-Coach in der Web-App** (kostenloser Schlüssel aus Google AI Studio), Reihenfolge
+  Gemini → Claude → Offline-Regeln.
+- **Pulsoid-Anmeldung per Knopf** statt Token-Kopieren (OAuth, Henda ist bei Pulsoid
+  eingetragen). Token selbst einfügen bleibt als Ausweg.
+- **Google-Client-ID vorbelegt** (öffentliche Kennung; ein Client-Secret wird nirgends
+  verwendet oder gespeichert).
+- **iPhone-App: Apple Watch live über Pulsoid** – Anmeldung im Tab Live oder unter
+  Mehr, Puls per WebSocket in denselben Live-Weg wie Bluetooth (Zonen, Stress,
+  Sitzungen). Die Antwort von Pulsoid läuft über die Web-App-Adresse und wird an
+  `henda://pulsoid` weitergereicht, daher reicht bei Pulsoid eine Weiterleitungsadresse.
+  Nur mit Internet und solange Henda offen ist; keine Live-HRV.
+- Fehlerbox erscheint nicht mehr, wenn nur ein fremdes Skript (z. B. Google-Anmeldung)
+  offline nicht lädt.
+
 ### iPhone-App 0.4 – Schwarz-Weiß, Apple Watch, Schlafwert, Herz, Training
 
 - **Neues Design:** tiefschwarz (#070708) mit weißen Akzenten, animierte Ringe und

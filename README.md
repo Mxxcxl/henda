@@ -43,6 +43,8 @@ Barcodes an Open Food Facts, der gewählte Wetter-Ort an Open-Meteo.
   **Kraft-Log**, **Ernährung** mit Barcode, **Wetter**, **Erfolge**.
 - **Gemini-Coach** mit kostenlosem Schlüssel aus Google AI Studio.
 - **Henda teilen** mit QR-Code. Installation ohne 7-Tage-Ärger: [`SIDELOADING.md`](SIDELOADING.md).
+- **Apple Watch live über Pulsoid:** Puls der Uhr in Echtzeit im Tab Live
+  (kostenlose App „Pulsoid“ auf iPhone und Watch, Anmeldung per Knopf in Henda).
 
 ## Was die App kann
 
@@ -172,6 +174,11 @@ und im Körper-Tab), Widgets, Deutsch/Englisch.
   ohne Workout-Eintrag erhöhen den Puls ebenfalls.
 - **Vital-Alter und Alterungstempo** sind Trends deiner eigenen Tracker-Werte,
   keine validierten Biomarker.
+- **Pulsoid (Apple Watch live):** Der Puls läuft über Pulsoids Server, braucht
+  Internet auf Uhr und iPhone und kommt nur an, solange Henda offen ist (iOS trennt
+  WebSockets im Hintergrund; beim Öffnen verbindet Henda neu). Keine RR-Abstände,
+  also keine Live-HRV. Die Anmeldung ist gegen den echten Pulsoid-Dienst noch nicht
+  getestet; falls sie scheitert, Token selbst einfügen.
 - **Bluetooth im Hintergrund:** funktioniert bei gesperrtem iPhone, aber nicht,
   wenn du die App im App-Umschalter wegwischst. Live-Aktivitäten beendet iOS nach
   spätestens 8 Stunden.
@@ -190,7 +197,11 @@ Kurzfassung (Details in [`SETUP.md`](SETUP.md)):
    ([`SIDELOADING.md`](SIDELOADING.md)).
 3. **Live-Puls:** In der Google-Health-App beim Air „Herzfrequenz teilen“
    einschalten → in Henda Tab **Live** → **Sensor verbinden**.
-4. **Coach (optional):** Mehr → Coach → Anthropic-API-Schlüssel eintragen.
+4. **Apple Watch live (optional):** App „Pulsoid“ auf iPhone und Watch, dort
+   anmelden, Messung auf der Uhr starten → in Henda Tab **Live** → **Mit Pulsoid
+   anmelden**.
+5. **Coach (optional):** Mehr → Gemini-Schlüssel (kostenlos) oder
+   Anthropic-API-Schlüssel eintragen.
 
 ---
 

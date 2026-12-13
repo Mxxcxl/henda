@@ -127,7 +127,7 @@ export function rmssd(rr) {
 export const ZONE_BOUNDS = [0.2, 0.3, 0.45, 0.6, 0.72, 0.85];
 export const ZONE_WEIGHTS = [0.5, 1, 2.5, 5, 8, 11];
 export const ZONE_LABELS = ['Sehr leicht', 'Leicht', 'Moderat', 'Fordernd', 'Hart', 'Maximal'];
-export const ZONE_COLORS = ['#35D0BA', '#35D0BA', '#2FD673', '#F5C542', '#FF9F4A', '#EF5350'];
+export const ZONE_COLORS = ['#8D8D93', '#C9C9CE', '#2FD673', '#F5C542', '#FF9F4A', '#EF5350'];
 
 /** Maxpuls nach Tanaka (208 − 0,7 × Alter), wenn keiner eingetragen ist. */
 export const defaultMaxHR = (age) => Math.round(208 - 0.7 * age);

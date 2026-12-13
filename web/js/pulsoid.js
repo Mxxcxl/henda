@@ -9,6 +9,49 @@
 const API = 'https://dev.pulsoid.net/api/v1';
 const WS = 'wss://dev.pulsoid.net/api/v1/data/real_time';
 
+// Henda ist bei Pulsoid als App eingetragen (öffentliche Client-ID, kein Geheimnis).
+// Anmeldung per OAuth „Implicit Grant“: Pulsoid schickt den Token im
+// URL-Fragment (#access_token=…) an die eingetragene Weiterleitungsadresse zurück.
+// Ein Client-Secret wird dafür nicht gebraucht und steht nirgends im Code.
+export const PULSOID_CLIENT_ID = '4bf9ae53-4fc5-411e-97a9-9fafc4c4e5bc';
+export const PULSOID_AUTHORIZE = 'https://pulsoid.net/oauth2/authorize';
+export const PULSOID_SCOPE = 'data:heart_rate:read';
+
+/** Adresse zur Pulsoid-Anmeldung. redirectUri muss exakt bei Pulsoid eingetragen sein. */
+export function authorizeUrl({ redirectUri, state, clientId = PULSOID_CLIENT_ID }) {
+  const q = new URLSearchParams({ response_type: 'token', client_id: clientId, redirect_uri: redirectUri, scope: PULSOID_SCOPE, state });
+  return `${PULSOID_AUTHORIZE}?${q}`;
+}
+
+/** Weiterleitungsadresse der Web-App: Ursprung + Pfad, ohne Fragment und Suche. */
+export const redirectFor = (loc) => `${loc.origin}${loc.pathname}`;
+
+/**
+ * Antwort von Pulsoid aus Fragment oder Suche lesen.
+ * → null (keine Pulsoid-Antwort) | {token, state, expiresIn, scope} | {error, state}
+ */
+export function parseRedirect(hash = '', search = '') {
+  for (const raw of [hash, search]) {
+    const text = String(raw || '').replace(/^[#?]/, '');
+    if (!/(^|&)(access_token|error)=/.test(text)) continue;
+    const q = new URLSearchParams(text);
+    const state = q.get('state') || '';
+    if (q.get('error')) return { error: q.get('error_description') || q.get('error'), state };
+    const token = cleanToken(q.get('access_token') || '');
+    if (!token) continue;
+    const exp = Number(q.get('expires_in'));
+    return { token, state, expiresIn: Number.isFinite(exp) && exp > 0 ? exp : null, scope: q.get('scope') || '' };
+  }
+  return null;
+}
+
+/** Zufälliger Prüfwert gegen untergeschobene Antworten. */
+export function newState() {
+  const a = new Uint8Array(16);
+  crypto.getRandomValues(a);
+  return [...a].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
 /** Nachricht {measured_at, data:{heart_rate}} → {bpm, t} oder null. */
 export function parsePulsoidMessage(raw) {
   try {

@@ -24,6 +24,8 @@ final class LiveModel {
     @ObservationIgnored var historyProvider: @MainActor () -> [LiveSession] = { [] }
 
     let monitor = HeartRateMonitor()
+    /// Zweiter Weg: Puls über Pulsoid (Apple Watch u. a.), per WebSocket.
+    let pulsoid = PulsoidLink()
     let motion = MotionContext()
 
     // MARK: Einstellungen
@@ -115,6 +117,9 @@ final class LiveModel {
     @ObservationIgnored private var lastAlertAt: [String: Date] = [:]
     @ObservationIgnored private var activated = false
     @ObservationIgnored private var signalLost = true
+    /// Letzter Bluetooth-Wert: solange der kommt, wird Pulsoid nicht doppelt gezählt.
+    @ObservationIgnored private var lastBluetoothAt = Date.distantPast
+    @ObservationIgnored private var pulsoidWired = false
     @ObservationIgnored private var loggedZone = -2
     @ObservationIgnored private var pendingZone: (zone: Int, since: Date)?
     @ObservationIgnored private var loggedBand: StressBand?
@@ -166,12 +171,38 @@ final class LiveModel {
         if !activated {
             activated = true
             monitor.onMeasurement = { [weak self] measurement, time in
-                self?.ingest(measurement, at: time, simulated: false)
+                self?.lastBluetoothAt = time
+                self?.ingest(measurement, at: time, simulated: false, source: nil)
             }
         }
+        wirePulsoid()
         ensureTicker()
         monitor.activate(autoConnect: autoConnect)
         if useMotion { motion.start() }
+    }
+
+    /// Pulsoid-Werte in denselben Weg wie Bluetooth leiten (ohne Bluetooth zu starten).
+    private func wirePulsoid() {
+        guard !pulsoidWired else { return }
+        pulsoidWired = true
+        pulsoid.onMeasurement = { [weak self] measurement, time in
+            guard let self else { return }
+            // Liefert gerade ein Bluetooth-Sensor, hat der Vorrang (mit RR).
+            if time.timeIntervalSince(self.lastBluetoothAt) < 5 { return }
+            self.ingest(measurement, at: time, simulated: false, source: "Pulsoid")
+        }
+    }
+
+    /// Pulsoid verbinden (nach Anmeldung oder auf Knopfdruck).
+    func startPulsoid() {
+        wirePulsoid()
+        ensureTicker()
+        if useMotion { motion.start() }
+        pulsoid.connect()
+    }
+
+    func stopPulsoid() {
+        pulsoid.disconnect()
     }
 
     /// Sekundentakt (auch während gescrollt wird: RunLoop-Modus .common).
@@ -188,6 +219,16 @@ final class LiveModel {
     /// (beim App-Start – fragt sonst nicht ungefragt nach Bluetooth).
     func activateIfDeviceSaved() {
         if monitor.hasSavedDevice && autoConnect { activate() }
+        if pulsoid.hasToken {
+            wirePulsoid()
+            if pulsoid.autoConnect { ensureTicker() }
+            pulsoid.resumeIfWanted()
+        }
+    }
+
+    /// Irgendein Live-Weg verbunden (Bluetooth oder Pulsoid)?
+    var anySourceConnected: Bool {
+        monitor.isConnected || pulsoid.isActive
     }
 
     var language: PulseLanguage { languageProvider() }
@@ -226,13 +267,13 @@ final class LiveModel {
 
     // MARK: - Messwerte
 
-    private func ingest(_ m: HeartRateMeasurement, at t: Date, simulated: Bool) {
+    private func ingest(_ m: HeartRateMeasurement, at t: Date, simulated: Bool, source: String? = nil) {
         // Echte Messung beendet die Simulation.
         if !simulated && simulating { stopSimulation() }
         if signalLost {
             signalLost = false
-            let source = simulated ? "Simulation" : (monitor.connectedName ?? "Sensor")
-            log(.connection, language == .de ? "Puls-Signal von \(source)" : "Heart-rate signal from \(source)")
+            let name = simulated ? "Simulation" : (source ?? monitor.connectedName ?? "Sensor")
+            log(.connection, language == .de ? "Puls-Signal von \(name)" : "Heart-rate signal from \(name)")
         }
         let value = Double(m.bpm)
         bpm = m.bpm
@@ -395,7 +436,7 @@ final class LiveModel {
                 stats: accumulator,
                 rmssdStart: rmssdAtStart,
                 rmssdEnd: liveRMSSD,
-                deviceName: simulating ? "Simulation" : monitor.connectedName,
+                deviceName: simulating ? "Simulation" : (monitor.connectedName ?? (pulsoid.isActive ? "Pulsoid" : nil)),
                 speeds: treadmill ? speedSegments : nil,
                 workEnd: workEnd
             )

@@ -3,19 +3,31 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#0b0f14">
+  <meta name="theme-color" content="#070708">
   <meta name="color-scheme" content="dark">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Henda">
-  <meta name="description" content="Henda: Bereitschaft, Live-Puls, Laufband-Monitor, Stress, Schlaf, Trends und Coach für den Fitbit Air – direkt im Browser.">
+  <meta name="description" content="Henda: Bereitschaft, Live-Puls, Laufband-Monitor, Stress, Schlaf, Trends, Training, Ernährung, Wetter und Coach für Fitbit Air und Apple Watch – direkt im Browser.">
   <title>Henda</title>
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="./icons/icon-180.png">
   <link rel="stylesheet" href="./styles.css">
-  <script>window.VC_VERSION = '1.4.2';</script>
+  <script>window.VC_VERSION = '1.5.0';</script>
+  <script>
+    // Pulsoid-Antwort für die Henda-iPhone-App (state beginnt mit „app.“)
+    // sofort an henda://pulsoid weiterreichen. Die App prüft den state selbst.
+    (function () {
+      try {
+        var re = /(^|&)(access_token|error)=/;
+        var h = location.hash.slice(1), q = location.search.slice(1);
+        var src = re.test(h) ? h : (re.test(q) ? q : '');
+        if (src && /(^|&)state=app\./.test(src)) location.replace('henda://pulsoid#' + src);
+      } catch (e) { /* nichts */ }
+    })();
+  </script>
   <script>
     // Schutz gegen leere Seite: zeigt Fehler sichtbar an, statt still zu scheitern.
     // Läuft vor der App, auch wenn deren Dateien nicht laden oder abstürzen.
@@ -39,7 +51,7 @@
           n.textContent = 'Deine gespeicherten Messdaten bleiben bei beiden Knöpfen erhalten.';
           var b1 = document.createElement('button');
           b1.textContent = 'Neu laden';
-          b1.style.cssText = 'min-height:44px;padding:0 16px;margin:0 8px 8px 0;border-radius:10px;border:0;background:#33cdb9;color:#04201c;font-weight:700;font-size:15px';
+          b1.style.cssText = 'min-height:44px;padding:0 16px;margin:0 8px 8px 0;border-radius:10px;border:0;background:#f4f4f5;color:#070708;font-weight:700;font-size:15px';
           b1.onclick = function () { location.reload(); };
           var b2 = document.createElement('button');
           b2.textContent = 'Zwischenspeicher leeren';
@@ -64,8 +76,11 @@
       window.addEventListener('error', function (e) {
         var t = e.target;
         if (t && t !== window && t.tagName) {
-          if (t.tagName === 'SCRIPT') whenBody('Datei konnte nicht geladen werden: ' + (t.src || '').split('/').slice(-2).join('/'));
-          return; // Bilder, Schriften u. Ä. sind nicht kritisch
+          // Nur eigene Dateien sind kritisch. Fremde Skripte (z. B. Google-Anmeldung) fehlen
+          // offline oder mit Inhaltsblocker – das meldet die jeweilige Funktion selbst.
+          var own = (t.src || '').indexOf(location.origin + '/') === 0;
+          if (t.tagName === 'SCRIPT' && own) whenBody('Datei konnte nicht geladen werden: ' + (t.src || '').split('/').slice(-2).join('/'));
+          return; // Bilder, Schriften, fremde Skripte u. Ä. sind nicht kritisch
         }
         var where = e.filename ? ' (' + e.filename.split('/').slice(-2).join('/') + ':' + e.lineno + ')' : '';
         whenBody((e.message || 'Unbekannter Fehler') + where);

@@ -22,6 +22,11 @@ function write(key, value) {
   }
 }
 
+// Öffentliche OAuth-Client-ID (Typ „Webanwendung“) für die Google-Anmeldung auf
+// https://mxxcxl.github.io. Client-IDs sind kein Geheimnis; das Client-Secret wird
+// im Browser nicht gebraucht und steht nirgends im Code. Eigene ID unter „Mehr“ möglich.
+export const DEFAULT_GOOGLE_CLIENT_ID = '100140682288-hm8oqlmuuusis0qe7p7lab1r80ees42l.apps.googleusercontent.com';
+
 export const DEFAULT_SETTINGS = {
   age: 30,
   sex: 'unspecified',
@@ -32,9 +37,13 @@ export const DEFAULT_SETTINGS = {
   highHRAlert: false,
   highHRThreshold: 160,
   keepScreenOn: true,
-  googleClientId: '',
+  googleClientId: DEFAULT_GOOGLE_CLIENT_ID,
   claudeKey: '',
+  geminiKey: '',
+  geminiModel: 'gemini-2.5-flash',
+  coachEngine: 'auto',
   pulsoidToken: '',
+  pulsoidExpires: 0,
   pal: 1.55,
   sleepGoalH: '',
   treadKmh: 8,
@@ -43,7 +52,10 @@ export const DEFAULT_SETTINGS = {
 
 export const settings = {
   get() {
-    return { ...DEFAULT_SETTINGS, ...read('settings', {}) };
+    const s = { ...DEFAULT_SETTINGS, ...read('settings', {}) };
+    // Früher gespeichertes leeres Feld → vorbelegte Client-ID verwenden.
+    if (!String(s.googleClientId || '').trim()) s.googleClientId = DEFAULT_GOOGLE_CLIENT_ID;
+    return s;
   },
   set(patch) {
     const next = { ...this.get(), ...patch };
@@ -191,28 +203,30 @@ export function exportAll() {
     if (k && k.startsWith(PREFIX) && k !== PREFIX + 'settings') out[k] = read(k.slice(PREFIX.length), null);
   }
   const s = settings.get();
-  out[PREFIX + 'settings'] = { ...s, claudeKey: s.claudeKey ? '(entfernt)' : '' };
+  // Schlüssel und Zugangs-Token gehören nicht in eine Datei, die man herumschickt.
+  out[PREFIX + 'settings'] = { ...s, claudeKey: s.claudeKey ? '(entfernt)' : '', geminiKey: s.geminiKey ? '(entfernt)' : '', pulsoidToken: '', pulsoidExpires: 0 };
   return out;
 }
 
 /**
  * Liest eine mit „Als Datei sichern“ erzeugte Sicherung wieder ein (auch ältere Dateien
  * von „Vital Cockpit“). Nur Schlüssel mit „vc.“ werden übernommen; vorhandene Einträge
- * mit gleichem Namen werden ersetzt, alle anderen bleiben. Der Claude-Schlüssel steht nie
- * in der Sicherung – ein hier gespeicherter bleibt erhalten.
+ * mit gleichem Namen werden ersetzt, alle anderen bleiben. Claude-/Gemini-Schlüssel und
+ * Pulsoid-Token stehen nie in der Sicherung – hier gespeicherte bleiben erhalten.
  */
 export function importAll(data) {
   if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error('Keine gültige Sicherungsdatei.');
   const entries = Object.entries(data).filter(([k]) => typeof k === 'string' && k.startsWith(PREFIX) && k.length > PREFIX.length);
   if (!entries.length) throw new Error('In der Datei stehen keine Daten dieser App.');
-  const keepKey = settings.get().claudeKey || '';
+  const cur = settings.get();
+  const keep = { claudeKey: cur.claudeKey || '', geminiKey: cur.geminiKey || '', pulsoidToken: cur.pulsoidToken || '', pulsoidExpires: cur.pulsoidExpires || 0 };
   let written = 0;
   const failed = [];
   for (const [k, v] of entries) {
     let value = v;
     if (k === PREFIX + 'settings') {
       if (!value || typeof value !== 'object' || Array.isArray(value)) continue;
-      value = { ...DEFAULT_SETTINGS, ...value, claudeKey: keepKey };
+      value = { ...DEFAULT_SETTINGS, ...value, ...keep };
     }
     if (value === null || value === undefined) continue;
     if (write(k.slice(PREFIX.length), value)) written++;
@@ -229,3 +243,35 @@ export function wipeAll() {
   }
   keys.forEach((k) => localStorage.removeItem(k));
 }
+
+// ---------- Henda 0.4: Training, Ernährung, Wetter ----------
+
+export const training = {
+  get() {
+    const t = read('training', {});
+    return { goal: 'health', daysPerWeek: 4, notes: {}, sessions: [], cardio: [], ...t };
+  },
+  save(t) {
+    return write('training', t);
+  },
+};
+
+export const nutrition = {
+  all() {
+    return read('nutrition', []);
+  },
+  save(list) {
+    // Nur die letzten 400 Tage behalten.
+    const cutoff = new Date(Date.now() - 400 * 86400000).toISOString().slice(0, 10);
+    return write('nutrition', list.filter((e) => e.date >= cutoff));
+  },
+};
+
+export const weather = {
+  get() {
+    return { place: null, report: null, ...read('weather', {}) };
+  },
+  save(w) {
+    return write('weather', w);
+  },
+};
