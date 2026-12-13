@@ -111,7 +111,12 @@ extension AppModel {
     func logCardio(_ log: CardioLog) {
         trainingFile.cardio.append(log)
         saveTraining()
-        if !store.days.isEmpty { journalMark(.exercised, on: DayKey.string(from: log.date)) }
+        if !store.days.isEmpty {
+            journalMark(.exercised, on: DayKey.string(from: log.date))
+            // Experiment „Spätes Training“: Ende nach 19 Uhr automatisch abhaken.
+            let end = log.date.addingTimeInterval(Double(log.seconds))
+            if Calendar.current.component(.hour, from: end) >= 19 { journalMark(.lateWorkout, on: DayKey.string(from: end)) }
+        }
         checkNewBadges()
     }
 
@@ -119,6 +124,7 @@ extension AppModel {
         trainingFile.sessions.append(session)
         saveTraining()
         journalMark(.exercised, on: DayKey.string(from: session.date))
+        if Calendar.current.component(.hour, from: session.date) >= 19 { journalMark(.lateWorkout, on: DayKey.string(from: session.date)) }
         checkNewBadges()
     }
 

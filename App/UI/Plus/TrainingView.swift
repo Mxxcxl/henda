@@ -134,8 +134,7 @@ struct TrainingView: View {
     private func weekCard(_ week: [PlanDay]) -> some View {
         SectionCard(model.loc("Deine Woche", "Your week")) {
             VStack(alignment: .leading, spacing: 12) {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 8) {
+                HStack(spacing: 6) {
                         ForEach(week) { day in
                             let isToday = day.dateKey == DayKey.today()
                             let isSelected = (selectedDay ?? DayKey.today()) == day.dateKey
@@ -154,15 +153,15 @@ struct TrainingView: View {
                                         .font(.caption2.monospacedDigit())
                                         .foregroundStyle(isSelected ? Theme.onAccent : Theme.textSecondary)
                                 }
-                                .frame(width: 46, height: 92)
+                                .frame(maxWidth: .infinity)
+                                .frame(height: 92)
                                 .background(RoundedRectangle(cornerRadius: 16).fill(isSelected ? Theme.accent : Color.white.opacity(0.05)))
                                 .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(isToday && !isSelected ? Color.white.opacity(0.5) : .clear, lineWidth: 1))
                             }
                             .buttonStyle(PressableStyle())
                         }
-                    }
                 }
-                if let key = selectedDay ?? week.first?.dateKey, let day = week.first(where: { $0.dateKey == key }) {
+                if let day = week.first(where: { $0.dateKey == (selectedDay ?? DayKey.today()) }) ?? week.first {
                     VStack(alignment: .leading, spacing: 4) {
                         Text("\(Fmt.dayShort(day.dateKey)) · \(day.kind.title(model.language))")
                             .font(.subheadline.weight(.semibold))
@@ -178,7 +177,7 @@ struct TrainingView: View {
                                 .foregroundStyle(Theme.textSecondary)
                         }
                     }
-                    .id(key)
+                    .id(day.dateKey)
                     .transition(.opacity)
                 }
                 Text(model.loc("Der Plan passt sich täglich an Recovery, Belastung, VO₂max und Gene an. Pulsbereiche aus deinem Maximalpuls (\(Int(model.maxHR)) S/min).",

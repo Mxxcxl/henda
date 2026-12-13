@@ -175,7 +175,7 @@ struct BodyView: View {
         return LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
             ForEach(Array(tiles.enumerated()), id: \.offset) { index, tile in
                 NavigationLink(value: tile.0) {
-                    QuickTile(title: tile.1, subtitle: tile.2, symbol: tile.3, color: Theme.textPrimary)
+                    HubTile(title: tile.1, subtitle: tile.2, symbol: tile.3)
                 }
                 .buttonStyle(PressableStyle())
                 .appear(delay: Double(index) * 0.03)
@@ -469,6 +469,46 @@ struct BodyView: View {
 }
 
 // MARK: - Bausteine
+
+/// Kachel im Körper-Hub: Symbol oben, Titel, zweizeiliger Untertitel.
+struct HubTile: View {
+    let title: String
+    let subtitle: String
+    let symbol: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Image(systemName: symbol)
+                    .font(.headline)
+                    .foregroundStyle(Theme.onAccent)
+                    .frame(width: 36, height: 36)
+                    .background(Circle().fill(Theme.accent))
+                Spacer()
+                Image(systemName: "arrow.up.right")
+                    .font(.caption.weight(.bold))
+                    .foregroundStyle(Theme.textTertiary)
+            }
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Theme.textPrimary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.85)
+                Text(subtitle)
+                    .font(.caption)
+                    .foregroundStyle(Theme.textSecondary)
+                    .lineLimit(2, reservesSpace: true)
+                    .multilineTextAlignment(.leading)
+            }
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(Theme.cardGradient))
+        .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(Color.white.opacity(0.06), lineWidth: 1))
+        .contentShape(Rectangle())
+    }
+}
 
 struct QuickTile: View {
     let title: String

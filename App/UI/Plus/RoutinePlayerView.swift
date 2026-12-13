@@ -238,8 +238,6 @@ struct RoutinePlayerView: View {
                 workSeconds += 1
                 if current.range(maxHR: model.maxHR).contains(bpm) { workInZone += 1 }
             }
-        } else if current.kind == .work {
-            workSeconds += 1
         }
         if pos.index != lastIndex {
             lastIndex = pos.index

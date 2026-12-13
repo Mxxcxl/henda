@@ -95,7 +95,7 @@ struct AchievementsView: View {
                 .shadow(color: .white.opacity(s.current >= 3 ? 0.35 : 0), radius: 10)
             VStack(alignment: .leading, spacing: 2) {
                 Text(s.title).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.textPrimary)
-                Text(model.loc("Rekord: \(s.best) \(s.unit)", "Best: \(s.best) \(s.unit)"))
+                Text(model.loc("Rekord: \(s.best) \(Self.unit(s.unit, s.best))", "Best: \(s.best) \(Self.unit(s.unit, s.best))"))
                     .font(.caption)
                     .foregroundStyle(Theme.textSecondary)
             }
@@ -109,8 +109,20 @@ struct AchievementsView: View {
                 Text("\(s.current)")
                     .font(.system(.title2, design: .rounded).weight(.bold).monospacedDigit())
                     .foregroundStyle(Theme.textPrimary)
-                Text(s.unit).font(.caption2).foregroundStyle(Theme.textSecondary)
+                Text(Self.unit(s.unit, s.current)).font(.caption2).foregroundStyle(Theme.textSecondary)
             }
+        }
+    }
+
+    /// „1 Tage“ → „1 Tag“.
+    static func unit(_ plural: String, _ n: Int) -> String {
+        guard n == 1 else { return plural }
+        switch plural {
+        case "Tage": return "Tag"
+        case "Nächte": return "Nacht"
+        case "days": return "day"
+        case "nights": return "night"
+        default: return plural
         }
     }
 

@@ -1540,6 +1540,13 @@ check(demoWatch == 120, "Demo hat Gehpuls an allen Tagen")
 check(demoDays.values.contains { ($0.night?.hrv.count ?? 0) >= 3 }, "Demo hat Nacht-HRV-Reihen")
 check(demoDays.values.flatMap { $0.ecgs ?? [] }.count == 2, "Demo hat 2 EKGs")
 check(demoDays.values.allSatisfy { $0.hrvIsSDNN != true }, "Demo-HRV bleibt RMSSD (Recovery unverändert)")
+let demoDeepShares = demoDays.values.compactMap { r -> Double? in
+    guard let m = r.mainSleep, m.minutesAsleep > 0 else { return nil }
+    return (m.stageMinutes[.deep] ?? 0) / m.minutesAsleep * 100
+}
+let demoDeepMean = Stats.mean(demoDeepShares)
+print(String(format: "    (Demo: Tiefschlaf im Mittel %.1f %%, Nächte ohne Tiefschlaf: %d)", demoDeepMean, demoDeepShares.filter { $0 == 0 }.count))
+check(demoDeepMean > 8 && demoDeepMean < 30, "Demo-Nächte haben plausiblen Tiefschlaf-Anteil")
 
 // MARK: Ergebnis
 
