@@ -19,7 +19,9 @@ Stress-Tagesverlauf, Workout-Belastung, Kalorien, Atemübung und Coach.
 | Live-Aktivität, Dynamic Island, Widgets, Mitteilungen | ❌ | ✅ |
 | Stress-Monitor, Atemübung, Workout, Coach | ✅ | ✅ |
 | Tageswerte von Google (Schlaf, HRV, Ruhepuls, Schritte) | ⚠️ experimentell, ungetestet | ✅ |
-| Vital-Alter, Alterungstempo, Recovery, Trends | ❌ noch nicht | ✅ |
+| Bereitschaft (eigene Formel), Schlafbedarf, Trends, Check-in | ✅ ab 1.3 (braucht Nachtwerte aus Import/Google) | teilweise |
+| Laufband-Monitor (Anlaufzeit, Drift, Erholungspuls, Form-Check) | ✅ ab 1.3 | ✅ |
+| Vital-Alter, Alterungstempo | ❌ noch nicht | ✅ |
 | Daten | nur im Browser dieses Geräts | nur auf dem iPhone |
 
 ---
@@ -135,11 +137,53 @@ der Fitbit Air per Bluetooth nicht sendet.
 
 ---
 
+## 4c. Heute, Trends, Laufband und Arztbericht (ab 1.3)
+
+**Heute** ist die Startseite:
+
+- **Bereitschaft 0–100** – eigene, offen beschriebene Formel: HRV (45 %), Ruhepuls (25 %)
+  und Schlaf gegen Bedarf (30 %), jeweils gegen deine eigenen 28 Nächte davor.
+  Erhöhte Atemfrequenz zieht 10 Punkte ab. Ab 3 Vergleichsnächten, „vorläufig“ unter 14.
+  Das ist **nicht** WHOOPs Recovery und keine Messung.
+- **Training heute** aus Bereitschaft, Frühwarnung, Belastungsverhältnis (ACWR) und Form,
+  mit Pulsbereich für deine Zonen.
+- **Schlaf:** Bedarf (Mitte der Empfehlung, änderbar unter *Mehr*), Schlafschuld der letzten
+  7 Nächte, Bedarf heute Nacht und Zubettgeh-Zeit passend zu deiner üblichen Aufwachzeit.
+  Faustregel.
+- **Check-in:** Stimmung, Energie und 10 Ja/Nein-Gewohnheiten (Koffein, Alkohol, spätes Essen,
+  Handy im Bett …). Jeder Tag wird mit der folgenden Nacht verglichen (Welch-t-Test);
+  „deutlich“ erst ab je 5 Ja- und Nein-Tagen.
+- **Wochenbericht:** letzte 7 Tage gegen die 7 davor.
+
+**Trends** zeigt 14/30/90/365 Tage: Bereitschaft, HRV, Ruhepuls, Schlaf, Atemfrequenz,
+Schritte, Gewicht, Taille, Stimmung und Trainingslast mit Fitness (42 Tage) und
+Ermüdung (7 Tage).
+
+**Körper** hat dazu **Fitness** (VO₂max nach Uth aus Ruhe-/Maxpuls oder – genauer – aus
+Laufband-Läufen nach ACSM-Formel; Fitnessalter gegen die HUNT-Normwerte, Loe et al. 2013)
+und **Energie & Protein** (Mifflin-St-Jeor × Aktivität, Protein 1,6–2,2 g/kg, echter
+Gewichtstrend als Kontrolle).
+
+**Laufband-Monitor** (*Live → Laufband-Monitor*): Tempo und Steigung tippst du mit +/− ein,
+die App kennt das Laufband nicht. Live: Puls-Trend (steigt/eingependelt), Ø Puls,
+Meter pro Herzschlag und Herz-Drift des laufenden Abschnitts, Anlaufzeit τ nach dem
+Schnellerstellen, Form-Check in Minute 4–5. *Belastung beenden* misst 2 Minuten
+den Erholungspuls. Läufe in der Simulation werden nicht gespeichert.
+
+**Arztbericht** (*Heute* oder *Körper*): Basisdaten, Blutwerte, Vitalwerte der letzten
+28 Tage, genetische Hinweise und automatisch formulierte Fragen – über *PDF* drucken
+oder als PDF sichern (iPhone: im Drucken-Fenster über das Teilen-Symbol). Ob der Druckdialog
+auch in der Home-Bildschirm-App aufgeht, ist auf dem iPhone nicht geprüft – falls nicht: die Seite in
+Safari öffnen und dort drucken.
+
+---
+
 ## 5. Daten und Datenschutz
 
 - Alles liegt im `localStorage` des Browsers auf diesem Gerät: Minutenwerte des
   Pulses (62 Tage), Sitzungen, Coach-Verlauf, Einstellungen, Körper-Daten
-  (Importe, DNA-Panel, Blut- und Körperwerte).
+  (Importe, DNA-Panel, Blut- und Körperwerte), Check-ins, Laufband-Läufe und
+  Notizen für den Arztbericht.
 - Es gibt keinen eigenen Server. Netzwerkverkehr nur zu GitHub Pages (App-Dateien),
   zu Google (nur wenn du Google Health verbindest) und zu Anthropic (nur mit
   Claude-Schlüssel).

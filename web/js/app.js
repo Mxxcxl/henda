@@ -5,6 +5,9 @@ import * as store from './store.js';
 import { HeartRateLink, bluetoothAvailable } from './ble.js';
 import { PulsoidLink, cleanToken } from './pulsoid.js';
 import * as K from './koerper.js';
+import * as Hx from './heute.js';
+import * as L from './laufband.js';
+import * as In from './insights.js';
 import * as G from './google.js';
 import { SUGGESTIONS, rulesAnswer, askClaude } from './coach.js';
 
@@ -30,10 +33,10 @@ const I = {
 };
 
 const TABS = [
+  ['heute', 'Heute', `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 8 8"/><path d="M12 8v4l3 2"/></svg>`],
   ['live', 'Live', `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 20s-7-4.3-8.9-8.6A4.9 4.9 0 0 1 12 6.6a4.9 4.9 0 0 1 8.9 4.8C19 15.7 12 20 12 20z"/></svg>`],
   ['stress', 'Stress', `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 17a8 8 0 1 1 16 0"/><path d="M12 17l4-5"/></svg>`],
   ['koerper', 'Körper', `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="4.5" r="2"/><path d="M5 9h14M12 9v6M12 15l-3 6M12 15l3 6"/></svg>`],
-  ['atmen', 'Atmen', `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 8h11a3 3 0 1 0-3-3M3 12h15a3 3 0 1 1-3 3M3 16h8"/></svg>`],
   ['coach', 'Coach', `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg>`],
   ['mehr', 'Mehr', `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>`],
 ];
@@ -41,7 +44,11 @@ const TABS = [
 // ---------- Zustand ----------
 
 const S = {
-  view: 'live',
+  view: 'heute',
+  prevView: null,
+  tread: null, // Laufband: {start, kmh, incline, segments, samples, workEnd}
+  treadDone: null,
+  restCache: null,
   settings: store.settings.get(),
   bpm: null,
   lastAt: 0,
@@ -80,13 +87,17 @@ function googleDays() {
   return store.google.days();
 }
 
-/** Ruhepuls: Median der letzten 7 Google-Tage, sonst Einstellung. */
+/** Ruhepuls: Median der letzten 7 Nächte (WHOOP-Import oder Google), sonst Einstellung. 60 s zwischengespeichert. */
 function restingInfo() {
-  const days = googleDays();
-  const keys = Object.keys(days).sort().slice(-7);
-  const values = keys.map((k) => days[k].restingHR).filter((v) => typeof v === 'number');
-  if (values.length) return { value: Math.round(C.percentile(values, 0.5)), source: `Google, Median aus ${values.length} Tagen` };
-  return { value: Number(S.settings.restingHR) || 60, source: 'deine Eingabe unter „Mehr“' };
+  if (S.restCache && Date.now() - S.restCache.at < 60000) return S.restCache.info;
+  const days = In.mergeDays(store.health.data().days, googleDays());
+  const keys = Object.keys(days).filter((k) => typeof days[k].rhr === 'number').sort().slice(-7);
+  const values = keys.map((k) => days[k].rhr);
+  const info = values.length
+    ? { value: Math.round(C.percentile(values, 0.5)), source: `Median aus ${values.length} Nächten (Import/Google)` }
+    : { value: Number(S.settings.restingHR) || 60, source: 'deine Eingabe unter „Mehr“' };
+  S.restCache = { at: Date.now(), info };
+  return info;
 }
 
 function profile() {
@@ -205,6 +216,7 @@ function ingest(bpm, t, { simulated = false, rr = [], contact = null } = {}) {
     S.rmssd = C.rmssd(S.rr.slice(-60));
   }
   if (S.session) C.accumulate(S.session.acc, bpm, t, profile());
+  if (S.tread) S.tread.samples.push({ t, bpm });
   if (S.view === 'atmen' && S.breath.mode === 'running') S.breath.hist.push(bpm);
   trackChanges(bpm);
   checkAlert(bpm, t);
@@ -286,12 +298,25 @@ function startSimulation() {
   simTimer = setInterval(() => {
     t += 1;
     let target = 72 + (Math.floor(t / 40) % 4 === 3 ? 10 : 0);
-    if (S.session) {
+    let k = 0.15;
+    if (S.tread) {
+      const p = profile();
+      const res = Math.max(20, p.maxHR - p.restingHR);
+      const seg = S.tread.workEnd ? null : S.tread.segments.at(-1);
+      if (seg && seg.kmh > 0.5) {
+        const mins = (Date.now() - seg.start) / 60000;
+        target = p.restingHR + res * Math.min(0.95, 0.08 + 0.06 * L.flatKmh(seg.kmh, seg.incline)) + 0.15 * mins;
+        k = 1 / 25;
+      } else {
+        target = p.restingHR + 22;
+        k = 1 / 40;
+      }
+    } else if (S.session) {
       const m = (Date.now() - S.session.start) / 60000;
       const warm = Math.min(1, m / 1.5);
       target = 60 + 40 * warm + (Math.floor((Date.now() - S.session.start) / 30000) % 2 === 0 ? 55 : 30) * warm;
     }
-    bpm += (target - bpm) * 0.15 + (Math.random() * 2.4 - 1.2);
+    bpm += (target - bpm) * k + (Math.random() * 2.4 - 1.2);
     ingest(Math.round(bpm), Date.now(), { simulated: true });
   }, 1000);
   updateWakeLock();
@@ -305,16 +330,17 @@ function stopSimulation() {
   S.bpm = null;
   S.lastAt = 0;
   if (S.session?.simulated) S.session = null;
+  S.tread = null;
   log('Simulation beendet', '#8A97A5');
   updateWakeLock();
 }
 
 // ---------- Sitzungen ----------
 
-function startSession(kind) {
+function startSession(kind, title) {
   const titles = { workout: 'Workout', free: 'Freie Messung', breathing: 'Atemübung' };
-  S.session = { kind, title: titles[kind], start: Date.now(), acc: C.newAccumulator(), simulated: S.simulating };
-  log(`${titles[kind]} gestartet`, '#4A9DFF');
+  S.session = { kind, title: title || titles[kind], start: Date.now(), acc: C.newAccumulator(), simulated: S.simulating };
+  log(`${S.session.title} gestartet`, '#4A9DFF');
 }
 
 function stopSession(save) {
@@ -521,7 +547,7 @@ function viewLive() {
         <div class="stat"><div class="v">${Math.round(sess.acc.kcal)}</div><div class="l">kcal</div></div>
         <div class="stat"><div class="v" style="color:#4A9DFF">${C.dec(C.accStrain(sess.acc))}</div><div class="l">Belastung</div></div>
       </div>
-      <div class="grid2"><button class="btn danger" data-act="session-discard">Verwerfen</button><button class="btn primary" data-act="session-save">Beenden &amp; sichern</button></div>
+      ${S.tread ? '<button class="btn primary block" data-act="go" data-view="laufband">Laufband-Monitor öffnen</button>' : '<div class="grid2"><button class="btn danger" data-act="session-discard">Verwerfen</button><button class="btn primary" data-act="session-save">Beenden &amp; sichern</button></div>'}
       <div class="tiny muted">Wichtig: Eine Webseite misst nur, solange sie offen und der Bildschirm an ist. Sperrst du das iPhone, entsteht eine Lücke.</div>
     </section>`;
   } else {
@@ -529,6 +555,7 @@ function viewLive() {
     sessionCard = `<section class="card stack" style="gap:10px">
       <h2 class="sec" style="margin:0 0 4px">Sitzung starten</h2>
       ${lf ? `<div class="banner ${lf.saved ? 'info' : 'warn'}">${esc(lf.title)}: ${Math.round(lf.minutes)} min, Ø ${lf.avg ? Math.round(lf.avg) : '–'} bpm, ${Math.round(lf.kcal)} kcal, Belastung ${C.dec(lf.strain)}${lf.saved ? ' – gesichert.' : ` – nicht gesichert (${esc(lf.reason)}).`}</div>` : ''}
+      <button class="choice" data-act="go" data-view="laufband">${I.run}<span style="flex:1"><span class="t">Laufband-Monitor</span><br><span class="d">Tempo, Drift, Anlaufzeit, Erholungspuls, Form-Check</span></span>${I.play}</button>
       <button class="choice" data-act="session-start" data-kind="workout" ${live ? '' : 'disabled'}>${I.run}<span style="flex:1"><span class="t">Workout</span><br><span class="d">Zonen, Kalorien, Belastung live</span></span>${I.play}</button>
       <button class="choice" data-act="go" data-view="atmen">${I.wind}<span style="flex:1"><span class="t">Atemübung</span><br><span class="d">Geführt, mit Live-Puls-Rückmeldung</span></span>${I.play}</button>
       <button class="choice" data-act="session-start" data-kind="free" ${live ? '' : 'disabled'}>${I.timer}<span style="flex:1"><span class="t">Freie Messung</span><br><span class="d">z. B. Meeting, Sauna, Arbeit</span></span>${I.play}</button>
@@ -704,6 +731,159 @@ function viewCoach() {
   </div>`;
 }
 
+// ---------- Laufband-Monitor ----------
+
+const round1 = (v) => Math.round(v * 10) / 10;
+const de1 = (v) => (Number.isFinite(v) ? C.dec(v, 1) : '–');
+
+function speedControls(kmh, incline) {
+  return `<div class="stack" style="gap:8px">
+    <div class="speed"><button data-act="tread-speed" data-d="-0.5" aria-label="Tempo minus 0,5">−0,5</button><button data-act="tread-speed" data-d="-0.1" aria-label="Tempo minus 0,1">−0,1</button>
+      <div class="val"><div class="num" style="font-size:32px;font-weight:800;line-height:1">${de1(kmh)}</div><div class="tiny muted">km/h · ${L.pace(kmh)} min/km</div></div>
+      <button data-act="tread-speed" data-d="0.1" aria-label="Tempo plus 0,1">+0,1</button><button data-act="tread-speed" data-d="0.5" aria-label="Tempo plus 0,5">+0,5</button></div>
+    <div class="speed"><span></span><button data-act="tread-incline" data-d="-0.5" aria-label="Steigung minus 0,5">−</button>
+      <div class="val"><div class="num" style="font-size:22px;font-weight:700">${de1(incline)} %</div><div class="tiny muted">Steigung</div></div>
+      <button data-act="tread-incline" data-d="0.5" aria-label="Steigung plus 0,5">+</button><span></span></div>
+  </div>`;
+}
+
+function treadSummary(d) {
+  const r = d.rep;
+  const effBest = r.efficiency.length ? r.efficiency.reduce((a, b) => (b.mpb > a.mpb ? b : a)) : null;
+  const rows = [
+    ['Strecke', `${C.dec(r.distanceKm, 2)} km`],
+    ['Dauer', `${Math.round(d.minutes)} min`],
+    ['Ø Puls', d.avg ? `${Math.round(d.avg)} bpm` : '–'],
+    ['Herz-Drift', r.drift ? `${r.drift.percent >= 0 ? '+' : '−'}${C.dec(Math.abs(r.drift.percent), 1)} % (${r.drift.rating})` : 'braucht ≥ 13 min gleiches Tempo'],
+    ['Anlaufzeit τ', r.meanTau ? `${Math.round(r.meanTau)} s` : r.kinetics.length ? `${Math.round(r.kinetics.at(-1).tau)} s (vorläufig)` : 'braucht Tempowechsel ≥ +0,8 km/h'],
+    ['Erholungspuls 1 min', r.recovery?.drop60 != null ? `−${Math.round(r.recovery.drop60)} bpm (${r.recovery.rating})` : 'nicht gemessen'],
+    ['Erholungspuls 2 min', r.recovery?.drop120 != null ? `−${Math.round(r.recovery.drop120)} bpm` : '–'],
+    ['Effizienz', effBest ? `${C.dec(effBest.mpb, 2)} m/Schlag bei ${de1(effBest.kmh)} km/h` : 'braucht Abschnitte ≥ 4 min'],
+    ['VO₂max (Schätzung)', d.vo2 ? `~${Math.round(d.vo2)} ml/kg/min` : '–'],
+  ];
+  return `<section class="card stack" style="gap:8px">
+    <div class="between"><h2 class="sec" style="margin:0">Letzter Lauf</h2><span class="pill ${d.saved ? 'ok' : 'warn'}">${d.saved ? 'gesichert' : `nicht gesichert${d.reason ? ` (${esc(d.reason)})` : ''}`}</span></div>
+    ${rows.map(([a, b]) => `<div class="between small"><span class="muted">${a}</span><span class="num" style="text-align:right">${esc(b)}</span></div>`).join('')}
+    ${d.fc ? `<div class="banner info">${esc(d.fc.text)}</div>` : ''}
+  </section>`;
+}
+
+function viewLaufband() {
+  const p = profile();
+  const tr = S.tread;
+  const live = hasSignal() && S.bpm !== null;
+  const bpm = live ? Math.round(S.bpm) : null;
+  if (!tr) {
+    const history = store.treadmill.all().slice(0, 8);
+    return `<div class="title-row"><h1>Laufband</h1></div>
+    <div class="stack">
+      ${S.treadDone ? treadSummary(S.treadDone) : ''}
+      ${live ? '' : `<section class="card">${connectionCard()}</section>`}
+      <section class="card stack" style="gap:12px">
+        <h2 class="sec" style="margin:0">Starttempo</h2>
+        ${speedControls(Number(S.settings.treadKmh) || 8, Number(S.settings.treadIncline) || 0)}
+        <button class="btn primary block" style="min-height:52px;font-size:17px" data-act="tread-start" ${live && !S.session ? '' : 'disabled'}>${I.play} Lauf starten</button>
+        ${!live ? '<div class="tiny muted">Braucht Live-Puls (oben verbinden oder die Simulation starten).</div>' : S.session ? '<div class="tiny muted">Erst die laufende Sitzung auf „Live“ beenden.</div>' : ''}
+        <div class="tiny muted">Die App kennt das Laufband-Tempo nicht von selbst: Tippe bei jeder Änderung auf + oder −. Für den Form-Check immer gleich beginnen (z. B. 5 min mit ${de1(Number(S.settings.treadKmh) || 8)} km/h) – dann vergleicht die App deinen Puls in Minute 4–5 mit früheren Läufen.</div>
+      </section>
+      ${history.length ? `<section class="card"><h2 class="sec">Frühere Läufe</h2>${history.map((h) => `<div class="between small" style="margin:7px 0"><span>${new Date(h.start).toLocaleDateString('de-DE', { day: 'numeric', month: 'short' })} · ${C.dec(h.distanceKm || 0, 1)} km</span><span class="muted num" style="text-align:right">${h.driftPct != null ? `Drift ${C.dec(h.driftPct, 1)} %` : ''}${h.tau ? ` · τ ${Math.round(h.tau)} s` : ''}${h.hrr60 != null ? ` · HRR ${Math.round(h.hrr60)}` : ''}${h.vo2 ? ` · VO₂ ${Math.round(h.vo2)}` : ''}</span></div>`).join('')}</section>` : ''}
+      <section class="card"><h2 class="sec">Was gemessen wird</h2><div class="small muted" style="line-height:1.5"><b>Anlaufzeit τ</b>: wie schnell dein Puls nach dem Schnellerstellen nachzieht (kürzer = fitter). <b>Herz-Drift</b>: Anstieg bei gleichem Tempo (unter 5 % = aerob stabil). <b>Meter pro Schlag</b>: Laufökonomie. <b>Erholungspuls</b>: Abfall 1 und 2 min nach Belastungsende (unter 12 Schlägen auffällig niedrig). <b>Form-Check</b>: Puls beim immer gleichen Aufwärmen. Alles aus dem Puls geschätzt – Tendenzen zum Vergleich mit dir selbst, keine Diagnose.</div></section>
+    </div>`;
+  }
+
+  const now = Date.now();
+  const samples5 = L.bin5s(tr.samples);
+  const sec = Math.floor((now - tr.start) / 1000);
+  const mmss = (x) => `${Math.floor(x / 60)}:${String(Math.floor(x % 60)).padStart(2, '0')}`;
+  const z = bpm !== null ? C.zone(bpm, p) : null;
+  const zColor = z === null ? '#8A97A5' : C.ZONE_COLORS[z];
+  const dist = L.distanceKm(tr.segments, tr.workEnd ?? now);
+  const trend = L.hrTrend(tr.samples, now, 90);
+  const lb = tr.workEnd ? null : L.liveBlock(samples5, tr.segments, now);
+  const kin = L.kinetics(samples5, tr.segments, tr.workEnd ?? now);
+  const lastKin = kin.at(-1);
+  const fv = L.formCheckValue({ start: tr.start, end: now, workEnd: tr.workEnd, samples: samples5, segments: tr.segments });
+  const fc = fv ? L.formCheck(fv, store.treadmill.all().map((e) => e.form).filter(Boolean)) : null;
+  let trendText = 'misst …';
+  let trendCol = 'var(--muted)';
+  if (trend !== null) {
+    if (trend > 3) [trendText, trendCol] = [`steigt (+${Math.round(trend)}/min)`, '#FF9F4A'];
+    else if (trend < -3) [trendText, trendCol] = [`fällt (${Math.round(trend)}/min)`, '#4A9DFF'];
+    else [trendText, trendCol] = [lb && lb.sec > 150 ? 'eingependelt' : 'stabil', '#2FD673'];
+  }
+  let recovery = '';
+  if (tr.workEnd) {
+    const since = (now - tr.workEnd) / 1000;
+    const peak = (() => {
+      const v = tr.samples.filter((s) => s.t >= tr.workEnd - 15000 && s.t < tr.workEnd).map((s) => s.bpm);
+      return v.length ? C.mean(v) : null;
+    })();
+    const rec = L.recovery(samples5, tr.workEnd);
+    recovery = `<section class="card stack" style="gap:10px;text-align:center">
+      <h2 class="sec" style="margin:0">Erholungspuls</h2>
+      <div class="num" style="font-size:44px;font-weight:800">${mmss(Math.max(0, 120 - since))}</div>
+      <div class="small">Stillstehen oder langsam gehen. ${peak && bpm ? `Seit Belastungsende <b>−${Math.max(0, Math.round(peak - bpm))} bpm</b>.` : ''}</div>
+      <div class="grid2"><div class="stat"><div class="v num">${rec?.drop60 != null ? `−${Math.round(rec.drop60)}` : '…'}</div><div class="l">nach 1 min</div></div><div class="stat"><div class="v num">${rec?.drop120 != null ? `−${Math.round(rec.drop120)}` : '…'}</div><div class="l">nach 2 min</div></div></div>
+    </section>`;
+  }
+  return `<div class="title-row"><h1>Laufband</h1>${S.simulating ? '<span class="pill warn">Simulation</span>' : '<span class="pill live">LIVE</span>'}</div>
+  <div class="stack">
+    <section class="card">
+      <div class="tread-big">
+        <div><div class="num" style="font-size:24px;font-weight:700">${mmss(sec)}</div><div class="tiny muted">Zeit</div></div>
+        <div><div class="num" style="font-size:52px;font-weight:800;line-height:1;color:${zColor}">${bpm ?? '–'}</div><div class="tiny" style="color:${zColor}">${bpm !== null ? esc(C.zoneLabel(z)) : 'kein Puls'}</div></div>
+        <div><div class="num" style="font-size:24px;font-weight:700">${C.dec(dist, 2)}</div><div class="tiny muted">km</div></div>
+      </div>
+      <div class="between small" style="margin-top:10px"><span class="muted">Puls-Trend</span><span style="color:${trendCol};font-weight:600">${trendText}</span></div>
+    </section>
+    ${tr.workEnd ? recovery : `<section class="card">${speedControls(tr.kmh, tr.incline)}</section>`}
+    ${lb ? `<section class="card"><h2 class="sec">Dieser Abschnitt · ${mmss(lb.sec)}</h2><div class="grid3">
+      <div class="stat"><div class="v num">${lb.avg ? Math.round(lb.avg) : '…'}</div><div class="l">Ø Puls ab Min. 2</div></div>
+      <div class="stat"><div class="v num">${lb.mpb ? C.dec(lb.mpb, 2) : '…'}</div><div class="l">Meter/Schlag</div></div>
+      <div class="stat"><div class="v num" style="color:${lb.drift ? (lb.drift.percent < 5 ? '#2FD673' : lb.drift.percent < 10 ? '#F5C542' : '#EF5350') : 'inherit'}">${lb.drift ? `${lb.drift.percent < 0 ? '−' : ''}${C.dec(Math.abs(lb.drift.percent), 1)} %` : '…'}</div><div class="l">Drift ${lb.drift ? '' : '(ab 13 min)'}</div></div>
+    </div></section>` : ''}
+    ${lastKin ? `<section class="card small"><b>Anlaufzeit</b> beim Wechsel ${de1(lastKin.fromKmh)} → ${de1(lastKin.toKmh)} km/h: <b>${Math.round(lastKin.tau)} s</b>${lastKin.provisional ? ' (vorläufig, Abschnitt noch kurz)' : ''}. Kürzer = Kreislauf passt sich schneller an.</section>` : ''}
+    ${fc ? `<section class="card small"><b>Form-Check</b> (Minute 4–5 bei ${de1(fc.kmh)} km/h: ${Math.round(fc.bpm)} bpm): ${esc(fc.text)}</section>` : ''}
+    ${tr.workEnd
+      ? '<div class="grid2"><button class="btn danger" data-act="tread-discard">Verwerfen</button><button class="btn primary" data-act="tread-save">Fertig &amp; sichern</button></div>'
+      : `<button class="btn primary block" style="min-height:52px" data-act="tread-cooldown">Belastung beenden → Erholungspuls messen</button>
+    <div class="grid2"><button class="btn danger" data-act="tread-discard">Verwerfen</button><button class="btn" data-act="tread-save">Ohne Erholung sichern</button></div>`}
+    <div class="tiny muted">Bildschirm anlassen: Sperrst du das iPhone, pausiert die Messung.</div>
+  </div>`;
+}
+
+function changeTread(patch) {
+  const tr = S.tread;
+  if (!tr || tr.workEnd) return;
+  Object.assign(tr, patch);
+  const now = Date.now();
+  const last = tr.segments.at(-1);
+  if (now - last.start < 4000) Object.assign(last, { kmh: tr.kmh, incline: tr.incline });
+  else tr.segments.push({ start: now, kmh: tr.kmh, incline: tr.incline });
+}
+
+function finishTread(save) {
+  const tr = S.tread;
+  if (!tr) return;
+  const end = Date.now();
+  const samples = L.bin5s(tr.samples);
+  const rep = L.report({ samples, segments: tr.segments, workEnd: tr.workEnd, end });
+  const form = L.formCheckValue({ start: tr.start, end, workEnd: tr.workEnd, samples, segments: tr.segments });
+  const fc = form ? L.formCheck(form, store.treadmill.all().map((e) => e.form).filter(Boolean)) : null;
+  const p = profile();
+  const vo2s = rep.efficiency.map((e) => In.vo2FromTreadmill(e.kmh, e.incline, e.bpm, p.restingHR, p.maxHR)).filter(Number.isFinite);
+  const vo2 = vo2s.length ? C.percentile(vo2s, 0.5) : null;
+  const result = stopSession(save);
+  const first = tr.segments[0];
+  S.settings = store.settings.set({ treadKmh: first.kmh, treadIncline: first.incline });
+  if (save && result?.saved) {
+    const best = rep.efficiency.length ? Math.max(...rep.efficiency.map((e) => e.mpb)) : null;
+    store.treadmill.add({ id: result.id, start: tr.start, end, distanceKm: rep.distanceKm, form, driftPct: rep.drift?.percent ?? null, tau: rep.meanTau, hrr60: rep.recovery?.drop60 ?? null, mpb: best, vo2, segments: tr.segments });
+  }
+  S.treadDone = save ? { rep, fc, vo2, minutes: (end - tr.start) / 60000, avg: result?.avg ?? null, saved: Boolean(result?.saved), reason: result?.reason } : null;
+  S.tread = null;
+}
+
 function viewMehr() {
   const s = S.settings;
   const ri = restingInfo();
@@ -735,7 +915,9 @@ function viewMehr() {
         <label class="field">Größe (cm)<input type="number" inputmode="numeric" min="120" max="230" data-set="heightCm" value="${esc(s.heightCm)}"></label>
         <label class="field">Ruhepuls (bpm)<input type="number" inputmode="numeric" min="30" max="110" data-set="restingHR" value="${esc(s.restingHR)}"></label>
         <label class="field">Maxpuls (leer = ${C.defaultMaxHR(Number(s.age) || 30)})<input type="number" inputmode="numeric" min="120" max="230" data-set="maxHR" value="${esc(s.maxHR)}"></label>
+        <label class="field">Schlafziel h (leer = ${C.hm(In.baseSleepNeed(Number(s.age) || 30))})<input type="text" inputmode="decimal" data-set="sleepGoalH" value="${esc(s.sleepGoalH)}" placeholder="z. B. 8"></label>
       </div>
+      <div class="tiny muted">Maxpuls am besten selbst messen (höchster Wert bei einem harten Bergauf-Intervall). Die Formel kann um ±10 Schläge danebenliegen – das verschiebt Zonen und die VO₂max-Schätzung.</div>
       <div class="tiny muted">Verwendeter Ruhepuls: ${ri.value} bpm (${esc(ri.source)}).</div>
     </section>
 
@@ -775,13 +957,31 @@ function viewMehr() {
   </div>`;
 }
 
-const VIEWS = { live: viewLive, stress: viewStress, koerper: () => K.view(S.settings), atmen: viewAtmen, coach: viewCoach, mehr: viewMehr };
+const VIEWS = {
+  heute: () => Hx.viewHeute(S.settings, profile()),
+  live: viewLive,
+  stress: viewStress,
+  koerper: () => K.view(S.settings),
+  coach: viewCoach,
+  mehr: viewMehr,
+  // Unterseiten ohne eigenen Tab
+  atmen: viewAtmen,
+  laufband: viewLaufband,
+  trends: () => Hx.viewTrends(S.settings, profile()),
+  bericht: () => Hx.viewBericht(S.settings, profile()),
+};
+const TAB_IDS = TABS.map((t) => t[0]);
+const PARENT = { atmen: 'stress', laufband: 'live', trends: 'heute', bericht: 'heute' };
+const TAB_LABEL = Object.fromEntries(TABS.map((t) => [t[0], t[1]]));
 
 function render() {
   const main = $('#main');
-  main.innerHTML = VIEWS[S.view]();
+  const sub = !TAB_IDS.includes(S.view);
+  const backTo = sub ? (S.prevView && S.prevView !== S.view ? S.prevView : PARENT[S.view]) : null;
+  main.innerHTML = (sub ? Hx.backButton(backTo, TAB_LABEL[backTo] || 'Zurück') : '') + VIEWS[S.view]();
   $('#alert').innerHTML = S.alert ? `<div class="banner err" role="alert">${esc(S.alert)} <button class="btn" style="min-height:32px;margin-left:8px" data-act="alert-close">OK</button></div>` : '';
-  document.querySelectorAll('nav.tabs button').forEach((b) => b.setAttribute('aria-current', b.dataset.view === S.view ? 'page' : 'false'));
+  const active = sub ? PARENT[S.view] : S.view;
+  document.querySelectorAll('nav.tabs button').forEach((b) => b.setAttribute('aria-current', b.dataset.view === active ? 'page' : 'false'));
   if (S.view === 'coach') {
     const chat = $('#chat');
     if (chat) chat.lastElementChild?.scrollIntoView({ block: 'end' });
@@ -794,12 +994,19 @@ function tick() {
     const elapsed = (Date.now() - S.breath.start) / 1000;
     if (elapsed >= S.breath.minutes * 60) finishBreathing();
   }
-  if (['live', 'stress', 'atmen'].includes(S.view)) render();
+  if (S.tread?.workEnd && Date.now() - S.tread.workEnd >= 135000) {
+    finishTread(true);
+    log('Erholungspuls gemessen – Lauf gesichert', '#4A9DFF');
+  }
+  if (['live', 'stress', 'atmen', 'laufband'].includes(S.view)) render();
 }
 
 // ---------- Aktionen ----------
 
 function go(view) {
+  if (!VIEWS[view]) view = 'heute';
+  if (TAB_IDS.includes(S.view) && !TAB_IDS.includes(view)) S.prevView = S.view;
+  else if (TAB_IDS.includes(view)) S.prevView = null;
   S.view = view;
   if (location.hash !== `#${view}`) history.replaceState(null, '', `#${view}`);
   render();
@@ -866,6 +1073,7 @@ function coachContext() {
     day: analyze(todayKey),
     google: { today: days[todayKey] || null, avgRestingHR: avg((d) => d.restingHR), avgHrv: avg((d) => d.hrv), avgSleep: avg((d) => d.mainSleepMinutes) },
     sessionsToday: store.sessions.all().filter((s) => C.dayKey(s.start) === todayKey),
+    insights: Hx.coachSummary(S.settings, profile()),
   };
 }
 
@@ -958,7 +1166,46 @@ const actions = {
     S.refCache = null;
   },
   'alert-close': () => (S.alert = null),
+  'tread-start': () => {
+    if (!hasSignal() || S.session) return;
+    const now = Date.now();
+    const kmh = Number(S.settings.treadKmh) || 8;
+    const incline = Number(S.settings.treadIncline) || 0;
+    startSession('workout', 'Laufband');
+    S.tread = { start: now, kmh, incline, segments: [{ start: now, kmh, incline }], samples: [], workEnd: null };
+    S.treadDone = null;
+  },
+  'tread-speed': (el) => {
+    const d = Number(el.dataset.d);
+    if (!S.tread) {
+      S.settings = store.settings.set({ treadKmh: C.clamp(round1((Number(S.settings.treadKmh) || 8) + d), 1, 25) });
+      return;
+    }
+    changeTread({ kmh: C.clamp(round1(S.tread.kmh + d), 0, 25) });
+  },
+  'tread-incline': (el) => {
+    const d = Number(el.dataset.d);
+    if (!S.tread) {
+      S.settings = store.settings.set({ treadIncline: C.clamp(round1((Number(S.settings.treadIncline) || 0) + d), 0, 15) });
+      return;
+    }
+    changeTread({ incline: C.clamp(round1(S.tread.incline + d), 0, 15) });
+  },
+  'tread-cooldown': () => {
+    const tr = S.tread;
+    if (!tr || tr.workEnd) return;
+    tr.workEnd = Date.now();
+    tr.segments.push({ start: tr.workEnd, kmh: 0, incline: tr.incline });
+    tr.kmh = 0;
+    log('Belastung beendet – Erholungspuls läuft 2 min', '#4A9DFF');
+  },
+  'tread-save': () => finishTread(true),
+  'tread-discard': () => {
+    if (!confirm('Diesen Lauf verwerfen?')) return;
+    finishTread(false);
+  },
   ...K.actions,
+  ...Hx.actions,
 };
 
 function bind() {
@@ -978,6 +1225,7 @@ function bind() {
     const value = el.type === 'checkbox' ? el.checked : el.value;
     S.settings = store.settings.set({ [key]: value });
     S.refCache = null;
+    S.restCache = null;
     if (key === 'keepScreenOn') updateWakeLock();
     if (key === 'googleClientId') G.prepare(value);
     if (el.type === 'checkbox' || el.tagName === 'SELECT' || key === 'googleClientId') render();
@@ -987,11 +1235,23 @@ function bind() {
     if (!el || !el.files?.length) return;
     const files = [...el.files];
     el.value = '';
-    K.importFiles(files, render);
+    K.importFiles(files, () => {
+      S.restCache = null;
+      S.refCache = null;
+      render();
+    });
   });
-  document.body.addEventListener('toggle', (ev) => K.rememberOpen(ev.target), true);
+  document.body.addEventListener(
+    'toggle',
+    (ev) => {
+      K.rememberOpen(ev.target);
+      Hx.rememberOpen(ev.target);
+    },
+    true,
+  );
   document.body.addEventListener('input', (ev) => {
     if (ev.target.id === 'coach-input') S.coach.draft = ev.target.value;
+    if (ev.target.id === 'doctor-notes') store.notes.set(ev.target.value);
   });
   document.body.addEventListener('submit', (ev) => {
     if (ev.target.dataset.form !== 'coach') return;
@@ -1032,6 +1292,7 @@ function init() {
   $('#tabs').innerHTML = TABS.map(([v, label, icon]) => `<button data-view="${v}" aria-current="false">${icon}${label}</button>`).join('');
   const v = location.hash.slice(1);
   if (VIEWS[v]) S.view = v;
+  if (!TAB_IDS.includes(S.view)) S.prevView = PARENT[S.view];
   bind();
   render();
   G.prepare(S.settings.googleClientId);

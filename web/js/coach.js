@@ -39,6 +39,14 @@ export function facts(ctx) {
   if (g.today?.mainSleepMinutes) lines.push(`Schlaf letzte Nacht: ${hm(g.today.mainSleepMinutes)} h.`);
   if (g.avgSleep) lines.push(`Schlaf Ø 7 Nächte: ${hm(g.avgSleep)} h.`);
   if (g.today?.steps) lines.push(`Schritte heute: ${g.today.steps}.`);
+  const ins = ctx.insights || {};
+  if (ins.readiness) {
+    const r = ins.readiness;
+    lines.push(`Bereitschaft (eigene Formel, 0–100): ${r.score} für die Nacht zum ${r.key}${r.stale ? ' (veraltet)' : ''}${r.provisional ? ', vorläufig' : ''}; ${r.parts.map((p) => `${p.label} ${Math.round(p.value)} ${p.unit} (Vergleich ${Math.round(p.baseline)})`).join(', ')}.`);
+  }
+  if (ins.plan) lines.push(`Trainingsempfehlung heute: ${ins.plan.title}${ins.plan.hr ? ` (${ins.plan.hr[0]}–${ins.plan.hr[1]} bpm)` : ''}.`);
+  if (ins.sleep && ins.sleep.debt !== null) lines.push(`Schlafschuld 7 Tage: ${hm(ins.sleep.debt)} h; Schlafbedarf heute Nacht ~${hm(ins.sleep.tonight)} h.`);
+  if (ins.acwr?.ratio) lines.push(`Belastungsverhältnis akut/chronisch: ${dec(ins.acwr.ratio, 2)}.`);
   if (ctx.sessionsToday?.length) {
     lines.push(`Live-Sitzungen heute: ${ctx.sessionsToday.map((s) => `${s.title} ${Math.round(s.minutes)} min, Belastung ${dec(s.strain)}`).join('; ')}.`);
   }
@@ -53,6 +61,16 @@ export function rulesAnswer(question, ctx) {
   const g = ctx.google || {};
   const missingGoogle = 'Dafür fehlen mir Werte von Google (Ruhepuls, HRV, Schlaf). Verbinde Google Health unter „Mehr“ – oder trag deinen Ruhepuls dort selbst ein.';
 
+  const ins = ctx.insights || {};
+  if (has(q, ['erhol', 'recovery', 'fit heute', 'bereit']) && ins.readiness) {
+    const r = ins.readiness;
+    const word = r.band === 'gruen' ? 'Gut erholt' : r.band === 'gelb' ? 'Mittel erholt' : 'Eher nicht erholt';
+    return `${word}: Bereitschaft ${r.score} von 100 (Nacht zum ${r.key.slice(8, 10)}.${r.key.slice(5, 7)}.). ${r.parts.map((p) => `${p.label} ${p.key === 'sleep' ? `${hm(p.value)} h` : `${Math.round(p.value)} ${p.unit}`}`).join(', ')}.${r.stale ? ' Achtung: Das ist nicht die letzte Nacht – neue Daten laden.' : ''}${r.provisional ? ' Noch vorläufig (wenige Vergleichsnächte).' : ''} Eigene Formel, keine Messung von „Erholung“.`;
+  }
+  if (has(q, ['trainier', 'training', 'workout', 'hart']) && ins.plan && ins.plan.level !== 'offen') {
+    const p = ins.plan;
+    return `${p.title}. ${p.text}${p.hr ? ` Puls etwa ${p.hr[0]}–${p.hr[1]} bpm.` : ''}${p.reasons.length ? ` (Grund: ${p.reasons.join(', ')}.)` : ''}`;
+  }
   if (has(q, ['erhol', 'recovery', 'fit heute'])) {
     if (!g.today?.hrv && !g.today?.restingHR) return missingGoogle;
     const parts = [];

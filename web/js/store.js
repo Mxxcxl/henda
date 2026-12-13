@@ -35,6 +35,10 @@ export const DEFAULT_SETTINGS = {
   googleClientId: '',
   claudeKey: '',
   pulsoidToken: '',
+  pal: 1.55,
+  sleepGoalH: '',
+  treadKmh: 8,
+  treadIncline: 1,
 };
 
 export const settings = {
@@ -138,6 +142,45 @@ export const health = {
   },
   clear() {
     ['health.data', 'health.dna', 'health.labs', 'health.body'].forEach((k) => localStorage.removeItem(PREFIX + k));
+  },
+};
+
+/** Tages-Check-in: {"2026-12-08": {habits: {koffein: true, …}, mood: 1–5, energy: 1–5, t}}. */
+export const checkins = {
+  all() {
+    return read('checkins', {});
+  },
+  set(date, patch) {
+    const all = this.all();
+    const next = { ...(all[date] || { habits: {} }), ...patch, t: Date.now() };
+    all[date] = next;
+    const keys = Object.keys(all).sort();
+    while (keys.length > 400) delete all[keys.shift()];
+    write('checkins', all);
+    return next;
+  },
+};
+
+/** Laufband-Läufe (Zusammenfassung + Tempo-Abschnitte für den Form-Check), neueste zuerst. */
+export const treadmill = {
+  all() {
+    return read('treadmill', []);
+  },
+  add(entry) {
+    write('treadmill', [entry, ...this.all().filter((e) => e.id !== entry.id)].slice(0, 120));
+  },
+  remove(id) {
+    write('treadmill', this.all().filter((e) => e.id !== id));
+  },
+};
+
+/** Eigene Notizen für den Arztbericht. */
+export const notes = {
+  get() {
+    return read('notes', '');
+  },
+  set(text) {
+    write('notes', String(text || '').slice(0, 4000));
   },
 };
 

@@ -3,6 +3,8 @@
 
 import * as store from './store.js';
 import * as H from './health.js';
+import * as I from './insights.js';
+import { defaultMaxHR, dayKey } from './core.js';
 import { listZip } from './unzip.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -30,12 +32,8 @@ function context(settings) {
   const labEntries = store.health.labs();
   const body = store.health.body();
   const labs = H.latestLabs(labEntries);
-  // Google-Tage ergänzen Ruhepuls/HRV, wo kein WHOOP-Wert existiert.
-  const days = { ...data.days };
-  for (const [k, g] of Object.entries(store.google.days())) {
-    const d = days[k] || {};
-    days[k] = { ...d, rhr: d.rhr ?? g.restingHR ?? null, hrv: d.hrv ?? g.hrv ?? null, sleepMin: d.sleepMin ?? g.mainSleepMinutes ?? null };
-  }
+  // Google-Tage ergänzen Ruhepuls/HRV/Schlaf, wo kein WHOOP-Wert existiert.
+  const days = I.mergeDays(data.days, store.google.days());
   return { data, dna, labEntries, labs, body, days, settings };
 }
 
@@ -111,6 +109,62 @@ function cardLoad(ctx) {
     <div class="small"><b>${label}.</b> Grün: 0,8–1,3. Über 1,5 steigt das Verletzungsrisiko.</div>
     ${l.lateHard ? `<div class="small">${l.lateHard} harte Einheiten endeten nach 22 Uhr – das verschiebt den Schlaf.</div>` : ''}
     <div class="tiny muted">Belastung = Minuten × Pulszone (Edwards-TRIMP) aus deinen importierten Trainings.</div>
+  </section>`;
+}
+
+function cardFitness(ctx) {
+  const s = ctx.settings;
+  const age = Number(s.age) || 30;
+  const rhrs = Object.keys(ctx.days).sort().slice(-14).map((k) => ctx.days[k].rhr).filter(Number.isFinite);
+  const rest = rhrs.length >= 3 ? H.median(rhrs) : Number(s.restingHR) || null;
+  const measured = Number(s.maxHR) > 0;
+  const maxHR = measured ? Number(s.maxHR) : defaultMaxHR(age);
+  const uth = I.vo2maxUth(maxHR, rest);
+  const runs = store.treadmill.all().filter((e) => Number.isFinite(e.vo2)).slice(0, 5);
+  const tread = runs.length ? H.median(runs.map((e) => e.vo2)) : null;
+  const vo2 = tread ?? uth;
+  if (!vo2) return '';
+  const fa = I.fitnessAge(vo2, s.sex);
+  const norm = I.vo2Norm(age, s.sex);
+  const items = I.trainingItems(ctx.data.workouts, store.sessions.all(), dayKey);
+  const ff = I.fitnessFatigue(items, today());
+  const pct = Math.round((vo2 / norm - 1) * 100);
+  return `<section class="card stack" style="gap:8px">
+    <h2 class="sec" style="margin:0">Fitness</h2>
+    <div class="grid3">
+      <div class="stat"><div class="v num">${fmt(vo2)}</div><div class="l">VO₂max (ml/kg/min)</div></div>
+      <div class="stat"><div class="v num" style="color:${fa <= age ? 'var(--green)' : '#F5C542'}">${fa <= 19 ? '< 20' : fa}</div><div class="l">Fitnessalter</div></div>
+      <div class="stat"><div class="v num">${pct >= 0 ? '+' : ''}${pct} %</div><div class="l">vs. Ø ${age} J.</div></div>
+    </div>
+    <div class="tiny muted">${tread ? `Aus ${runs.length} Laufband-Läufen (Puls gegen Tempo, ACSM-Formel).` : `Aus Ruhepuls ${fmt(rest)} und Maxpuls ${maxHR}${measured ? '' : ' (geschätzt – trag deinen gemessenen Maxpuls unter „Mehr“ ein)'} nach Uth (±10–15 %). Genauer: ein paar Läufe mit dem Laufband-Monitor.`} Vergleich: Durchschnitt gesunder Norweger (HUNT-Studie). Ein Labortest ist genauer.</div>
+    ${ff ? `<div class="divider"></div><div class="grid3">
+      <div class="stat"><div class="v num">${fmt(ff.ctl)}</div><div class="l">Fitness (42 T.)</div></div>
+      <div class="stat"><div class="v num">${fmt(ff.atl)}</div><div class="l">Ermüdung (7 T.)</div></div>
+      <div class="stat"><div class="v num">${ff.tsbPct === null || ff.verdict === 'veraltet' ? '–' : `${ff.tsbPct > 0 ? '+' : ''}${fmt(ff.tsbPct)} %`}</div><div class="l">Form</div></div>
+    </div><div class="small">${esc(I.FORM_TEXT[ff.verdict])}</div>` : ''}
+  </section>`;
+}
+
+function cardEnergy(ctx) {
+  const s = ctx.settings;
+  const lastW = [...ctx.body].filter((b) => Number.isFinite(b.weight)).sort((a, b) => a.date.localeCompare(b.date)).at(-1);
+  const weightKg = lastW?.weight ?? Number(s.weightKg);
+  const e = I.energy({ weightKg, heightCm: Number(s.heightCm), age: Number(s.age) || 30, sex: s.sex, pal: Number(s.pal) || 1.55 });
+  if (!e) return '';
+  const trend = I.weightTrend(ctx.body, today());
+  const h = Number(s.heightCm) / 100;
+  const lean = h && weightKg / (h * h) < 20.5;
+  return `<section class="card stack" style="gap:8px">
+    <h2 class="sec" style="margin:0">Energie & Protein</h2>
+    <label class="field">Alltag & Sport<select data-set="pal">${I.PAL.map((p) => `<option value="${p.v}" ${Number(s.pal) === p.v ? 'selected' : ''}>${esc(p.label)}</option>`).join('')}</select></label>
+    <div class="grid3">
+      <div class="stat"><div class="v num">${fmt(e.bmr)}</div><div class="l">Grundumsatz</div></div>
+      <div class="stat"><div class="v num">${fmt(e.tdee)}</div><div class="l">Erhaltung kcal</div></div>
+      <div class="stat"><div class="v num">${fmt(e.proteinLo)}–${fmt(e.proteinHi)}</div><div class="l">Protein g/Tag</div></div>
+    </div>
+    <div class="small">${lean ? `Bei deinem Gewicht: mindestens <b>${fmt(e.tdee)} kcal</b> (Erhaltung), für Muskelaufbau eher <b>${fmt(e.gain)} kcal</b>. Ein Defizit ist nicht sinnvoll.` : `Erhalten: ~${fmt(e.tdee)} kcal · Aufbau: ~${fmt(e.gain)} kcal · Abnehmen: ~${fmt(e.cut)} kcal.`} Fett mindestens ${fmt(e.fatMin)} g/Tag.</div>
+    ${trend ? `<div class="small">Dein Gewicht (${trend.n} Messungen, ${trend.spanDays} Tage): <b>${trend.perWeek > 0 ? '+' : ''}${fmt(trend.perWeek, 2)} kg/Woche</b> ≈ ${trend.kcalPerDay < 0 ? `${fmt(-trend.kcalPerDay)} kcal/Tag unter` : `${fmt(trend.kcalPerDay)} kcal/Tag über`} deinem Bedarf.${lean && trend.perWeek < -0.2 ? ' <span style="color:#F5C542">Du nimmst weiter ab – mehr essen.</span>' : ''}</div>` : '<div class="tiny muted">Wiege dich 2–3× pro Woche (morgens, nüchtern): Ab 3 Messungen über ≥ 10 Tage zeigt die App, wie viel du wirklich über oder unter deinem Bedarf isst.</div>'}
+    <div class="tiny muted">Formel (Mifflin-St Jeor × Aktivität) liegt bei vielen Menschen ±10 % daneben – der Gewichtstrend ist der ehrlichere Maßstab (7700 kcal ≈ 1 kg, grobe Näherung).</div>
   </section>`;
 }
 
@@ -198,15 +252,17 @@ function cardDNA(ctx) {
 
 export function view(settings) {
   const ctx = context(settings);
-  return `<div class="title-row"><h1>Körper</h1></div>
+  return `<div class="title-row"><h1>Körper</h1><button class="btn" style="min-height:36px" data-act="go" data-view="bericht">Arztbericht</button></div>
   <div class="stack">
     ${cardRecs(ctx)}
     ${cardWarning(ctx)}
     ${cardSleep(ctx)}
     ${cardLoad(ctx)}
+    ${cardFitness(ctx)}
     ${cardHabits(ctx)}
     ${cardLabs(ctx)}
     ${cardBody(ctx)}
+    ${cardEnergy(ctx)}
     ${cardDNA(ctx)}
     ${cardImport(ctx)}
     <section class="card stack" style="gap:8px"><div class="tiny muted">Hinweise und Rechnungen sind keine Diagnose und ersetzen keinen Arzt. Alles liegt nur in diesem Browser.</div><button class="btn danger" data-act="health-clear">Körper-Daten löschen</button></section>
