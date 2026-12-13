@@ -106,6 +106,11 @@ public enum Pulsoid {
     public struct Reading: Equatable, Sendable {
         public var bpm: Int
         public var measuredAt: Date?
+
+        public init(bpm: Int, measuredAt: Date? = nil) {
+            self.bpm = bpm
+            self.measuredAt = measuredAt
+        }
     }
 
     /// Nachricht `{"measured_at": 1625310655000, "data": {"heart_rate": 72}}` lesen.
