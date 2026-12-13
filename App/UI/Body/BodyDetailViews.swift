@@ -211,14 +211,14 @@ struct DNAListView: View {
         List {
             if let dna = model.bodyFile.dna {
                 Section {
-                    Text(model.loc("Quelle: \(dna.format), eingelesen \(Fmt.dayShort(DayKey.string(from: dna.importedAt))). Gespeichert sind nur diese \(DNAPanel.variants.count) Varianten. Ein Verbraucherchip ist kein klinischer Test – Auffälliges ärztlich bestätigen lassen.", "Source: \(dna.format), imported \(Fmt.dayShort(DayKey.string(from: dna.importedAt))). Only these \(DNAPanel.variants.count) variants are stored. A consumer chip is not a clinical test – confirm anything notable with a doctor."))
+                    Text(model.loc("Quelle: \(dna.format) · eingelesen \(Fmt.dayShort(DayKey.string(from: dna.importedAt)))\nGespeichert sind nur diese \(DNAPanel.variants.count) Varianten. Ein Verbraucherchip ist kein klinischer Test – Auffälliges ärztlich bestätigen lassen.", "Source: \(dna.format) · imported \(Fmt.dayShort(DayKey.string(from: dna.importedAt)))\nOnly these \(DNAPanel.variants.count) variants are stored. A consumer chip is not a clinical test – confirm anything notable with a doctor."))
                         .font(.footnote)
                         .foregroundStyle(Theme.textSecondary)
                 }
             }
             ForEach(DNAPanel.categories, id: \.self) { category in
                 Section(category) {
-                    ForEach(findings.filter { $0.variant.category == category }) { finding in
+                    ForEach(findings.filter { $0.variant.category == category }.sorted { rank($0.flag) < rank($1.flag) }) { finding in
                         VStack(alignment: .leading, spacing: 4) {
                             HStack {
                                 Text(finding.variant.gene)
@@ -252,6 +252,16 @@ struct DNAListView: View {
         .confirmationDialog(model.loc("Gendaten von diesem iPhone entfernen?", "Remove gene data from this iPhone?"), isPresented: $confirmRemove, titleVisibility: .visible) {
             Button(model.loc("Entfernen", "Remove"), role: .destructive) { model.removeDNA() }
             Button(model.loc("Abbrechen", "Cancel"), role: .cancel) {}
+        }
+    }
+
+    /// Reihenfolge in der Liste: Auffälliges zuerst, nicht Gelesenes zuletzt.
+    private func rank(_ flag: DNAFlag) -> Int {
+        switch flag {
+        case .attention: return 0
+        case .good: return 1
+        case .neutral: return 2
+        case .unknown: return 3
         }
     }
 

@@ -6,6 +6,12 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+### Web-App 1.4.2 und iPhone-App
+
+- Gene: MTHFR C677T gilt erst bei zwei Kopien als „beachten“ (bei einer Kopie sagt der
+  Text selbst „ohne Bedeutung“). Gleich in Web-App und iPhone-App.
+- iPhone-App: Gene-Liste zeigt Auffälliges zuerst und nicht Gelesenes zuletzt.
+
 ### Web-App 1.4.1 – Fehlerbehebung Live-Tab
 
 - **Pulsoid-Token ließ sich nicht eingeben:** Der Live-Tab zeichnete sich jede Sekunde

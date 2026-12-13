@@ -29,7 +29,7 @@ struct TodayPlanCard: View {
 
                     HStack(spacing: 8) {
                         if let target = plan.targetStrain {
-                            PillBadge(text: model.loc("Strain-Ziel \(BodyFormat.de(target, 1))", "Strain target \(BodyFormat.de(target, 1))"), color: Theme.strainBlue)
+                            PillBadge(text: model.loc("Strain-Ziel ", "Strain target ") + String(format: "%.1f", target), color: Theme.strainBlue)
                         }
                         if plan.stale {
                             PillBadge(text: model.loc("Daten von gestern", "Yesterday's data"), color: Theme.yellow)

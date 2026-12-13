@@ -84,8 +84,14 @@ jobs:
             xcrun simctl terminate "$UDID" de.vitalcockpit.app 2>/dev/null || true
             xcrun simctl launch "$UDID" de.vitalcockpit.app -hendaScreenshotDemo \
               -AppleLanguages "(de)" -AppleLocale de_DE -hendaOpen "$1"
-            sleep "${3:-7}"
+            sleep "${3:-9}"
             xcrun simctl io "$UDID" screenshot "shots/$2.png"
+            # Noch im schwarzen Startbild (kleine Datei)? Kurz warten und neu fotografieren.
+            for i in 1 2 3; do
+              [ "$(stat -f%z "shots/$2.png")" -gt 150000 ] && break
+              sleep 5
+              xcrun simctl io "$UDID" screenshot "shots/$2.png"
+            done
           }
           shot "henda://heute" 01-heute 12
           shot "henda://koerper" 02-koerper
@@ -101,6 +107,18 @@ jobs:
           shot "henda://coach" 12-coach
           shot "henda://mehr" 13-mehr
           ls -lh shots
+
+      - name: Crash reports
+        if: always()
+        run: |
+          found=$(ls ~/Library/Logs/DiagnosticReports/ 2>/dev/null | grep -i -E "VitalCockpit|Henda" || true)
+          if [ -n "$found" ]; then
+            echo "::warning::Absturzberichte gefunden"
+            echo "$found"
+            for f in $found; do head -60 ~/Library/Logs/DiagnosticReports/"$f"; done
+          else
+            echo "Keine Absturzberichte der App."
+          fi
 
       - name: Upload build log
         if: always()
