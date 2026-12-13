@@ -35,6 +35,9 @@ final class AppModel {
         static let hiddenModules = "dashboard.hiddenModules"
         static let language = "app.language"
         static let coachEngine = "coach.engine"
+        static let appleHealthEnabled = "appleHealth.enabled"
+        static let healthSourceMode = "appleHealth.sourceMode"
+        static let appleHealthLastSync = "appleHealth.lastSync"
     }
 
     /// Identifier des Hintergrund-Sync-Tasks (muss in Info.plist unter
@@ -130,10 +133,10 @@ final class AppModel {
     // MARK: - Laufzeit-Zustand
 
     private(set) var syncing = false
-    private(set) var syncMessage = ""
-    private(set) var syncFraction: Double = 0
+    var syncMessage = ""
+    var syncFraction: Double = 0
     var lastError: String?
-    private(set) var syncLog: [SyncLogEntry] = []
+    var syncLog: [SyncLogEntry] = []
     var selectedDayKey: String
     private(set) var profileName: String?
     /// Tag, für den das Morgen-Journal-Popup gezeigt werden soll (i. d. R. gestern).
@@ -204,6 +207,29 @@ final class AppModel {
         didSet { defaults.set(coachEngine.rawValue, forKey: Keys.coachEngine) }
     }
     let coachURL: URL
+
+    // MARK: - Apple Health / Apple Watch (Logik in AppModel+AppleHealth.swift)
+
+    /// Apple Health als Datenquelle aktiv (der Nutzer hat es eingeschaltet).
+    var appleHealthEnabled: Bool {
+        didSet { defaults.set(appleHealthEnabled, forKey: Keys.appleHealthEnabled) }
+    }
+    /// Welche Quelle bei gemeinsamen Werten Vorrang hat.
+    var healthSourceMode: HealthSourceMode {
+        didSet { defaults.set(healthSourceMode.rawValue, forKey: Keys.healthSourceMode) }
+    }
+    var appleHealthLastSync: Date? {
+        didSet {
+            if let appleHealthLastSync {
+                defaults.set(appleHealthLastSync.timeIntervalSince1970, forKey: Keys.appleHealthLastSync)
+            } else {
+                defaults.removeObject(forKey: Keys.appleHealthLastSync)
+            }
+        }
+    }
+    /// Letzter Fehler der Apple-Health-Anbindung (z. B. fehlende Berechtigung).
+    var appleHealthError: String?
+    let appleHealth = AppleHealthSource()
     /// Aktiver Tab (für Sprünge, z. B. „Frag den Coach“ aus dem Stress-Monitor).
     var selectedTab: AppTab = .today
     /// Vorbelegte Frage für den Coach-Tab.
@@ -247,6 +273,9 @@ final class AppModel {
         notificationsEnabled = defaults.bool(forKey: Keys.notifications)
         connectedAt = (defaults.object(forKey: Keys.connectedAt) as? Double).map(Date.init(timeIntervalSince1970:))
         coachEngine = defaults.string(forKey: Keys.coachEngine).flatMap(CoachEngine.init(rawValue:)) ?? .automatic
+        appleHealthEnabled = defaults.bool(forKey: Keys.appleHealthEnabled)
+        healthSourceMode = defaults.string(forKey: Keys.healthSourceMode).flatMap(HealthSourceMode.init(rawValue:)) ?? .appleHealth
+        appleHealthLastSync = (defaults.object(forKey: Keys.appleHealthLastSync) as? Double).map(Date.init(timeIntervalSince1970:))
         selectedDayKey = DayKey.today()
 
         // Modul-Reihenfolge laden; neue Module (künftiger Versionen) hinten anfügen.
@@ -256,6 +285,8 @@ final class AppModel {
             // Der Tagesplan gehört direkt unter die Übersicht, alles andere ans Ende.
             if module == .plan, let overview = order.firstIndex(of: .overview) {
                 order.insert(module, at: overview + 1)
+            } else if module == .heart, let recovery = order.firstIndex(of: .recovery) {
+                order.insert(module, at: recovery + 1)
             } else {
                 order.append(module)
             }
@@ -619,7 +650,7 @@ final class AppModel {
 
     func syncNow(daysBackOverride: Int? = nil, hrDaysBackOverride: Int? = nil) async {
         guard !syncing else { return }
-        guard isConnected else {
+        guard isConnected || appleHealthEnabled else {
             lastError = AuthError.notConnected.errorDescription
             return
         }
@@ -644,6 +675,31 @@ final class AppModel {
             }
         }
 
+        var hadWarnings = false
+        if isConnected {
+            hadWarnings = await syncGoogle(daysBackOverride: daysBackOverride, hrDaysBackOverride: hrDaysBackOverride)
+        } else {
+            syncLog = []
+        }
+        if appleHealthEnabled {
+            hadWarnings = await syncAppleHealth(
+                daysBack: daysBackOverride ?? daysBack,
+                hrDaysBack: hrDaysBackOverride ?? hrDaysBack
+            ) || hadWarnings
+        }
+        lastSyncAt = Date()
+        recomputeAll()
+
+        if hadWarnings {
+            lastError = "Sync mit Warnungen abgeschlossen – Details im Sync-Protokoll."
+        }
+
+        rescheduleRoutineNotifications()
+        maybeShowJournalPrompt()
+    }
+
+    /// Google-Health-Teil des Syncs. Liefert true bei Warnungen.
+    private func syncGoogle(daysBackOverride: Int?, hrDaysBackOverride: Int?) async -> Bool {
         let client = HealthAPIClient(auth: auth, config: oauthConfig)
         let engine = SyncEngine(client: client)
 
@@ -680,15 +736,7 @@ final class AppModel {
         store.replaceAll(hr.updatedDays)
         store.save()
         syncLog = daily.log + hr.log
-        lastSyncAt = Date()
-        recomputeAll()
-
-        if daily.hadErrors || hr.hadErrors {
-            lastError = "Sync mit Warnungen abgeschlossen – Details im Sync-Protokoll."
-        }
-
-        rescheduleRoutineNotifications()
-        maybeShowJournalPrompt()
+        return daily.hadErrors || hr.hadErrors
     }
 
     func disconnect() {
@@ -707,6 +755,7 @@ final class AppModel {
         clearCoach()
         syncLog = []
         lastSyncAt = nil
+        appleHealthLastSync = nil
         connectedAt = nil
         demoMode = false
         onboarded = false
@@ -736,7 +785,7 @@ final class AppModel {
     /// Plant den nächsten Hintergrund-Sync. iOS entscheidet über den realen
     /// Zeitpunkt – „ab früh morgens" ist nur ein Wunsch, keine Garantie.
     func scheduleBackgroundRefresh() {
-        guard notificationsEnabled, isConnected else { return }
+        guard notificationsEnabled, isConnected || appleHealthEnabled else { return }
         let request = BGAppRefreshTaskRequest(identifier: Self.refreshTaskID)
         request.earliestBeginDate = Self.nextEarlyMorning()
         try? BGTaskScheduler.shared.submit(request)
@@ -745,7 +794,7 @@ final class AppModel {
     /// Aufgerufen vom `.backgroundTask`-Handler: leichter Sync + Morgen-Notification.
     func performBackgroundRefresh() async {
         scheduleBackgroundRefresh() // sofort den nächsten Lauf einplanen
-        guard isConnected else { return }
+        guard isConnected || appleHealthEnabled else { return }
         await syncNow(daysBackOverride: 3, hrDaysBackOverride: 1)
         guard notificationsEnabled, await PulseNotifications.isAuthorized() else { return }
         let today = DayKey.today()

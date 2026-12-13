@@ -138,6 +138,7 @@ public enum DemoData {
             previousIntensity = intensity
             previousAlcohol = alcohol
         }
+        addHeartDemo(&result, seed: seed &+ 7)
         return result
     }
 
@@ -232,5 +233,56 @@ public enum DemoData {
             minute += 2
         }
         return samples
+    }
+}
+
+// MARK: - Apple-Watch-Herzdaten (Demo)
+
+extension DemoData {
+    /// Ergänzt Demo-Tage um Apple-Watch-Herzwerte (eigener Zufallsgenerator,
+    /// damit die übrigen Demo-Werte unverändert bleiben).
+    static func addHeartDemo(_ days: inout [String: DayRecord], seed: UInt64) {
+        var rng = SeededRNG(seed: seed)
+        let keys = days.keys.sorted()
+        for (index, key) in keys.enumerated() {
+            guard var record = days[key], let dayStart = DayKey.date(from: key) else { continue }
+            if let rmssd = record.hrvRmssd {
+                // SDNN liegt bei Apple meist niedriger als nächtliches RMSSD.
+                record.hrvSdnn = Stats.clamp(rmssd * 0.75 + Double.random(in: -5...5, using: &rng), 15, 120)
+            }
+            if let rhr = record.restingHR {
+                record.walkingHR = rhr + 38 + Double.random(in: -4...4, using: &rng)
+            }
+            if !record.workouts.isEmpty {
+                record.hrRecovery1Min = 24 + Double.random(in: -5...6, using: &rng)
+            }
+            record.breathingDisturbances = Stats.clamp(3.5 + Double.random(in: -1.5...2.0, using: &rng), 0, 30)
+            record.wristTemp = 35.6 + Double.random(in: -0.2...0.2, using: &rng)
+
+            // Alle ~9 Tage ein EKG, eines davon uneindeutig.
+            if index % 9 == 4 {
+                let date = dayStart.addingTimeInterval(9.5 * 3600)
+                let classification: ECGClassification = index % 27 == 13 ? .inconclusivePoorReading : .sinusRhythm
+                record.ecgs = [ECGRecord(
+                    id: "demo-ecg-\(key)",
+                    date: date,
+                    classification: classification,
+                    averageHR: (record.restingHR ?? 58) + 8,
+                    symptomsReported: false
+                )]
+            }
+            // Gelegentlich eine Mitteilung „hohe Herzfrequenz“.
+            if index % 23 == 11 {
+                let start = dayStart.addingTimeInterval(15 * 3600)
+                record.heartEvents = [HeartEvent(
+                    id: "demo-event-\(key)",
+                    kind: .highHeartRate,
+                    start: start,
+                    end: start.addingTimeInterval(10 * 60),
+                    threshold: 120
+                )]
+            }
+            days[key] = record
+        }
     }
 }

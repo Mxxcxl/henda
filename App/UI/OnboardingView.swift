@@ -14,7 +14,8 @@ struct OnboardingView: View {
                 ProfileSetupView(
                     onConnect: { showConnectSheet = true },
                     onDemo: { model.startDemo() },
-                    onBack: { step = 0 }
+                    onBack: { step = 0 },
+                    onAppleHealth: { Task { await model.startWithAppleHealth() } }
                 )
             }
         }
@@ -120,6 +121,8 @@ struct ProfileSetupView: View {
     var onConnect: () -> Void
     var onDemo: () -> Void
     var onBack: () -> Void
+    /// Start nur mit Apple Watch / Apple Health (nil = nicht verfügbar).
+    var onAppleHealth: (() -> Void)? = nil
 
     var body: some View {
         VStack(spacing: 0) {
@@ -159,6 +162,24 @@ struct ProfileSetupView: View {
                         .padding(.vertical, 15)
                         .background(RoundedRectangle(cornerRadius: 16).fill(Theme.teal))
                         .foregroundStyle(Color.black)
+                }
+                if let onAppleHealth, AppleHealthSource.isAvailable {
+                    Button {
+                        onAppleHealth()
+                    } label: {
+                        Label(model.loc("Mit Apple Watch (Apple Health) starten", "Start with Apple Watch (Apple Health)"), systemImage: "applewatch")
+                            .font(.headline)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 15)
+                            .background(RoundedRectangle(cornerRadius: 16).fill(Theme.cardElevated))
+                            .foregroundStyle(Theme.textPrimary)
+                    }
+                    if let error = model.appleHealthError {
+                        Text(error)
+                            .font(.caption)
+                            .foregroundStyle(Theme.orange)
+                            .multilineTextAlignment(.center)
+                    }
                 }
                 Button {
                     onDemo()

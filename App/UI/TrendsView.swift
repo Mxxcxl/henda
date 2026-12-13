@@ -137,7 +137,8 @@ struct TrendsView: View {
     }
 
     private var rawHrv: [(key: String, value: Double)] {
-        model.trend(range, endingAt: today) { $0.hrvRmssd }
+        let kind = model.trendHRVKind
+        return model.trend(range, endingAt: today) { kind.value($0) }
     }
 
     private var recoveryPoints: [TrendPoint] { adaptive(rawRecovery) }
@@ -250,11 +251,12 @@ struct TrendsView: View {
     }
 
     private var hrvCard: some View {
-        SectionCard("HRV") {
+        SectionCard(model.trendHRVKind == .sdnn ? "HRV (SDNN)" : "HRV") {
             if hrvPoints.count >= 2 {
                 BaselineLineChart(
                     points: hrvPoints,
-                    baseline: model.recovery(for: latestRecoveryKey)?.hrvBaseline,
+                    // Band nur zeigen, wenn es zur selben HRV-Art gehört.
+                    baseline: model.recovery(for: latestRecoveryKey).flatMap { $0.hrvKind == model.trendHRVKind ? $0.hrvBaseline : nil },
                     color: Theme.teal,
                     isLogBaseline: true
                 )

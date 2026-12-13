@@ -39,12 +39,16 @@ extension AppModel {
         if let rec = recoveryResults[today] {
             f.recovery = rec.score
             f.hrv = rec.hrvValue
-            f.hrvBaseline = rec.hrvBaseline?.mean
+            f.hrvKind = rec.hrvKind
+            // SDNN-Baseline ist logarithmiert gespeichert wie RMSSD.
+            f.hrvBaseline = rec.hrvBaseline.map { exp($0.mean) }
             f.restingHR = rec.rhrValue
             f.restingHRBaseline = rec.rhrBaseline?.mean
             f.strainTarget = StrainEngine.targetStrain(forRecovery: rec.score)
         } else {
-            f.hrv = record?.hrvRmssd
+            let kind = record.flatMap { HRVKind.preferred(for: $0) } ?? .rmssd
+            f.hrv = record.flatMap { kind.value($0) }
+            f.hrvKind = kind
             f.restingHR = record?.restingHR
         }
         f.respiratoryRate = record?.respiratoryRate
@@ -78,12 +82,13 @@ extension AppModel {
         f.paceOfAging = paceOfAging.flatMap { $0.calibrating ? nil : $0.pace }
         f.vo2max = store.chronological(upTo: today, count: 30).compactMap(\.vo2max).last
         f.healthAlert = healthAlert?.message
+        f.heartSummary = HeartInsights.coachSummary(HeartInsights.overview(records: store.days, endKey: today, days: 30))
 
         // Kurzverlauf der letzten 7 Tage (eine Zeile pro Tag).
         f.recentDays = store.chronological(upTo: today, count: 7).map { day in
             var parts: [String] = [day.date]
             if let r = recoveryResults[day.date] { parts.append("Recovery \(r.score) %") }
-            if let h = day.hrvRmssd { parts.append(String(format: "HRV %.0f ms", h)) }
+            if let h = day.hrvRmssd { parts.append(String(format: "HRV %.0f ms", h)) } else if let h = day.hrvSdnn { parts.append(String(format: "HRV-SDNN %.0f ms", h)) }
             if let rhr = day.restingHR { parts.append(String(format: "Ruhepuls %.0f", rhr)) }
             if let s = sleepAnalyses[day.date], s.hasData { parts.append("Schlaf \(Fmt.hm(s.sleptMinutes)) h") }
             if let st = strainResults[day.date] { parts.append(String(format: "Belastung %.1f", st.strain)) }

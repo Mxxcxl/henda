@@ -1214,6 +1214,153 @@ if case .backup(let b) = BodyImport.parse(Data(("\u{FEFF}" + backupJSON).utf8)) 
 if case .failure = BodyImport.parse(Data("hallo".utf8)) { check(true, "Unbekannte Datei → verständlicher Fehler") } else { check(false, "Unbekannte Datei → verständlicher Fehler") }
 if case .failure = BodyImport.parse(Data()) { check(true, "Leere Datei → Fehler") } else { check(false, "Leere Datei → Fehler") }
 
+// MARK: Apple Watch / Apple Health
+
+section("Apple Health: alte Daten bleiben lesbar")
+do {
+    let legacy = #"{"date":"2026-01-02","hrvRmssd":55,"restingHR":52,"sleepSessions":[],"workouts":[],"hrSamples":[]}"#
+    let decoded = try JSONDecoder().decode(DayRecord.self, from: Data(legacy.utf8))
+    check(decoded.hrvSdnn == nil && decoded.ecgs == nil && decoded.heartEvents == nil, "DayRecord ohne neue Felder wird gelesen")
+    var withHeart = decoded
+    withHeart.ecgs = [ECGRecord(id: "x", date: Date(timeIntervalSince1970: 1_700_000_000), classification: .sinusRhythm, averageHR: 70)]
+    withHeart.heartEvents = [HeartEvent(id: "e", kind: .irregularRhythm, start: Date(), end: Date())]
+    let roundTrip = try JSONDecoder().decode(DayRecord.self, from: JSONEncoder().encode(withHeart))
+    check(roundTrip.ecgs?.first?.classification == .sinusRhythm && roundTrip.heartEvents?.first?.kind == .irregularRhythm, "EKG und Herz-Mitteilung überstehen Speichern/Laden")
+} catch {
+    check(false, "DayRecord-Decoding: \(error)")
+}
+
+section("Apple Health: Schlaf aus Schlafphasen")
+do {
+    let base = DayKey.date(from: "2026-03-10")!.addingTimeInterval(-2 * 3600) // 22:00 Vortag
+    func seg(_ v: AppleSleepSegment.Value, _ fromMin: Double, _ toMin: Double) -> AppleSleepSegment {
+        AppleSleepSegment(value: v, start: base.addingTimeInterval(fromMin * 60), end: base.addingTimeInterval(toMin * 60))
+    }
+    let segments = [
+        seg(.inBed, -10, 500),
+        seg(.core, 0, 90), seg(.deep, 90, 150), seg(.rem, 150, 200), seg(.awake, 200, 210), seg(.core, 210, 480),
+        // Nickerchen am Nachmittag (> 1 h Abstand)
+        seg(.core, 1000, 1030),
+        // Mini-Abschnitt < 15 min wird verworfen
+        seg(.core, 1300, 1310),
+    ]
+    let sessions = AppleHealthMerge.sleepSessions(from: segments)
+    check(sessions.count == 2, "Zwei Sessions (Nacht + Nickerchen), Mini-Abschnitt verworfen")
+    let night = sessions.first { $0.isMainSleep }
+    check(night.map { abs($0.minutesAsleep - 470) < 0.01 } ?? false, "Schlafminuten ohne Wachphase und ohne Im-Bett (470)")
+    check(night.map { abs($0.minutesAwake - 10) < 0.01 } ?? false, "Wachminuten (10)")
+    check(night.map { abs($0.minutes(in: .deep) - 60) < 0.01 } ?? false, "Tiefschlaf 60 min")
+    check(night.map { abs($0.minutes(in: .rem) - 50) < 0.01 } ?? false, "REM 50 min")
+    let byDay = AppleHealthMerge.sessionsByWakeDay(sessions)
+    check(byDay["2026-03-10"]?.filter(\.isMainSleep).count == 1, "Pro Aufwachtag genau ein Hauptschlaf")
+}
+
+section("Apple Health: Nachtwerte")
+do {
+    let key = "2026-03-10"
+    let midnight = DayKey.date(from: key)!
+    let sleep = SleepSession(id: "s", start: midnight.addingTimeInterval(-3600), end: midnight.addingTimeInterval(6 * 3600), minutesAsleep: 400, minutesAwake: 20)
+    let values = [
+        TimedValue(start: midnight.addingTimeInterval(3600), value: 40),
+        TimedValue(start: midnight.addingTimeInterval(4 * 3600), value: 60),
+        TimedValue(start: midnight.addingTimeInterval(14 * 3600), value: 20), // tagsüber, zählt nicht
+    ]
+    check(AppleHealthMerge.nightlyMean(values, dayKey: key, mainSleep: sleep) == 50, "SDNN-Nachtmittel nur aus dem Schlaf")
+    check(AppleHealthMerge.nightlyMin(values, dayKey: key, mainSleep: sleep) == 40, "Nacht-Minimum")
+    check(AppleHealthMerge.nightlyMean([], dayKey: key, mainSleep: sleep) == nil, "Ohne Werte nil statt 0")
+    check(AppleHealthMerge.nightlyMean(values, dayKey: key, mainSleep: nil) == 50, "Ohne Schlaf: Nachtfenster 18–12 Uhr")
+}
+
+section("Apple Health: Zusammenführen je Modus")
+do {
+    var apple = AppleHealthDay(date: "2026-03-10")
+    apple.restingHR = 50
+    apple.hrvSdnn = 42
+    apple.steps = 9000
+    apple.wristTemp = 35.7
+    apple.ecgs = [ECGRecord(id: "a", date: Date(), classification: .atrialFibrillation)]
+
+    var fitbit = DayRecord(date: "2026-03-10")
+    fitbit.restingHR = 55
+    fitbit.hrvRmssd = 60
+    fitbit.bodyTemp = 33.9
+
+    var g = fitbit
+    AppleHealthMerge.merge(apple, into: &g, mode: .google)
+    check(g.restingHR == 55 && g.steps == nil && g.hrvSdnn == 42 && g.ecgs?.count == 1, "Modus Fitbit: nur Herz-Extras von Apple")
+
+    var c = fitbit
+    AppleHealthMerge.merge(apple, into: &c, mode: .combined)
+    check(c.restingHR == 55 && c.steps == 9000 && c.bodyTemp == 33.9, "Modus kombiniert: Apple füllt nur Lücken, Temperatur bleibt Fitbit")
+
+    var a = fitbit
+    AppleHealthMerge.merge(apple, into: &a, mode: .appleHealth)
+    check(a.restingHR == 50 && a.steps == 9000 && a.bodyTemp == 35.7 && a.hrvRmssd == 60, "Modus Apple zuerst: Apple überschreibt, RMSSD bleibt getrennt")
+}
+
+section("HRV: RMSSD und SDNN werden nie gemischt")
+do {
+    var history: [DayRecord] = []
+    for i in 0..<10 {
+        var r = DayRecord(date: DayKey.addDays("2026-03-01", i))
+        r.hrvSdnn = 40 + Double(i % 3)
+        r.restingHR = 55
+        history.append(r)
+    }
+    var today = DayRecord(date: "2026-03-11")
+    today.hrvSdnn = 41
+    today.restingHR = 55
+    let rec = RecoveryEngine.compute(dateKey: today.date, today: today, history: history, sleepPerformance: 80)
+    check(rec?.hrvKind == .sdnn, "Nur Apple-Daten → Recovery nutzt SDNN")
+    check(rec?.hrvBaseline != nil, "SDNN-Baseline aus SDNN-Historie")
+    check(rec?.components.contains { $0.label == "HRV (SDNN)" } ?? false, "Komponente heißt „HRV (SDNN)“")
+
+    var mixed = today
+    mixed.hrvRmssd = 70
+    let rec2 = RecoveryEngine.compute(dateKey: mixed.date, today: mixed, history: history, sleepPerformance: 80)
+    check(rec2?.hrvKind == .rmssd && rec2?.hrvBaseline == nil, "RMSSD heute + nur SDNN-Historie → keine falsche Baseline")
+    check(HRVKind.preferred(for: history) == .sdnn, "Verlauf ohne RMSSD → SDNN")
+}
+
+section("Herz-Übersicht und Hinweise")
+do {
+    var days: [String: DayRecord] = [:]
+    let end = "2026-03-30"
+    for i in 0..<30 {
+        let key = DayKey.addDays(end, -i)
+        var r = DayRecord(date: key)
+        r.restingHR = i < 7 ? 62 : 55
+        r.hrvSdnn = 45
+        days[key] = r
+    }
+    let d = DayKey.date(from: end)!
+    days[end]?.ecgs = [
+        ECGRecord(id: "1", date: d, classification: .atrialFibrillation),
+        ECGRecord(id: "2", date: d.addingTimeInterval(60), classification: .inconclusivePoorReading),
+    ]
+    days[DayKey.addDays(end, -3)]?.heartEvents = [HeartEvent(id: "i", kind: .irregularRhythm, start: d, end: d)]
+    days[DayKey.addDays(end, -40)] = { var r = DayRecord(date: DayKey.addDays(end, -40)); r.ecgs = [ECGRecord(id: "alt", date: d, classification: .atrialFibrillation)]; return r }()
+
+    let o = HeartInsights.overview(records: days, endKey: end, days: 30)
+    check(o.ecgs.count == 2 && o.afibECGCount == 1 && o.inconclusiveECGCount == 1, "EKGs im Fenster gezählt, alte ignoriert")
+    check(o.eventCount(.irregularRhythm) == 1, "Rhythmus-Mitteilung gezählt")
+    check(o.restingHRChange.map { abs($0 - 7) < 0.01 } ?? false, "Ruhepuls-Anstieg Woche zu Woche (+7)")
+    let notes = HeartInsights.notes(o, language: .de)
+    check(notes.filter(\.important).count >= 2, "AFib-EKG und Rhythmus-Mitteilung sind „wichtig“")
+    check(notes.contains { $0.text.contains("Ruhepuls diese Woche") }, "Hinweis auf gestiegenen Ruhepuls")
+    check(HeartInsights.coachSummary(o)?.contains("Vorhofflimmern 1") ?? false, "Coach-Zusammenfassung enthält EKG-Einstufung")
+    check(HeartInsights.coachSummary(HeartOverview(days: 30)) == nil, "Ohne Apple-Daten keine Coach-Zeile")
+}
+
+section("Demo: Herzdaten vorhanden, Fitbit-Werte unverändert")
+do {
+    let demo = DemoData.generate(daysBack: 60, seed: 42)
+    check(demo.values.contains { !($0.ecgs ?? []).isEmpty }, "Demo hat EKGs")
+    check(demo.values.allSatisfy { $0.hrvRmssd == nil || $0.hrvSdnn != nil }, "Demo hat SDNN neben RMSSD")
+    let rec = RecoveryEngine.compute(dateKey: "x", today: demo[DayKey.today()]!, history: [], sleepPerformance: nil)
+    check(rec?.hrvKind == .rmssd, "Mit Fitbit-RMSSD bleibt Recovery bei RMSSD")
+}
+
 // MARK: Ergebnis
 
 print("")

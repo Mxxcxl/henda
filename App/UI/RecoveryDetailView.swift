@@ -111,8 +111,10 @@ struct RecoveryDetailView: View {
     }
 
     private func hrvCard(_ recovery: RecoveryResult) -> some View {
-        SectionCard(model.loc("HRV – letzte 30 Tage", "HRV – last 30 days")) {
-            let points = trendPoints(model.trend(30) { $0.hrvRmssd })
+        SectionCard(recovery.hrvKind == .sdnn
+                    ? model.loc("HRV (SDNN, Apple Watch) – letzte 30 Tage", "HRV (SDNN, Apple Watch) – last 30 days")
+                    : model.loc("HRV – letzte 30 Tage", "HRV – last 30 days")) {
+            let points = trendPoints(model.trend(30) { recovery.hrvKind.value($0) })
             if points.count >= 2 {
                 BaselineLineChart(
                     points: points,

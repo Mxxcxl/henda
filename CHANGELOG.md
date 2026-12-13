@@ -6,6 +6,23 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+### iPhone-App 0.4 – Apple Watch über Apple Health
+
+- **Apple Health als Quelle** (nur lesen, Mehr → Apple Health): EKG, Herz-Mitteilungen
+  (unregelmäßiger Rhythmus, hoher/niedriger Puls, niedrige Cardiofitness),
+  Vorhofflimmern-Anteil, HRV (SDNN), Ruhe- und Gehpuls, Erholungspuls, Schlafphasen,
+  Atemfrequenz, SpO₂, Handgelenkstemperatur, Atemaussetzer, VO₂max, Schritte,
+  Workouts und Puls-Tagesverlauf.
+- Vorrang wählbar: Apple Watch zuerst, Fitbit zuerst oder nur Fitbit.
+- Neue **Herz-Übersicht** und Karte „Herz (Apple Watch)“ auf Heute, EKG-Kurve zum
+  Ansehen, ehrliche Hinweise ohne Diagnosen.
+- Arztbericht und Coach kennen jetzt EKG-Einstufungen und Herz-Mitteilungen.
+- Start im Onboarding auch nur mit Apple Watch (ohne Google).
+- HRV: RMSSD (Fitbit) und SDNN (Apple) werden nie gemischt; Recovery,
+  Health-Monitor und Trends nutzen je eine Art mit eigener Baseline.
+- Fehlerbehebung: Der Coach bekam als „30-Tage-Schnitt“ der HRV den Logarithmus
+  statt Millisekunden.
+
 ### Web-App 1.5.0 – Pulsoid ohne Abo, Apple Health, Gemini
 
 - **Pulsoid ging praktisch nicht:** Manuelle Tokens von pulsoid.net/ui/keys gibt es nur

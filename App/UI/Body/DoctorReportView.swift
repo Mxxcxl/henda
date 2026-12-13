@@ -118,6 +118,38 @@ extension AppModel {
             vitals.append(DoctorReportVital(label: "VO₂max", value: "~\(BodyFormat.de(vo2, 0)) ml/kg/min (\(source))"))
         }
 
+        // Herz (Apple Watch) – nur, was die Uhr wirklich geliefert hat.
+        if let s = stat(records.compactMap(\.hrvSdnn)) {
+            vitals.append(DoctorReportVital(label: "HRV (SDNN, Apple Watch)", value: "Median \(BodyFormat.de(s.median, 0)) ms (\(BodyFormat.de(s.min, 0))–\(BodyFormat.de(s.max, 0)))"))
+        }
+        let heart = HeartInsights.overview(records: store.days, endKey: today, days: 28)
+        if !heart.ecgs.isEmpty {
+            var parts = ["\(heart.ecgs.count) Aufnahmen"]
+            if heart.sinusECGCount > 0 { parts.append("\(heart.sinusECGCount)× Sinusrhythmus") }
+            if heart.afibECGCount > 0 { parts.append("\(heart.afibECGCount)× Vorhofflimmern") }
+            if heart.inconclusiveECGCount > 0 { parts.append("\(heart.inconclusiveECGCount)× uneindeutig") }
+            let afibDates = heart.ecgs.filter { $0.classification == .atrialFibrillation }
+                .map { "\(Fmt.dayShort(DayKey.string(from: $0.date))) \(Fmt.clock($0.date))" }
+            if !afibDates.isEmpty { parts.append("AFib am " + afibDates.joined(separator: ", ")) }
+            vitals.append(DoctorReportVital(label: "EKG (Apple Watch, Einstufung Apple)", value: parts.joined(separator: " · ")))
+        }
+        let eventParts = HeartEventKind.allCases.compactMap { kind -> String? in
+            let count = heart.eventCount(kind)
+            return count > 0 ? "\(kind.label(.de)) \(count)×" : nil
+        }
+        if !eventParts.isEmpty {
+            vitals.append(DoctorReportVital(label: "Herz-Mitteilungen der Uhr", value: eventParts.joined(separator: " · ")))
+        }
+        if let burden = heart.latestAfibBurden {
+            vitals.append(DoctorReportVital(label: "Vorhofflimmern-Anteil", value: "\(BodyFormat.de(burden.value, 0)) % der Tragezeit (Woche bis \(Fmt.dayShort(burden.date)))"))
+        }
+        if let recovery = heart.hrRecoveryMedian {
+            vitals.append(DoctorReportVital(label: "Erholungspuls 1 min nach Training", value: "Median −\(BodyFormat.de(recovery, 0)) bpm"))
+        }
+        if let disturbances = heart.breathingDisturbancesMax {
+            vitals.append(DoctorReportVital(label: "Atemaussetzer im Schlaf (max.)", value: "\(BodyFormat.de(disturbances, 0)) pro Stunde"))
+        }
+
         let genes = dnaFindings.filter { $0.flag == .attention || (reportGeneRS.contains($0.variant.rs) && $0.flag != .unknown) }
 
         return DoctorReportData(

@@ -40,6 +40,10 @@ public struct CoachFacts: Sendable {
     public var vo2maxEstimated: Bool = false
 
     public var healthAlert: String?
+    /// HRV-Art des Werts `hrv` (Fitbit: RMSSD, Apple Watch: SDNN).
+    public var hrvKind: HRVKind = .rmssd
+    /// Herz-Zusammenfassung der Apple Watch (EKGs, Mitteilungen, AFib-Anteil).
+    public var heartSummary: String?
     /// Kompakte Zeilen der letzten Tage (älteste zuerst).
     public var recentDays: [String] = []
 
@@ -56,7 +60,7 @@ public enum CoachPrompt {
             if let value { facts.append("- \(label): \(value)") }
         }
         add("Recovery heute", f.recovery.map { "\($0) %" })
-        add("HRV (nachts, RMSSD)", f.hrv.map { String(format: "%.0f ms", $0) }
+        add("HRV (nachts, \(f.hrvKind.label))", f.hrv.map { String(format: "%.0f ms", $0) }
             .map { v in f.hrvBaseline.map { v + String(format: " (30-Tage-Schnitt %.0f ms)", $0) } ?? v })
         add("Ruhepuls", f.restingHR.map { String(format: "%.0f bpm", $0) }
             .map { v in f.restingHRBaseline.map { v + String(format: " (Schnitt %.0f)", $0) } ?? v })
@@ -81,11 +85,12 @@ public enum CoachPrompt {
         add("Alterungstempo", f.paceOfAging.map { String(format: "%.1fx", $0) })
         add("VO₂max", f.vo2max.map { String(format: "%.0f ml/kg/min%@", $0, f.vo2maxEstimated ? " (geschätzt)" : " (gemessen)") })
         add("Gesundheits-Hinweis", f.healthAlert)
+        add("Herz (Apple Watch, 30 Tage)", f.heartSummary)
 
         let days = compact ? Array(f.recentDays.suffix(5)) : f.recentDays
 
         return """
-        Du bist der Coach in „Henda“, einer privaten Gesundheits-App. Der Nutzer trägt einen Fitbit Air; die App berechnet Recovery, Belastung, Schlaf, Stress und ein geschätztes biologisches Alter auf dem iPhone.
+        Du bist der Coach in „Henda“, einer privaten Gesundheits-App. Der Nutzer trägt einen Fitbit Air und/oder eine Apple Watch; die App berechnet Recovery, Belastung, Schlaf, Stress und ein geschätztes biologisches Alter auf dem iPhone.
 
         Regeln:
         - Antworte \(de ? "auf Deutsch, per du" : "in English"), kurz und konkret (meist 3–8 Sätze oder eine kurze Liste).

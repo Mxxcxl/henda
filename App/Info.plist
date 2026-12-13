@@ -39,6 +39,8 @@
 	<false/>
 	<key>NSBluetoothAlwaysUsageDescription</key>
 	<string>Henda verbindet sich per Bluetooth mit deinem Fitbit Air oder Brustgurt, um deine Herzfrequenz live anzuzeigen.</string>
+	<key>NSHealthShareUsageDescription</key>
+	<string>Henda liest Herzfrequenz, HRV, EKG, Herz-Mitteilungen, Schlaf, Atmung und Workouts deiner Apple Watch aus Apple Health, um Recovery, Belastung und deine Herz-Übersicht zu berechnen. Henda schreibt nichts in Apple Health.</string>
 	<key>NSMotionUsageDescription</key>
 	<string>Henda nutzt den Bewegungssensor des iPhones, damit Bewegung beim Live-Stress nicht als Stress zählt.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>

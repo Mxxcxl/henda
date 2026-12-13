@@ -203,6 +203,25 @@ public struct DayRecord: Codable, Sendable {
     /// Tageswert (daily-vo2-max), falls verfügbar.
     public var vo2max: Double?
 
+    // Apple Watch / Apple Health (alle optional, damit alte Dateien weiter laden)
+    /// HRV als SDNN (ms) – so misst Apple. NICHT mit RMSSD (Fitbit) vergleichbar,
+    /// daher eigenes Feld mit eigener Baseline.
+    public var hrvSdnn: Double?
+    /// Durchschnittspuls beim Gehen (Apple), Schläge/min.
+    public var walkingHR: Double?
+    /// Pulsabfall in der ersten Minute nach dem Training (Apple), Schläge/min.
+    public var hrRecovery1Min: Double?
+    /// Vorhofflimmern-Anteil (AFib History) in Prozent der Tragezeit.
+    public var afibBurden: Double?
+    /// Handgelenkstemperatur im Schlaf (°C, absolut).
+    public var wristTemp: Double?
+    /// Atemaussetzer im Schlaf (Ereignisse pro Stunde).
+    public var breathingDisturbances: Double?
+    /// Herz-Mitteilungen der Uhr (unregelmäßiger Rhythmus, hoher/niedriger Puls).
+    public var heartEvents: [HeartEvent]?
+    /// EKG-Aufnahmen (nur Zusammenfassung; die Kurve bleibt in Apple Health).
+    public var ecgs: [ECGRecord]?
+
     // Aktivität
     public var steps: Int?
     public var sleepSessions: [SleepSession]
