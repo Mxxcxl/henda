@@ -90,6 +90,7 @@ struct CoachView: View {
     private var engineColor: Color {
         switch model.effectiveCoachEngine {
         case .claude: return Theme.orange
+        case .gemini: return Theme.strainBlue
         case .apple: return Theme.teal
         case .rules, .automatic: return Theme.textSecondary
         }
@@ -196,15 +197,20 @@ private struct CoachIntroCard: View {
                 "Claude (Anthropic) über deinen eigenen API-Schlüssel. Deine Frage und eine Zusammenfassung deiner Kennzahlen gehen dafür an Anthropic. Ist das Hauptmodell nicht verfügbar oder lehnt ab, darf Anthropic automatisch ein Ausweichmodell nutzen.",
                 "Claude (Anthropic) via your own API key. Your question and a summary of your metrics are sent to Anthropic. If the main model is unavailable or declines, Anthropic may automatically use a fallback model."
             )
+        case .gemini:
+            return model.loc(
+                "Gemini (Google) über deinen eigenen AI-Studio-Schlüssel, Gratisstufe mit Limits. Deine Frage und eine Zusammenfassung deiner Kennzahlen gehen dafür an Google. Außerhalb von EU/EWR, Schweiz und UK darf Google Gratis-Anfragen zum Training nutzen und von Menschen lesen lassen.",
+                "Gemini (Google) via your own AI Studio key, free tier with limits. Your question and a summary of your metrics are sent to Google. Outside the EU/EEA, Switzerland and the UK, Google may use free-tier requests for training and have humans read them."
+            )
         case .apple:
             return model.loc(
-                "Apples Sprachmodell direkt auf dem iPhone – nichts verlässt das Gerät. Das Modell ist klein; für ausführliche Antworten kannst du unter Mehr → Coach einen Claude-Schlüssel hinterlegen.",
-                "Apple's language model right on the iPhone – nothing leaves the device. The model is small; for detailed answers you can add a Claude key under More → Coach."
+                "Apples Sprachmodell direkt auf dem iPhone – nichts verlässt das Gerät. Das Modell ist klein; für ausführliche Antworten kannst du unter Mehr → Coach einen Gemini-Schlüssel (gratis) oder Claude-Schlüssel hinterlegen.",
+                "Apple's language model right on the iPhone – nothing leaves the device. The model is small; for detailed answers you can add a Gemini key (free) or Claude key under More → Coach."
             )
         case .rules, .automatic:
             return model.loc(
-                "Offline-Coach mit festen Regeln aus deinen Kennzahlen – ohne KI, ohne Internet. Für freie Antworten: Claude-Schlüssel unter Mehr → Coach oder ein iPhone mit Apple Intelligence.",
-                "Offline coach with fixed rules based on your metrics – no AI, no internet. For free-form answers: add a Claude key under More → Coach or use an iPhone with Apple Intelligence."
+                "Offline-Coach mit festen Regeln aus deinen Kennzahlen – ohne KI, ohne Internet. Für freie Antworten: Gemini-Schlüssel (gratis) oder Claude-Schlüssel unter Mehr → Coach oder ein iPhone mit Apple Intelligence.",
+                "Offline coach with fixed rules based on your metrics – no AI, no internet. For free-form answers: add a Gemini key (free) or Claude key under More → Coach or use an iPhone with Apple Intelligence."
             )
         }
     }

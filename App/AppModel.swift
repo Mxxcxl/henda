@@ -35,6 +35,7 @@ final class AppModel {
         static let hiddenModules = "dashboard.hiddenModules"
         static let language = "app.language"
         static let coachEngine = "coach.engine"
+        static let geminiModel = "coach.geminiModel"
     }
 
     /// Identifier des Hintergrund-Sync-Tasks (muss in Info.plist unter
@@ -203,6 +204,10 @@ final class AppModel {
     var coachEngine: CoachEngine {
         didSet { defaults.set(coachEngine.rawValue, forKey: Keys.coachEngine) }
     }
+    /// Gemini-Modellname (kein Geheimnis, daher UserDefaults).
+    var geminiModel: String {
+        didSet { defaults.set(geminiModel, forKey: Keys.geminiModel) }
+    }
     let coachURL: URL
     /// Aktiver Tab (für Sprünge, z. B. „Frag den Coach“ aus dem Stress-Monitor).
     var selectedTab: AppTab = .today
@@ -247,6 +252,7 @@ final class AppModel {
         notificationsEnabled = defaults.bool(forKey: Keys.notifications)
         connectedAt = (defaults.object(forKey: Keys.connectedAt) as? Double).map(Date.init(timeIntervalSince1970:))
         coachEngine = defaults.string(forKey: Keys.coachEngine).flatMap(CoachEngine.init(rawValue:)) ?? .automatic
+        geminiModel = defaults.string(forKey: Keys.geminiModel) ?? GeminiClient.defaultModel
         selectedDayKey = DayKey.today()
 
         // Modul-Reihenfolge laden; neue Module (künftiger Versionen) hinten anfügen.

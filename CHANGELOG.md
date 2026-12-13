@@ -6,6 +6,17 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+### iPhone-App: Gemini als Coach (gratis)
+
+- Neuer Coach-Anbieter **Gemini** mit eigenem Google-AI-Studio-Schlüssel
+  (*Mehr → Gemini*). Schlüssel nur im iOS-Schlüsselbund, im Header
+  `x-goog-api-key` statt in der URL. Standardmodell `gemini-3.8-flash`, änderbar.
+- Automatisch-Reihenfolge: Claude → Gemini → Apple → Offline-Regeln.
+- Ehrliche Fehlermeldungen für Gratis-Limit (429), „Limit 0“, ungültigen
+  Schlüssel, abgeschaltetes Modell und Land nicht unterstützt; danach antwortet der
+  Offline-Coach.
+- Hinweise zu Limits und Datenschutz der Gratisstufe in App und `SETUP.md`.
+
 ### Web-App 1.4.2 und iPhone-App
 
 - Gene: MTHFR C677T gilt erst bei zwei Kopien als „beachten“ (bei einer Kopie sagt der

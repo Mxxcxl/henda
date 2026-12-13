@@ -13,8 +13,8 @@ Private iOS-App (iOS 17+), die deinen **Fitbit Air** auf zwei Wegen nutzt:
    Recovery, Belastung, Schlafbedarf, Stress-Monitor, Vital-Alter und Alterungstempo.
 
 Alles wird **auf dem iPhone** gerechnet. Kein Server, kein Abo. Einzige Ausnahme:
-Wenn du freiwillig einen eigenen Claude-API-Schlüssel hinterlegst, gehen deine
-Coach-Fragen samt Kennzahlen-Zusammenfassung an Anthropic.
+Wenn du freiwillig einen eigenen Claude- oder Gemini-API-Schlüssel hinterlegst,
+gehen deine Coach-Fragen samt Kennzahlen-Zusammenfassung an Anthropic bzw. Google.
 
 > **Keine Verbindung zu WHOOP, Google, Fitbit oder Apple.** Kein Medizinprodukt –
 > alle Werte sind Schätzungen. Lizenz: Apache-2.0 (siehe [`LICENSE`](LICENSE),
@@ -80,12 +80,15 @@ Alles sind Schätzungen aus dem Puls, keine medizinischen Werte.
   Wochen zurück).
 
 ### Coach (Tab „Coach“)
-Drei Engines, automatisch in dieser Reihenfolge:
+Vier Engines, automatisch in dieser Reihenfolge:
 1. **Claude** (Anthropic) mit deinem eigenen API-Schlüssel (liegt nur im
-   iOS-Schlüsselbund). Serverseitige Ausweichmodelle sind aktiviert.
-2. **Apple Intelligence auf dem Gerät** (iOS 26, passendes iPhone) – nichts
+   iOS-Schlüsselbund). Serverseitige Ausweichmodelle sind aktiviert. Kostet Geld.
+2. **Gemini** (Google) mit deinem eigenen Google-AI-Studio-Schlüssel (liegt nur im
+   iOS-Schlüsselbund). Gratisstufe mit Tages- und Minutenlimits; Modell änderbar
+   (Standard `gemini-3.8-flash`). Details und Datenschutz: [`SETUP.md`](SETUP.md).
+3. **Apple Intelligence auf dem Gerät** (iOS 26, passendes iPhone) – nichts
    verlässt das iPhone.
-3. **Offline-Regeln** – immer verfügbar, ohne KI.
+4. **Offline-Regeln** – immer verfügbar, ohne KI.
 
 Der Coach bekommt nur echte, berechnete Werte: Recovery, HRV, Ruhepuls, Schlaf,
 Belastung, Stress, Live-Puls, Vital-Alter, Alterungstempo und 7 Tageszeilen.
@@ -163,7 +166,8 @@ Kurzfassung (Details in [`SETUP.md`](SETUP.md)):
    ([`SIDELOADING.md`](SIDELOADING.md)).
 3. **Live-Puls:** In der Google-Health-App beim Air „Herzfrequenz teilen“
    einschalten → in Henda Tab **Live** → **Sensor verbinden**.
-4. **Coach (optional):** Mehr → Coach → Anthropic-API-Schlüssel eintragen.
+4. **Coach (optional):** Mehr → Gemini → Google-AI-Studio-Schlüssel (gratis)
+   oder Mehr → Coach → Anthropic-API-Schlüssel (kostenpflichtig) eintragen.
 
 ---
 

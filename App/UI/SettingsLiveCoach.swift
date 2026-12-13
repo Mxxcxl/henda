@@ -107,8 +107,71 @@ struct CoachSettingsSection: View {
             Text("Coach")
         } footer: {
             Text(model.loc(
-                "Claude: Den Schlüssel bekommst du in der Anthropic-Konsole; jede Frage wird über dein Anthropic-Konto abgerechnet. Der Schlüssel liegt nur im iOS-Schlüsselbund. Mit Claude gehen deine Frage und eine Zusammenfassung deiner Kennzahlen an Anthropic; serverseitige Ausweichmodelle sind aktiviert. Apple: läuft auf dem Gerät (iOS 26, Apple Intelligence). Offline-Regeln: immer verfügbar, ohne KI.",
-                "Claude: get the key in the Anthropic Console; each question is billed to your Anthropic account. The key is stored only in the iOS Keychain. With Claude, your question and a summary of your metrics go to Anthropic; server-side fallback models are enabled. Apple: runs on device (iOS 26, Apple Intelligence). Offline rules: always available, no AI."
+                "Automatisch: Claude, sonst Gemini, sonst Apple, sonst Offline-Regeln. Claude: Den Schlüssel bekommst du in der Anthropic-Konsole; jede Frage wird über dein Anthropic-Konto abgerechnet. Der Schlüssel liegt nur im iOS-Schlüsselbund. Mit Claude gehen deine Frage und eine Zusammenfassung deiner Kennzahlen an Anthropic; serverseitige Ausweichmodelle sind aktiviert. Apple: läuft auf dem Gerät (iOS 26, Apple Intelligence). Offline-Regeln: immer verfügbar, ohne KI.",
+                "Automatic: Claude, else Gemini, else Apple, else offline rules. Claude: get the key in the Anthropic Console; each question is billed to your Anthropic account. The key is stored only in the iOS Keychain. With Claude, your question and a summary of your metrics go to Anthropic; server-side fallback models are enabled. Apple: runs on device (iOS 26, Apple Intelligence). Offline rules: always available, no AI."
+            ))
+        }
+    }
+}
+
+// MARK: - Gemini
+
+/// Eigener Google-AI-Studio-Schlüssel für Gemini (Gratisstufe). Der Schlüssel
+/// liegt nur im iOS-Schlüsselbund; das Modell ist änderbar, weil Google
+/// Gratis-Modelle regelmäßig austauscht.
+struct GeminiSettingsSection: View {
+    @Environment(AppModel.self) private var model
+    @State private var keyInput = ""
+    @State private var hasKey = GeminiCredentials.hasKey
+    @State private var saveFailed = false
+
+    var body: some View {
+        @Bindable var model = model
+        Section {
+            if hasKey {
+                LabeledContent(model.loc("Gemini-Schlüssel", "Gemini key"), value: model.loc("hinterlegt (Schlüsselbund)", "stored (Keychain)"))
+                Button(model.loc("Schlüssel entfernen", "Remove key"), role: .destructive) {
+                    GeminiCredentials.clear()
+                    hasKey = false
+                }
+            } else {
+                SecureField(model.loc("Google-AI-Studio-Schlüssel", "Google AI Studio key"), text: $keyInput)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                Button(model.loc("Schlüssel sichern", "Save key")) {
+                    let trimmed = keyInput.trimmingCharacters(in: .whitespacesAndNewlines)
+                    if GeminiCredentials.save(trimmed) {
+                        hasKey = true
+                        keyInput = ""
+                        saveFailed = false
+                    } else {
+                        saveFailed = true
+                    }
+                }
+                .disabled(keyInput.trimmingCharacters(in: .whitespacesAndNewlines).count < 20)
+                if saveFailed {
+                    Text(model.loc("Speichern im Schlüsselbund fehlgeschlagen.", "Saving to the Keychain failed."))
+                        .font(.caption)
+                        .foregroundStyle(Theme.red)
+                }
+                Link(model.loc("Schlüssel in Google AI Studio erstellen", "Create a key in Google AI Studio"),
+                     destination: URL(string: "https://aistudio.google.com/apikey")!)
+            }
+            HStack {
+                TextField(model.loc("Modell", "Model"), text: $model.geminiModel)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                if model.geminiModel != GeminiClient.defaultModel {
+                    Button(model.loc("Standard", "Default")) { model.geminiModel = GeminiClient.defaultModel }
+                        .font(.caption)
+                }
+            }
+        } header: {
+            Text("Gemini (Google)")
+        } footer: {
+            Text(model.loc(
+                "Kostenlos ist nur die Gratisstufe von Google AI Studio: Sie hat Limits pro Minute und pro Tag (aktuell unter aistudio.google.com/rate-limit), danach kommt Fehler 429 statt einer Antwort, und Google kann Gratis-Modelle oder Limits jederzeit ändern. Mit Gemini gehen deine Frage und eine Zusammenfassung deiner Kennzahlen an Google. Laut Googles Bedingungen darf Google Gratis-Anfragen zum Verbessern seiner Modelle nutzen und von Menschen lesen lassen; für Nutzer in EU/EWR, Schweiz und UK gelten auch gratis die strengeren Regeln der bezahlten Stufe. Die Bedingungen verbieten die Nutzung als medizinische Beratung und für unter 18-Jährige. Der Schlüssel liegt nur im iOS-Schlüsselbund.",
+                "Only Google AI Studio's free tier is free: it has per-minute and per-day limits (see aistudio.google.com/rate-limit); beyond them you get error 429 instead of an answer, and Google can change free models or limits at any time. With Gemini, your question and a summary of your metrics go to Google. Under Google's terms, free-tier requests may be used to improve its models and read by humans; for users in the EU/EEA, Switzerland and the UK the stricter paid-tier rules apply even for free use. The terms forbid use as medical advice and by anyone under 18. The key is stored only in the iOS Keychain."
             ))
         }
     }

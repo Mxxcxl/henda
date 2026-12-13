@@ -973,6 +973,38 @@ let cleaned = CoachClient.alternating(messy)
 check(cleaned.count == 2 && cleaned.first?.role == .user, "Verlauf beginnt mit Nutzer, keine doppelten Rollen")
 check(cleaned.first?.text == "Frage 1\n\nFrage 2", "Aufeinanderfolgende Nutzer-Nachrichten werden zusammengefasst")
 
+// Gemini
+let gBody = GeminiClient.requestBody(system: "S", messages: cleaned)
+let gContents = gBody["contents"] as? [[String: Any]] ?? []
+check(gContents.count == 2 && (gContents[0]["role"] as? String) == "user" && (gContents[1]["role"] as? String) == "model", "Gemini: Rollen user/model")
+check(((gBody["systemInstruction"] as? [String: Any])?["parts"] as? [[String: Any]])?.first?["text"] as? String == "S", "Gemini: System-Prompt als systemInstruction")
+check(JSONSerialization.isValidJSONObject(gBody), "Gemini: Request-Body ist gültiges JSON")
+check(GeminiClient.endpoint(model: "gemini-3.8-flash")?.absoluteString == "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent", "Gemini: Endpunkt")
+check(GeminiClient.endpoint(model: "x/../../evil?key=1") == nil && GeminiClient.endpoint(model: "") == nil, "Gemini: Modellname kann keine fremde URL bauen")
+check(GeminiClient(apiKey: "k", model: "  ").model == GeminiClient.defaultModel, "Gemini: leeres Modell → Standardmodell")
+let gParts: [[String: Any]] = [["text": "intern", "thought": true], ["text": "Hallo "], ["text": "Welt"]]
+let gContent: [String: Any] = ["role": "model", "parts": gParts]
+let gCandidate: [String: Any] = ["finishReason": "STOP", "content": gContent]
+let gOK: [String: Any] = ["candidates": [gCandidate]]
+check((try? GeminiClient.text(from: gOK)) == "Hallo Welt", "Gemini: Denk-Teile werden verworfen")
+func geminiThrows(_ json: [String: Any], _ expected: CoachError) -> Bool {
+    do { _ = try GeminiClient.text(from: json); return false } catch let e as CoachError { return e == expected } catch { return false }
+}
+check(geminiThrows(["promptFeedback": ["blockReason": "SAFETY"] as [String: Any]], .refused), "Gemini: blockierte Frage → refused")
+let gNoParts: [String: Any] = ["parts": [] as [[String: Any]]]
+let gSafety: [String: Any] = ["finishReason": "SAFETY", "content": gNoParts]
+check(geminiThrows(["candidates": [gSafety]], .refused), "Gemini: Sicherheitsabbruch → refused")
+check(geminiThrows(["candidates": [] as [[String: Any]]], .emptyResponse), "Gemini: keine Kandidaten → emptyResponse")
+if case .unavailable(let m) = GeminiClient.httpError(status: 429, apiStatus: "RESOURCE_EXHAUSTED", message: "Quota exceeded", model: "m") {
+    check(m.contains("Gratis-Limit"), "Gemini: 429 wird als Gratis-Limit erklärt")
+} else { check(false, "Gemini: 429 wird als Gratis-Limit erklärt") }
+if case .unavailable(let m) = GeminiClient.httpError(status: 429, apiStatus: nil, message: "Quota exceeded for metric x, limit: 0", model: "m") {
+    check(m.contains("Limit 0"), "Gemini: Limit 0 wird erkannt")
+} else { check(false, "Gemini: Limit 0 wird erkannt") }
+if case .unavailable(let m) = GeminiClient.httpError(status: 400, apiStatus: "INVALID_ARGUMENT", message: "API key not valid. Please pass a valid API key.", model: "m") {
+    check(m.contains("abgelehnt"), "Gemini: ungültiger Schlüssel (400) wird erkannt")
+} else { check(false, "Gemini: ungültiger Schlüssel (400) wird erkannt") }
+
 var facts = CoachFacts()
 facts.recovery = 28
 facts.hrv = 41
