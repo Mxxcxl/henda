@@ -23,6 +23,7 @@ struct DashboardView: View {
                 if model.demoMode {
                     ToolbarItem(placement: .topBarLeading) {
                         PillBadge(text: "Demo", color: Theme.yellow)
+                            .fixedSize()
                     }
                 }
                 ToolbarItem(placement: .topBarTrailing) {

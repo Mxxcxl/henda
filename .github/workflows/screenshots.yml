@@ -78,26 +78,28 @@ jobs:
           mkdir -p shots
           xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3 || true
           xcrun simctl install "$UDID" build/Build/Products/Debug-iphonesimulator/VitalCockpit.app
-          xcrun simctl launch "$UDID" de.vitalcockpit.app -hendaScreenshotDemo
-          sleep 12
-          xcrun simctl io "$UDID" screenshot shots/01-heute.png
+          # Deutsch wie auf dem iPhone des Nutzers. Jedes Ziel per Neustart mit -hendaOpen
+          # (simctl openurl zeigt sonst den Dialog „In Henda öffnen?“).
           shot() {
-            xcrun simctl openurl "$UDID" "$1"
-            sleep "${3:-4}"
+            xcrun simctl terminate "$UDID" de.vitalcockpit.app 2>/dev/null || true
+            xcrun simctl launch "$UDID" de.vitalcockpit.app -hendaScreenshotDemo \
+              -AppleLanguages "(de)" -AppleLocale de_DE -hendaOpen "$1"
+            sleep "${3:-7}"
             xcrun simctl io "$UDID" screenshot "shots/$2.png"
           }
+          shot "henda://heute" 01-heute 12
           shot "henda://koerper" 02-koerper
           shot "henda://koerper#blutwerte" 03-koerper-blutwerte
           shot "henda://koerper#fitness" 04-koerper-fitness
           shot "henda://koerper#gene" 05-koerper-gene
-          shot "henda://koerper/arztbericht" 06-arztbericht
-          shot "henda://koerper/gene" 07-gene-liste
-          shot "henda://koerper/blutwerte" 08-blutwerte-verlauf
-          shot "henda://trends" 09-trends
-          shot "henda://live" 10-live
-          shot "henda://coach" 11-coach
-          shot "henda://mehr" 12-mehr
-          shot "henda://heute" 13-heute-zurueck
+          shot "henda://koerper#daten" 06-koerper-daten
+          shot "henda://koerper/arztbericht" 07-arztbericht
+          shot "henda://koerper/gene" 08-gene-liste
+          shot "henda://koerper/blutwerte" 09-blutwerte-verlauf
+          shot "henda://trends" 10-trends
+          shot "henda://live" 11-live
+          shot "henda://coach" 12-coach
+          shot "henda://mehr" 13-mehr
           ls -lh shots
 
       - name: Upload build log
