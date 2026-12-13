@@ -85,7 +85,7 @@ public enum CoachPrompt {
         let days = compact ? Array(f.recentDays.suffix(5)) : f.recentDays
 
         return """
-        Du bist der Coach in „Vital Cockpit“, einer privaten Gesundheits-App. Der Nutzer trägt einen Fitbit Air; die App berechnet Recovery, Belastung, Schlaf, Stress und ein geschätztes biologisches Alter auf dem iPhone.
+        Du bist der Coach in „Henda“, einer privaten Gesundheits-App. Der Nutzer trägt einen Fitbit Air; die App berechnet Recovery, Belastung, Schlaf, Stress und ein geschätztes biologisches Alter auf dem iPhone.
 
         Regeln:
         - Antworte \(de ? "auf Deutsch, per du" : "in English"), kurz und konkret (meist 3–8 Sätze oder eine kurze Liste).

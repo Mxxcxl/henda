@@ -1,4 +1,4 @@
-# Vital Cockpit ohne Mac installieren (Sideloading)
+# Henda ohne Mac installieren (Sideloading)
 
 Die GitHub-Actions-Pipeline ([`ipa.yml`](.github/workflows/ipa.yml)) baut bei jedem
 Push eine unsignierte `VitalCockpit.ipa` (Artefakt des Workflow-Laufs, bei Tags
@@ -30,7 +30,7 @@ eigenen Apple-ID – von Windows, Linux oder macOS, ohne Xcode.
 ## 2. Google-Client mit *deiner* Bundle-ID
 
 Das Werkzeug vergibt eine eigene Bundle-ID (meist `de.vitalcockpit.app.<TEAMID>`).
-Vital Cockpit zeigt sie unter **Google Health verbinden** an (lange drücken zum
+Henda zeigt sie unter **Google Health verbinden** an (lange drücken zum
 Kopieren). Genau diese ID beim Anlegen der iOS-Client-ID in Google Cloud eintragen.
 
 ## Grenzen
@@ -38,7 +38,7 @@ Kopieren). Genau diese ID beim Anlegen der iOS-Client-ID in Google Cloud eintrag
 - **7 Tage (kostenlose Apple-ID):** danach startet die App nicht mehr, bis sie
   aufgefrischt bzw. neu installiert wird. Daten bleiben erhalten.
 - **App-Limits (kostenlose Apple-ID):** höchstens 3 aktive Sideload-Apps, 10 neue
-  App-IDs pro 7 Tage. Vital Cockpit braucht 2 (App + Widget).
+  App-IDs pro 7 Tage. Henda braucht 2 (App + Widget).
 - **Google-Testmodus:** Anmeldung läuft nach 7 Tagen ab, ein Tipp auf *Neu
   verbinden*.
 - **Bluetooth, Bewegung, Live-Aktivität** funktionieren wie im Xcode-Build, sofern

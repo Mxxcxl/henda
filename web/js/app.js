@@ -1,4 +1,4 @@
-// Vital Cockpit – Web-App. Oberfläche und Ablauf; die Rechnungen stehen in core.js.
+// Henda – Web-App (früher „Vital Cockpit“). Oberfläche und Ablauf; die Rechnungen stehen in core.js.
 
 import * as C from './core.js';
 import * as store from './store.js';
@@ -74,6 +74,7 @@ const S = {
   highSince: null,
   refCache: null,
   wakeLock: null,
+  backupMsg: null,
 };
 
 const link = new HeartRateLink();
@@ -884,6 +885,31 @@ function finishTread(save) {
   S.tread = null;
 }
 
+/** Markenzeichen: weißes H, der Querbalken ist ein Herzschlag. */
+const LOGO = `<svg class="logo" viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="112" fill="#000"/><rect x="112" y="108" width="84" height="296" rx="12" fill="#fff"/><rect x="316" y="108" width="84" height="296" rx="12" fill="#fff"/><path d="M190 256H230L248 177.6L270 299L286 256H322" fill="none" stroke="#fff" stroke-width="28" stroke-miterlimit="20"/></svg>`;
+
+async function restoreBackup(file) {
+  try {
+    if (file.size > 25 * 1024 * 1024) throw new Error('Datei ist zu groß für eine Sicherung dieser App.');
+    let data;
+    try {
+      data = JSON.parse(await file.text());
+    } catch {
+      throw new Error('Die Datei ist kein lesbares JSON.');
+    }
+    if (!confirm('Sicherung einlesen? Gleichnamige Einträge auf diesem Gerät werden ersetzt.')) return;
+    const r = store.importAll(data);
+    S.settings = store.settings.get();
+    S.refCache = null;
+    S.restCache = null;
+    S.backupMsg = r.failed.length
+      ? { ok: false, text: `${r.written} von ${r.total} Einträgen übernommen. Nicht gespeichert (Speicher voll?): ${r.failed.slice(0, 4).join(', ')}${r.failed.length > 4 ? ' …' : ''}` }
+      : { ok: true, text: `Sicherung übernommen: ${r.written} Einträge.` };
+  } catch (e) {
+    S.backupMsg = { ok: false, text: e.message };
+  }
+}
+
 function viewMehr() {
   const s = S.settings;
   const ri = restingInfo();
@@ -951,9 +977,12 @@ function viewMehr() {
     <section class="card stack" style="gap:10px">
       <h2 class="sec" style="margin:0">Daten</h2>
       <div class="small muted">Alles liegt nur in diesem Browser auf diesem Gerät: ${store.minutes.keys().length} Tage Puls, ${store.sessions.all().length} Sitzungen. Löschst du die Browserdaten (oder die Home-Bildschirm-App), ist es weg – vorher „Als Datei sichern“.</div>
-      <div class="grid2"><button class="btn" data-act="export">Als Datei sichern</button><button class="btn danger" data-act="wipe">Alles löschen</button></div>
+      <div class="grid2"><button class="btn" data-act="export">Als Datei sichern</button><label class="btn" style="position:relative;text-align:center">Sicherung einlesen<input type="file" accept=".json,application/json" data-import="backup" style="position:absolute;inset:0;opacity:0"></label></div>
+      ${S.backupMsg ? `<div class="small" style="color:${S.backupMsg.ok ? 'var(--green)' : 'var(--red)'}">${esc(S.backupMsg.text)}</div>` : ''}
+      <div class="tiny muted">Einlesen ersetzt gleichnamige Einträge und lässt alles andere stehen. Der Claude-Schlüssel steht nie in der Datei.</div>
+      <button class="btn danger" data-act="wipe">Alles löschen</button>
     </section>
-    <div class="tiny muted" style="text-align:center">Vital Cockpit Web · Version ${esc(window.VC_VERSION || '')}</div>
+    <div class="brand-foot">${LOGO}<div><b>Henda</b><div class="tiny muted">Web · Version ${esc(window.VC_VERSION || '')}</div></div></div>
   </div>`;
 }
 
@@ -1149,11 +1178,23 @@ const actions = {
     S.googleBusy = false;
   },
   'google-signout': () => G.signOut(),
-  export: () => {
+  export: async () => {
+    const name = `henda-sicherung-${C.dayKey(Date.now())}.json`;
     const blob = new Blob([JSON.stringify(store.exportAll(), null, 2)], { type: 'application/json' });
+    // iPhone/iPad: Teilen-Menü („In Dateien sichern“) ist in Home-Bildschirm-Apps zuverlässiger als ein Download.
+    const file = typeof File === 'function' ? new File([blob], name, { type: 'application/json' }) : null;
+    if (file && matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] })) {
+      try {
+        await navigator.share({ files: [file], title: 'Henda-Sicherung' });
+        S.backupMsg = { ok: true, text: 'Sicherung erstellt. Prüfe in der Dateien-App, dass sie dort liegt.' };
+        return;
+      } catch (e) {
+        if (e?.name === 'AbortError') return;
+      }
+    }
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = `vital-cockpit-${C.dayKey(Date.now())}.json`;
+    a.download = name;
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   },
@@ -1230,11 +1271,16 @@ function bind() {
     if (key === 'googleClientId') G.prepare(value);
     if (el.type === 'checkbox' || el.tagName === 'SELECT' || key === 'googleClientId') render();
   });
-  document.body.addEventListener('change', (ev) => {
+  document.body.addEventListener('change', async (ev) => {
     const el = ev.target.closest('input[data-import]');
     if (!el || !el.files?.length) return;
     const files = [...el.files];
     el.value = '';
+    if (el.dataset.import === 'backup') {
+      await restoreBackup(files[0]);
+      render();
+      return;
+    }
     K.importFiles(files, () => {
       S.restCache = null;
       S.refCache = null;

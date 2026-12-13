@@ -1,4 +1,8 @@
-# Vital Cockpit – iPhone-App für den Fitbit Air
+# Henda – iPhone-App für den Fitbit Air
+
+> Früher „Vital Cockpit“. Nur der sichtbare Name und das Symbol haben sich geändert;
+> Projekt-, Ziel- und Bundle-Namen (`VitalCockpit`, `de.vitalcockpit.app`) bleiben,
+> damit bestehende Google-Anmeldedaten und Installationen weiter passen.
 
 Private iOS-App (iOS 17+), die deinen **Fitbit Air** auf zwei Wegen nutzt:
 
@@ -136,7 +140,7 @@ Kurzfassung (Details in [`SETUP.md`](SETUP.md)):
    Ohne Mac: IPA aus der CI per Sideloading installieren
    ([`SIDELOADING.md`](SIDELOADING.md)).
 3. **Live-Puls:** In der Google-Health-App beim Air „Herzfrequenz teilen“
-   einschalten → in Vital Cockpit Tab **Live** → **Sensor verbinden**.
+   einschalten → in Henda Tab **Live** → **Sensor verbinden**.
 4. **Coach (optional):** Mehr → Coach → Anthropic-API-Schlüssel eintragen.
 
 ---

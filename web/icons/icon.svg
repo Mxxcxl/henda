@@ -1,5 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="112" fill="#0b0f14"/>
-  <path d="M256 412s-150-92-193-191a110 110 0 0 1 193-108 110 110 0 0 1 193 108c-43 99-193 191-193 191z" fill="#141a22" stroke="#35d0ba" stroke-width="22" stroke-linejoin="round"/>
-  <path d="M104 252h72l30-62 46 132 36-92 20 22h100" fill="none" stroke="#ef5350" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Henda: weißes H, der Querbalken ist ein Herzschlag (R-Zacke oben bündig mit dem H) -->
+  <defs>
+    <radialGradient id="bg" cx=".5" cy=".38" r=".8">
+      <stop offset="0" stop-color="#1e1e1e"/>
+      <stop offset="1" stop-color="#000"/>
+    </radialGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <rect x="112" y="108" width="84" height="296" rx="12" fill="#fff"/>
+  <rect x="316" y="108" width="84" height="296" rx="12" fill="#fff"/>
+  <path d="M190 256H230L248 177.6L270 299L286 256H322" fill="none" stroke="#fff" stroke-width="28" stroke-linejoin="miter" stroke-miterlimit="20"/>
 </svg>

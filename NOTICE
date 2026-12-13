@@ -1,5 +1,5 @@
-Vital Cockpit
-Copyright 2026 the Vital Cockpit authors
+Henda (formerly "Vital Cockpit")
+Copyright 2026 the Henda authors
 
 Licensed under the Apache License, Version 2.0 (the "License");
 you may not use this project except in compliance with the License.
@@ -8,18 +8,18 @@ A copy of the License is provided in the LICENSE file.
 --------------------------------------------------------------------------------
 Origin and modifications
 
-Vital Cockpit is a derivative work of "Pulse" (https://github.com/Luraxx/pulse),
+Henda is a derivative work of "Pulse" (https://github.com/Luraxx/pulse),
 Copyright 2026 Luraxx, licensed under the Apache License, Version 2.0. The
 original copyright and attribution notice is retained below as the License
 requires.
 
-The stress estimate and the AI-coach integration were written new for Vital
-Cockpit; the approach (daytime heart-rate elevation vs. personal baseline, Apple
+The stress estimate and the AI-coach integration were written new for Henda
+(then "Vital Cockpit"); the approach (daytime heart-rate elevation vs. personal baseline, Apple
 on-device model or the Anthropic API with the user's own key) follows the
 published design of "Fittr" (https://github.com/sathvikkkkkk/fitty),
 Copyright 2026 Sathvik Jammula, Apache License 2.0.
 
-Modifications made for Vital Cockpit (2026), files changed accordingly:
+Modifications made for Henda / Vital Cockpit (2026), files changed accordingly:
   - Renamed and rebranded (app, targets, package, identifiers, bundle IDs).
   - Live heart rate over standard Bluetooth LE (Heart Rate Service 0x180D):
     Fitbit Air broadcast, chest straps with RR intervals (live HRV), session

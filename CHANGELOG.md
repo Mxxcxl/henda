@@ -6,6 +6,17 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+### Web-App 1.4 – neuer Name „Henda“
+
+- App heißt jetzt **Henda** (Web-App und iPhone-App: Anzeigename, Texte, Coach).
+  Technische Namen und Bundle-IDs bleiben unverändert.
+- Neues Symbol: weißes H auf Schwarz, der Querbalken ist ein Herzschlag
+  (Web-Icons und `AppIcon.png` der iPhone-App).
+- **Sicherung einlesen** unter *Mehr → Daten*: holt eine mit „Als Datei sichern“
+  erzeugte Datei zurück (Claude-Schlüssel bleibt außen vor). Nötig, um Daten in ein
+  neu hinzugefügtes Home-Bildschirm-Symbol zu übertragen.
+- Sichern auf dem iPhone über das Teilen-Menü („In Dateien sichern“).
+
 ### Web-App 1.0
 
 - **Web-App** in `web/` (ohne Build-Schritt, läuft auf GitHub Pages): Live-Puls per

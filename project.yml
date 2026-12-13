@@ -39,7 +39,7 @@ targets:
     info:
       path: App/Info.plist
       properties:
-        CFBundleDisplayName: Vital
+        CFBundleDisplayName: Henda
         CFBundleShortVersionString: "$(MARKETING_VERSION)"
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         UILaunchScreen: {}
@@ -47,9 +47,9 @@ targets:
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
         ITSAppUsesNonExemptEncryption: false
-        NSPhotoLibraryAddUsageDescription: Vital Cockpit speichert das Bild, das du teilen willst, in deiner Fotomediathek.
-        NSBluetoothAlwaysUsageDescription: Vital Cockpit verbindet sich per Bluetooth mit deinem Fitbit Air oder Brustgurt, um deine Herzfrequenz live anzuzeigen.
-        NSMotionUsageDescription: Vital Cockpit nutzt den Bewegungssensor des iPhones, damit Bewegung beim Live-Stress nicht als Stress zählt.
+        NSPhotoLibraryAddUsageDescription: Henda speichert das Bild, das du teilen willst, in deiner Fotomediathek.
+        NSBluetoothAlwaysUsageDescription: Henda verbindet sich per Bluetooth mit deinem Fitbit Air oder Brustgurt, um deine Herzfrequenz live anzuzeigen.
+        NSMotionUsageDescription: Henda nutzt den Bewegungssensor des iPhones, damit Bewegung beim Live-Stress nicht als Stress zählt.
         NSSupportsLiveActivities: true
         UIBackgroundModes:
           - fetch
@@ -62,7 +62,7 @@ targets:
         TARGETED_DEVICE_FAMILY: "1"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
-        INFOPLIST_KEY_CFBundleDisplayName: Vital
+        INFOPLIST_KEY_CFBundleDisplayName: Henda
 
   VitalWidget:
     type: app-extension
@@ -79,7 +79,7 @@ targets:
     info:
       path: VitalWidget/Info.plist
       properties:
-        CFBundleDisplayName: Vital
+        CFBundleDisplayName: Henda
         CFBundleShortVersionString: "$(MARKETING_VERSION)"
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         NSExtension:
@@ -88,4 +88,4 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: de.vitalcockpit.app.widget
         TARGETED_DEVICE_FAMILY: "1"
-        INFOPLIST_KEY_CFBundleDisplayName: Vital
+        INFOPLIST_KEY_CFBundleDisplayName: Henda

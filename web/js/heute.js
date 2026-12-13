@@ -362,7 +362,7 @@ export function viewBericht(settings, profile) {
   const qs = doctorQuestions({ labs, dnaRes, bmi, fat: lastFat?.bodyFat, journal: x.data.journal, warning: x.warning });
   return `<div class="report">
     <div class="title-row"><div><div class="eyebrow">Stand ${dateDE(x.today, true)}</div><h1>Arztbericht</h1></div><button class="btn primary noprint" style="white-space:nowrap;min-height:40px" data-act="print">${ICON.print} PDF</button></div>
-    <div class="small muted" style="margin-bottom:12px">Selbst zusammengestellt mit Vital Cockpit aus eigenen Messungen (Tracker, Waage) und abgetippten Laborwerten. Originalbefunde bitte mitbringen. Gentest = Verbraucherchip, nicht klinisch validiert.</div>
+    <div class="small muted" style="margin-bottom:12px">Selbst zusammengestellt mit der App Henda aus eigenen Messungen (Tracker, Waage) und abgetippten Laborwerten. Originalbefunde bitte mitbringen. Gentest = Verbraucherchip, nicht klinisch validiert.</div>
     <section class="card"><h2 class="sec">Basisdaten</h2><table class="rtable"><tbody>
       <tr><td>Alter / Geschlecht</td><td>${esc(settings.age)} Jahre · ${esc(sex)}</td></tr>
       <tr><td>Größe</td><td>${fmt(Number(settings.heightCm))} cm</td></tr>

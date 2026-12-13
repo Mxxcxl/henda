@@ -43,7 +43,7 @@ struct OnboardingView: View {
             }
             .padding(.bottom, 24)
 
-            Text("Vital Cockpit")
+            Text("Henda")
                 .font(.system(size: 42, weight: .bold, design: .rounded))
                 .foregroundStyle(Theme.textPrimary)
 

@@ -1,4 +1,4 @@
-# Vital Cockpit einrichten
+# Henda einrichten
 
 Kurzfassung im [`README.md`](README.md). Die übernommene Methodik von Recovery,
 Belastung, Schlaf und Vital-Alter steht (englisch) in
@@ -70,7 +70,7 @@ Sync holt 60 Tage. Ohne Google-Einrichtung: **Demo-Modus** unter „Mehr“.
 
 1. Google-Health-App öffnen → dein Air → **„Herzfrequenz teilen“** einschalten
    (falls angeboten: „Immer sichtbar“).
-2. Vital Cockpit → Tab **Live** → **Sensor verbinden** → beim ersten Mal Bluetooth
+2. Henda → Tab **Live** → **Sensor verbinden** → beim ersten Mal Bluetooth
    erlauben → den Air in der Liste antippen.
 3. Fragt die Google-Health-App nach einer Bestätigung, dort zustimmen. Erst danach
    kommen Werte (1× pro Sekunde).
@@ -98,7 +98,7 @@ nächtliche HRV kommt über die Google Health API.
 - **Ohne alles:** Offline-Regeln antworten zu Training, Schlaf, Stress, HRV, Alter.
 - **Apple Intelligence:** auf iPhones mit iOS 26 und Apple Intelligence automatisch,
   komplett auf dem Gerät.
-- **Claude:** Schlüssel in der Anthropic-Konsole erstellen → in Vital Cockpit
+- **Claude:** Schlüssel in der Anthropic-Konsole erstellen → in Henda
   *Mehr → Coach* eintragen. Der Schlüssel liegt nur im iOS-Schlüsselbund. Jede
   Frage wird über dein Anthropic-Konto abgerechnet. Deine Frage und eine
   Zusammenfassung deiner Kennzahlen gehen an Anthropic. Serverseitige

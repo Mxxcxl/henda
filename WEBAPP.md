@@ -1,4 +1,8 @@
-# Vital Cockpit als Web-App (iPhone, Android, Computer)
+# Henda als Web-App (iPhone, Android, Computer)
+
+> Früher „Vital Cockpit“. Ab Version 1.4 heißt die App **Henda** und hat ein neues
+> schwarz-weißes H-Symbol. Wie du Name und Symbol aufs iPhone bekommst, ohne Daten
+> zu verlieren: [Abschnitt 2b](#2b-neuer-name-und-neues-symbol-ab-14).
 
 Die Web-App im Ordner [`web/`](web) ist die Variante ohne Xcode und ohne Mac.
 Sie läuft im Browser, holt den **Live-Puls direkt per Bluetooth vom Fitbit Air**
@@ -71,6 +75,26 @@ Stress-Tagesverlauf, Workout-Belastung, Kalorien, Atemübung und Coach.
   sind getrennt.
 - Ohne Gerät: **Live → „Ohne Gerät ausprobieren (Simulation)“**. Simulierte Werte
   werden nie gespeichert.
+
+## 2b. Neuer Name und neues Symbol (ab 1.4)
+
+iOS übernimmt Name und Symbol einer Home-Bildschirm-App **nur beim Hinzufügen**.
+Ein vorhandenes Symbol bekommt den neuen Inhalt (Version 1.4) automatisch, heißt
+aber weiter „Vital“ und behält das alte Bild. Für „Henda“ mit H-Symbol musst du die
+Seite neu zum Home-Bildschirm hinzufügen. Home-Bildschirm-Apps haben auf dem iPhone
+einen eigenen, von Safari getrennten Speicher; dass ein neues Symbol die Daten des
+alten sieht, ist nicht garantiert. Deshalb so, in dieser Reihenfolge:
+
+1. Altes Symbol öffnen (mit Internet) → **Mehr** → unten muss „Version 1.4.0“ stehen.
+2. **Mehr → Daten → Als Datei sichern** → im Teilen-Menü **In Dateien sichern**.
+3. In **Safari** die Adresse der App öffnen → *Teilen → Zum Home-Bildschirm* →
+   Name „Henda“ lassen → *Hinzufügen*.
+4. Neues H-Symbol öffnen → **Mehr → Daten → Sicherung einlesen** → Datei wählen.
+5. Prüfen (Heute, Körper, Trends). Erst dann das alte Symbol löschen.
+
+Nicht in der Sicherung: der Claude-Schlüssel (neu eintragen) und die Google-Anmeldung
+(neu verbinden). Hast du Daten in Safari selbst (nicht im Symbol) oder in Bluefy
+gesammelt, liegen die getrennt – dort genauso sichern und einlesen.
 
 ---
 
@@ -187,8 +211,10 @@ Safari öffnen und dort drucken.
 - Es gibt keinen eigenen Server. Netzwerkverkehr nur zu GitHub Pages (App-Dateien),
   zu Google (nur wenn du Google Health verbindest) und zu Anthropic (nur mit
   Claude-Schlüssel).
-- *Mehr → Daten → Als Datei sichern* lädt alles als JSON herunter
-  (ohne Claude-Schlüssel). *Alles löschen* entfernt alle Daten dieser Web-App.
+- *Mehr → Daten → Als Datei sichern* speichert alles als JSON (ohne Claude-Schlüssel;
+  auf dem iPhone über das Teilen-Menü). *Sicherung einlesen* holt eine solche Datei
+  zurück: gleichnamige Einträge werden ersetzt, alles andere bleibt. Ältere Dateien
+  von „Vital Cockpit“ funktionieren auch. *Alles löschen* entfernt alle Daten dieser Web-App.
 - Löschst du die Website-Daten des Browsers (oder die Home-Bildschirm-App), sind die Werte weg.
 
 ---

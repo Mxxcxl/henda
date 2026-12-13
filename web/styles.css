@@ -56,6 +56,9 @@ h2.sec { margin: 0 0 10px; font-size: 12px; font-weight: 600; letter-spacing: 1.
 .btn.primary { background: var(--teal); color: #0b0f14; font-weight: 600; }
 .btn.danger { color: var(--red); }
 .btn.block { width: 100%; }
+.brand-foot { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 6px 0 2px; }
+.brand-foot .logo { width: 34px; height: 34px; border-radius: 8px; box-shadow: 0 0 0 1px var(--stroke); }
+.brand-foot b { font-size: 15px; letter-spacing: .04em; }
 .btn:disabled { opacity: .45; cursor: default; }
 .iconbtn { width: 44px; height: 44px; border: 0; background: none; color: var(--teal); display: inline-flex; align-items: center; justify-content: center; }
 

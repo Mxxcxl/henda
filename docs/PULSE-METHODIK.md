@@ -3,8 +3,8 @@
 > This is the original setup and methodology document of **Pulse**, kept for
 > reference because Recovery, Strain, Sleep, Vital Age (formerly "Pulse Age") and the
 > Google Health data mapping were taken over unchanged. Some paths and names below
-> still refer to Pulse (`Pulse.xcodeproj`, `PulseWidget`, `pulse-selftest`); in Vital
-> Cockpit they are `VitalCockpit.xcodeproj` (generated with xcodegen), `VitalWidget`
+> still refer to Pulse (`Pulse.xcodeproj`, `PulseWidget`, `pulse-selftest`); in Henda
+> (formerly Vital Cockpit) they are `VitalCockpit.xcodeproj` (generated with xcodegen), `VitalWidget`
 > and `vital-selftest`. The current German guide is [`SETUP.md`](../SETUP.md).
 
 > **Not affiliated with WHOOP, Google or Fitbit.** "Whoop-style" describes the *kind*

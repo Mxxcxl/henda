@@ -185,7 +185,7 @@ export const notes = {
 };
 
 export function exportAll() {
-  const out = {};
+  const out = { _app: 'Henda', _exported: new Date().toISOString() };
   for (let i = 0; i < localStorage.length; i++) {
     const k = localStorage.key(i);
     if (k && k.startsWith(PREFIX) && k !== PREFIX + 'settings') out[k] = read(k.slice(PREFIX.length), null);
@@ -193,6 +193,32 @@ export function exportAll() {
   const s = settings.get();
   out[PREFIX + 'settings'] = { ...s, claudeKey: s.claudeKey ? '(entfernt)' : '' };
   return out;
+}
+
+/**
+ * Liest eine mit „Als Datei sichern“ erzeugte Sicherung wieder ein (auch ältere Dateien
+ * von „Vital Cockpit“). Nur Schlüssel mit „vc.“ werden übernommen; vorhandene Einträge
+ * mit gleichem Namen werden ersetzt, alle anderen bleiben. Der Claude-Schlüssel steht nie
+ * in der Sicherung – ein hier gespeicherter bleibt erhalten.
+ */
+export function importAll(data) {
+  if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error('Keine gültige Sicherungsdatei.');
+  const entries = Object.entries(data).filter(([k]) => typeof k === 'string' && k.startsWith(PREFIX) && k.length > PREFIX.length);
+  if (!entries.length) throw new Error('In der Datei stehen keine Daten dieser App.');
+  const keepKey = settings.get().claudeKey || '';
+  let written = 0;
+  const failed = [];
+  for (const [k, v] of entries) {
+    let value = v;
+    if (k === PREFIX + 'settings') {
+      if (!value || typeof value !== 'object' || Array.isArray(value)) continue;
+      value = { ...DEFAULT_SETTINGS, ...value, claudeKey: keepKey };
+    }
+    if (value === null || value === undefined) continue;
+    if (write(k.slice(PREFIX.length), value)) written++;
+    else failed.push(k.slice(PREFIX.length));
+  }
+  return { written, failed, total: entries.length };
 }
 
 export function wipeAll() {

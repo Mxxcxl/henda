@@ -546,9 +546,9 @@ struct ShareCardSheet: View {
     private var shareTitle: String {
         switch subject {
         case .day:
-            return "Vital · \(Fmt.dayLong(dayKey))"
+            return "Henda · \(Fmt.dayLong(dayKey))"
         case .workout(let id):
-            return workouts.first(where: { $0.id == id }).map { "Vital · \($0.name)" } ?? "Vital Cockpit"
+            return workouts.first(where: { $0.id == id }).map { "Henda · \($0.name)" } ?? "Henda"
         }
     }
 
@@ -558,7 +558,7 @@ struct ShareCardSheet: View {
         case .day:
             rendered = ShareRenderer.render(
                 DayShareCard(data: model.dayShareData(dayKey: dayKey), style: style),
-                fileName: "Vital-\(dayKey)\(suffix).png"
+                fileName: "Henda-\(dayKey)\(suffix).png"
             )
         case .workout(let id):
             guard let data = model.workoutShareData(dayKey: dayKey, workoutID: id) else {
@@ -567,7 +567,7 @@ struct ShareCardSheet: View {
             }
             rendered = ShareRenderer.render(
                 WorkoutShareCard(data: data, style: style),
-                fileName: "Vital-Workout-\(dayKey)\(suffix).png"
+                fileName: "Henda-Workout-\(dayKey)\(suffix).png"
             )
         }
     }
