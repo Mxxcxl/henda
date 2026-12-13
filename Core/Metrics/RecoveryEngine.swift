@@ -24,6 +24,8 @@ public struct RecoveryResult: Sendable {
     public let calibrating: Bool
     public let hrvValue: Double?
     public let hrvBaseline: Baseline?
+    /// Welche HRV-Art in den Score einging (RMSSD von Fitbit, SDNN von Apple).
+    public var hrvKind: HRVKind = .rmssd
     public let rhrValue: Double?
     public let rhrBaseline: Baseline?
 }
@@ -45,9 +47,13 @@ public enum RecoveryEngine {
         history: [DayRecord],
         sleepPerformance: Double?
     ) -> RecoveryResult? {
-        guard today.hrvRmssd != nil || today.restingHR != nil else { return nil }
+        // HRV-Art pro Tag festlegen und nur gegen die Baseline derselben Art
+        // vergleichen (RMSSD und SDNN niemals mischen).
+        let hrvKind = HRVKind.preferred(for: today) ?? .rmssd
+        let todayHRV = hrvKind.value(today)
+        guard todayHRV != nil || today.restingHR != nil else { return nil }
 
-        let hrvHistory = history.compactMap { $0.hrvRmssd }.suffix(30).map { log($0) }
+        let hrvHistory = history.compactMap { hrvKind.value($0) }.filter { $0 > 0 }.suffix(30).map { log($0) }
         let rhrHistory = history.compactMap { $0.restingHR }.suffix(30)
         let respHistory = history.compactMap { $0.respiratoryRate }.suffix(30)
         let tempHistory = history.compactMap { $0.bodyTemp }.suffix(30)
@@ -59,7 +65,7 @@ public enum RecoveryEngine {
 
         var raw: [(key: String, label: String, score: Double, detail: String)] = []
 
-        if let hrv = today.hrvRmssd {
+        if let hrv = todayHRV, hrv > 0 {
             let score: Double
             var detail = String(format: "%.0f ms", hrv)
             if let baseline = hrvBaseline {
@@ -69,7 +75,7 @@ public enum RecoveryEngine {
             } else {
                 score = 0.5
             }
-            raw.append(("hrv", "HRV", score, detail))
+            raw.append(("hrv", hrvKind == .sdnn ? "HRV (SDNN)" : "HRV", score, detail))
         }
 
         if let rhr = today.restingHR {
@@ -135,20 +141,22 @@ public enum RecoveryEngine {
         // Kalibrierend nur bezogen auf Metriken, die überhaupt Daten liefern.
         // Fehlt z. B. HRV komplett (liefert die API bei manchen Geräten nicht),
         // darf das die Kalibrierung nicht für immer blockieren.
-        let hrvUncalibrated = today.hrvRmssd != nil && !(hrvBaseline?.isReliable ?? false)
+        let hrvUncalibrated = todayHRV != nil && !(hrvBaseline?.isReliable ?? false)
         let rhrUncalibrated = today.restingHR != nil && !(rhrBaseline?.isReliable ?? false)
         let calibrating = hrvUncalibrated || rhrUncalibrated
 
-        return RecoveryResult(
+        var result = RecoveryResult(
             dateKey: dateKey,
             score: final,
             zone: zone,
             components: components,
             calibrating: calibrating,
-            hrvValue: today.hrvRmssd,
+            hrvValue: todayHRV,
             hrvBaseline: hrvBaseline,
             rhrValue: today.restingHR,
             rhrBaseline: rhrBaseline
         )
+        result.hrvKind = hrvKind
+        return result
     }
 }

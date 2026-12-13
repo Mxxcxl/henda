@@ -85,7 +85,7 @@ struct HealthMonitorView: View {
     private func metricValue(_ kind: HealthMetricKind, _ record: DayRecord) -> Double? {
         switch kind {
         case .restingHR: return record.restingHR
-        case .hrv: return record.hrvRmssd
+        case .hrv: return model.trendHRVKind.value(record)
         case .respiratoryRate: return record.respiratoryRate
         case .spo2: return record.spo2Avg
         case .bodyTemp: return record.bodyTemp

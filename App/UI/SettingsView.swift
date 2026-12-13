@@ -12,6 +12,7 @@ struct SettingsView: View {
             Form {
                 languageSection
                 connectionSection
+                AppleHealthSettingsSection()
                 syncSection
                 notificationsSection
                 Section {
@@ -99,7 +100,7 @@ struct SettingsView: View {
                     }
                 }
             }
-            .disabled(!model.isConnected || model.syncing)
+            .disabled(!(model.isConnected || model.appleHealthEnabled) || model.syncing)
 
             if let lastSync = model.lastSyncAt {
                 LabeledContent(model.loc("Letzter Sync", "Last sync"), value: Fmt.relative(lastSync))
@@ -184,7 +185,7 @@ struct SettingsView: View {
                 Button(model.loc("Demo-Daten laden", "Load demo data")) {
                     model.startDemo()
                 }
-                .disabled(model.isConnected)
+                .disabled(model.canSync)
             }
         }
     }

@@ -68,9 +68,11 @@ public struct HealthMetricStatus: Sendable {
 /// Baseline-Band (Mittelwert ± 1,65 SD) geprüft.
 public enum HealthMonitor {
     public static func evaluate(today: DayRecord, history: [DayRecord]) -> [HealthMetricStatus] {
-        HealthMetricKind.allCases.map { kind in
-            let value = value(kind, today)
-            let values = history.compactMap { self.value(kind, $0) }.suffix(30)
+        // HRV: dieselbe Art wie heute (RMSSD oder SDNN), nie gemischt.
+        let hrvKind = HRVKind.preferred(for: today) ?? HRVKind.preferred(for: history)
+        return HealthMetricKind.allCases.map { kind in
+            let value = value(kind, today, hrvKind: hrvKind)
+            let values = history.compactMap { self.value(kind, $0, hrvKind: hrvKind) }.suffix(30)
             let baseline = Stats.baseline(Array(values))
 
             guard let value else {
@@ -110,10 +112,10 @@ public enum HealthMonitor {
         }
     }
 
-    private static func value(_ kind: HealthMetricKind, _ record: DayRecord) -> Double? {
+    private static func value(_ kind: HealthMetricKind, _ record: DayRecord, hrvKind: HRVKind) -> Double? {
         switch kind {
         case .restingHR: return record.restingHR
-        case .hrv: return record.hrvRmssd
+        case .hrv: return hrvKind.value(record)
         case .respiratoryRate: return record.respiratoryRate
         case .spo2: return record.spo2Avg
         case .bodyTemp: return record.bodyTemp

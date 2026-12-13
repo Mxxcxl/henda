@@ -118,6 +118,24 @@ Belastung, Stress, Live-Puls, Vital-Alter, Alterungstempo und 7 Tageszeilen.
   deines wöchentlichen Vital-Alters über bis zu 26 Wochen, bei wenig Daten zur
   1,0x hin gedämpft. Wöchentlich (Sonntag) neu.
 
+### Apple Watch über Apple Health (ab App 0.4)
+Unter **Mehr → Apple Health** schaltest du die Apple Watch als Quelle ein (nur
+lesen). Henda liest dann aus Apple Health:
+
+- **Herz:** EKG-Aufnahmen mit Apples Einstufung und Kurve, Mitteilungen
+  „unregelmäßiger Herzrhythmus“, „hohe/niedrige Herzfrequenz“, Vorhofflimmern-
+  Anteil (falls in Health eingerichtet), Erholungspuls nach dem Training, Gehpuls.
+- **Nacht:** HRV (als **SDNN**), Ruhepuls, Atemfrequenz, SpO₂,
+  Handgelenkstemperatur, Atemaussetzer.
+- **Tag:** Puls-Tagesverlauf, Schritte, Workouts, Schlafphasen, VO₂max.
+
+Neue Karte **Herz (Apple Watch)** auf „Heute“ und eine Herz-Übersicht mit Hinweisen,
+wann ein Arztgespräch sinnvoll ist. EKG und Herz-Mitteilungen stehen auch im
+Arztbericht und gehen als Kontext an den Coach.
+
+Wer beides trägt, wählt den Vorrang: *Apple Watch zuerst*, *Fitbit zuerst
+(Apple füllt Lücken)* oder *nur Fitbit* (Apple liefert dann nur die Herz-Extras).
+
 ### Aus Pulse übernommen
 Recovery (1–99 %), Belastung (0–21) mit Tagesziel, Schlaf (Bedarf, Schuld,
 Leistung, Hypnogramm), Health-Monitor (Ruhepuls, HRV, Atmung, SpO₂, Temperatur
@@ -141,6 +159,16 @@ und im Körper-Tab), Widgets, Deutsch/Englisch.
   werden (ein Tipp).
 - **Kostenlose Apple-ID:** Die installierte App läuft nach 7 Tagen ab und muss neu
   installiert werden.
+- **Apple Watch braucht die HealthKit-Berechtigung.** Manche kostenlosen
+  Installationstools (z. B. SideStore) entfernen sie beim Signieren. Dann meldet
+  Henda beim Einschalten von Apple Health einen Fehler. Sicher funktioniert es nur
+  über Xcode am Mac oder mit einem bezahlten Apple-Entwicklerkonto.
+- **Keine eigene App auf der Uhr.** Henda liest, was die Uhr ohnehin an Apple
+  Health liefert. Live-Puls von der Uhr im Live-Tab gibt es nicht.
+- **HRV: SDNN ≠ RMSSD.** Apple misst SDNN, Fitbit RMSSD. Henda mischt beide nie;
+  Recovery nutzt pro Tag eine Art mit eigener Baseline. Beim Wechsel der Uhr
+  kalibriert sich die Baseline neu (ca. 5 Nächte).
+- **Bluthochdruck-Mitteilungen** der Uhr kann keine Fremd-App lesen.
 - **Stress ist eine Puls-Schätzung.** Koffein, Hitze, Krankheit oder ein Spaziergang
   ohne Workout-Eintrag erhöhen den Puls ebenfalls.
 - **Vital-Alter und Alterungstempo** sind Trends deiner eigenen Tracker-Werte,
