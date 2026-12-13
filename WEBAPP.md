@@ -22,7 +22,11 @@ Stress-Tagesverlauf, Workout-Belastung, Kalorien, Atemübung und Coach.
 | Messen bei gesperrtem iPhone / im Hintergrund | ❌ nur solange Seite offen und Bildschirm an | ✅ |
 | Live-Aktivität, Dynamic Island, Widgets, Mitteilungen | ❌ | ✅ |
 | Stress-Monitor, Atemübung, Workout, Coach | ✅ | ✅ |
-| Tageswerte von Google (Schlaf, HRV, Ruhepuls, Schritte) | ⚠️ experimentell, ungetestet | ✅ |
+| Live-Puls in Safari über Pulsoid (Fitbit Air, Apple Watch) | ✅ ab 1.5 mit „Mit Pulsoid anmelden“, ohne Abo | – |
+| Apple Health lesen | ⚠️ nur über Kurzbefehl, beim Ausführen (nicht dauernd) – [Anleitung](docs/APPLE-HEALTH-KURZBEFEHL.md) | ✅ |
+| Nach Apple Health / Google zurückschreiben | ❌ | ❌ |
+| Tageswerte von Google (Schlaf, HRV, Ruhepuls, Schritte) | ✅ Abruf aus dem Browser erlaubt (geprüft 13.12.2026), Anmeldung hält ~1 h | ✅ |
+| KI-Coach | ✅ Gemini (kostenloser Schlüssel) oder Claude | ✅ |
 | Bereitschaft (eigene Formel), Schlafbedarf, Trends, Check-in | ✅ ab 1.3 (braucht Nachtwerte aus Import/Google) | teilweise |
 | Laufband-Monitor (Anlaufzeit, Drift, Erholungspuls, Form-Check) | ✅ ab 1.3 | ✅ |
 | Vital-Alter, Alterungstempo | ❌ noch nicht | ✅ |
@@ -52,6 +56,25 @@ Stress-Tagesverlauf, Workout-Belastung, Kalorien, Atemübung und Coach.
 ---
 
 ## 2. Auf dem iPhone einrichten
+
+> **Ab 1.5 (empfohlen):** Safari → Seite öffnen → *Teilen → Zum Home-Bildschirm*.
+> Live-Puls: kostenlose App Pulsoid, dann in Henda *Live → Mit Pulsoid anmelden*.
+> Apple Health: Kurzbefehl „Henda Sync“ ([Anleitung](docs/APPLE-HEALTH-KURZBEFEHL.md)).
+> KI-Coach: Schlüssel von [aistudio.google.com/apikey](https://aistudio.google.com/apikey)
+> unter *Mehr → Coach* einfügen. Der Bluefy-Weg unten bleibt als Alternative.
+>
+> **Einmalig für den Betreiber (damit Freunde nur den Link brauchen):**
+> - Pulsoid: auf [pulsoid.net/ui/api-clients](https://pulsoid.net/ui/api-clients) einen
+>   Client anlegen, Redirect URI `https://mxxcxl.github.io/henda/`, Client-ID in
+>   `web/js/config.js` (`pulsoidClientId`) eintragen.
+> - Google: [OAuth-Client-ID (Webanwendung)](https://console.cloud.google.com/apis/credentials/oauthclient),
+>   JavaScript-Ursprung `https://mxxcxl.github.io`, Client-ID in `web/js/config.js`
+>   (`googleClientId`). Solange die App bei Google im **Testmodus** ist, können sich nur
+>   eingetragene Testnutzer (max. 100) anmelden – Freunde dort mit ihrer Gmail-Adresse
+>   eintragen. Für alle frei bräuchte es Googles Prüfung (Gesundheitsdaten = sensible
+>   Bereiche), das ist für ein Privatprojekt unrealistisch.
+> - Client-IDs sind keine Geheimnisse. Schlüssel (Gemini, Claude) und Tokens kommen nie
+>   in den Code; jede Person trägt ihren eigenen unter *Mehr* ein.
 
 1. **Google-Health-App** → *Verbindungen* → *Fitbit Air* → **Herzfrequenz teilen**
    einschalten. Ohne das sendet das Band keinen Puls an fremde Apps.
@@ -98,11 +121,11 @@ gesammelt, liegen die getrennt – dort genauso sichern und einlesen.
 
 ---
 
-## 3. Optional: Tageswerte von Google Health (experimentell)
+## 3. Optional: Tageswerte von Google Health
 
 Damit kommen Ruhepuls, nächtliche HRV, Schlaf, Schritte und der heutige
-Puls-Verlauf in die Web-App. **Ungetestet:** Ob Google die Health-API direkt aus
-dem Browser zulässt (CORS), konnte noch niemand prüfen. Klappt es nicht, zeigt die
+Puls-Verlauf in die Web-App. Am 13.12.2026 geprüft: Google lässt die Health-API direkt
+aus dem Browser zu (CORS). Ein echter Abruf mit Konto ist noch nicht getestet. Klappt es nicht, zeigt die
 App den Fehler unter *Mehr → Google Health*; alles andere läuft weiter.
 
 1. Schritte 1–4 aus [`SETUP.md`](SETUP.md) → *Teil 1: Google Cloud*

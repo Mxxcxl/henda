@@ -25,12 +25,19 @@ const minutesOfDay = (ms) => {
 // ---------- Tage zusammenführen ----------
 
 /**
- * WHOOP-Nächte und Google-Tage zu einem Objekt {Datum: {rhr, hrv, sleepMin, …}}.
+ * WHOOP-Nächte, Apple-Health-Tage und Google-Tage zu einem Objekt {Datum: {rhr, hrv, sleepMin, …}}.
  * WHOOP hat Vorrang; Google ergänzt fehlende Werte. Datum = Tag des Aufwachens.
  */
-export function mergeDays(whoop = {}, google = {}) {
+export function mergeDays(whoop = {}, google = {}, apple = {}) {
   const out = {};
   for (const [k, d] of Object.entries(whoop || {})) out[k] = { ...d };
+  // Apple Health (Kurzbefehl) füllt Lücken nach WHOOP; HRV bleibt als SDNN getrennt (nicht mit RMSSD mischen).
+  for (const [k, a] of Object.entries(apple || {})) {
+    const d = out[k] || {};
+    const merged = { ...d };
+    for (const [f, v] of Object.entries(a)) if (f !== 'src' && (merged[f] === undefined || merged[f] === null)) merged[f] = v;
+    out[k] = merged;
+  }
   for (const [k, g] of Object.entries(google || {})) {
     const d = out[k] || {};
     const episodes = (g.sleep || []).filter((s) => fin(s.start) && fin(s.end) && s.end > s.start);
@@ -75,13 +82,15 @@ export function readinessFor(days, key, { sleepNeed = 480, lookback = 28, minBas
   if (!d) return null;
   const prior = Object.keys(days).filter((k) => k < key && dayNum(key) - dayNum(k) <= lookback).map((k) => days[k]);
   const parts = [];
-  if (fin(d.hrv) && d.hrv > 0) {
-    const hist = prior.map((p) => p.hrv).filter((v) => fin(v) && v > 0).map(Math.log);
+  // HRV: RMSSD (WHOOP/Google) bevorzugt; sonst SDNN aus Apple Health gegen die eigene SDNN-Basis.
+  const hrvField = fin(d.hrv) && d.hrv > 0 ? 'hrv' : fin(d.hrvSdnn) && d.hrvSdnn > 0 ? 'hrvSdnn' : null;
+  if (hrvField) {
+    const hist = prior.map((p) => p[hrvField]).filter((v) => fin(v) && v > 0).map(Math.log);
     if (hist.length >= minBaseline) {
       const m = median(hist);
       const sd = Math.max(median(hist.map((x) => Math.abs(x - m))) * 1.4826, 0.08);
-      const z = (Math.log(d.hrv) - m) / sd;
-      parts.push({ key: 'hrv', label: 'HRV', unit: 'ms', value: d.hrv, baseline: Math.exp(m), z, score: clamp(72 + 18 * z, 0, 100), n: hist.length });
+      const z = (Math.log(d[hrvField]) - m) / sd;
+      parts.push({ key: 'hrv', label: hrvField === 'hrv' ? 'HRV' : 'HRV (SDNN)', unit: 'ms', value: d[hrvField], baseline: Math.exp(m), z, score: clamp(72 + 18 * z, 0, 100), n: hist.length });
     }
   }
   if (fin(d.rhr)) {
@@ -266,7 +275,7 @@ export function dailyPlan({ readiness: r = null, warning = null, acwr = null, fo
     locker: { title: 'Locker: Grundlage', text: '30–45 min sehr ruhig (Gehen, lockeres Rad, Laufband mit Steigung). Du solltest ganz normal sprechen können.', hr: [hrr(p, 0.3), hrr(p, 0.5)] },
     moderat: { title: 'Moderat: Zone 2 oder Technik', text: '40–60 min gleichmäßig (Zone 2) oder Krafttraining mit normalem Gewicht. Keine Intervalle bis zur Erschöpfung.', hr: [hrr(p, 0.5), hrr(p, 0.65)] },
     hart: { title: 'Hart möglich', text: 'Gute Voraussetzungen für Intervalle (z. B. 4 × 4 min hart, 3 min locker dazwischen) oder schweres Krafttraining. Gut aufwärmen.', hr: [hrr(p, 0.8), hrr(p, 0.92)] },
-    offen: { title: 'Nach Gefühl', text: 'Für eine Empfehlung fehlen aktuelle Nachtwerte (Ruhepuls/HRV). Importiere den WHOOP-Export unter „Körper“ oder verbinde Google. Bis dahin: fühlst du dich frisch, ist eine fordernde Einheit okay.', hr: null },
+    offen: { title: 'Nach Gefühl', text: 'Für eine Empfehlung fehlen aktuelle Nachtwerte (Ruhepuls/HRV). Führe den Apple-Health-Kurzbefehl aus, verbinde Google oder importiere den WHOOP-Export unter „Körper“. Bis dahin: fühlst du dich frisch, ist eine fordernde Einheit okay.', hr: null },
   };
   return { level, ...plans[level], reasons };
 }

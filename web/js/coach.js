@@ -32,9 +32,9 @@ export function facts(ctx) {
     }
   }
   const g = ctx.google || {};
-  if (g.today?.restingHR) lines.push(`Ruhepuls heute (Google): ${Math.round(g.today.restingHR)} bpm.`);
+  if (g.today?.restingHR) lines.push(`Ruhepuls heute: ${Math.round(g.today.restingHR)} bpm.`);
   if (g.avgRestingHR) lines.push(`Ruhepuls Ø 7 Tage: ${Math.round(g.avgRestingHR)} bpm.`);
-  if (g.today?.hrv) lines.push(`HRV letzte Nacht (Google): ${Math.round(g.today.hrv)} ms.`);
+  if (g.today?.hrv) lines.push(`HRV letzte Nacht: ${Math.round(g.today.hrv)} ms.`);
   if (g.avgHrv) lines.push(`HRV Ø 7 Tage: ${Math.round(g.avgHrv)} ms.`);
   if (g.today?.mainSleepMinutes) lines.push(`Schlaf letzte Nacht: ${hm(g.today.mainSleepMinutes)} h.`);
   if (g.avgSleep) lines.push(`Schlaf Ø 7 Nächte: ${hm(g.avgSleep)} h.`);
@@ -127,7 +127,7 @@ export function rulesAnswer(question, ctx) {
   if (has(q, ['puls'])) {
     return ctx.bpm ? `Dein Puls ist gerade ${ctx.bpm} bpm.` : 'Gerade kommt kein Live-Puls. Auf „Live“ den Fitbit Air verbinden.';
   }
-  return 'Das kann ich offline nicht beantworten. Ich kenne feste Antworten zu Erholung, Training, Stress, Schlaf, Ruhepuls und VO₂max. Für freie Fragen trag unter „Mehr“ einen Claude-Schlüssel ein.';
+  return 'Das kann ich offline nicht beantworten. Ich kenne feste Antworten zu Erholung, Training, Stress, Schlaf, Ruhepuls und VO₂max. Für freie Fragen trag unter „Mehr“ einen kostenlosen Gemini-Schlüssel ein.';
 }
 
 const SYSTEM = `Du bist der Coach in der App „Henda“ für einen Fitbit Air. Antworte auf Deutsch, kurz (höchstens 6 Sätze), konkret und ehrlich.
@@ -163,3 +163,36 @@ export async function askClaude(key, history, ctx) {
   return text;
 }
 
+
+/**
+ * Fragt Gemini (Google AI Studio, Gratisstufe möglich) direkt aus dem Browser mit dem
+ * Schlüssel des Nutzers. Schlüssel im Header, nicht in der Adresse.
+ * Ehrlich: Außerhalb von EWR/Schweiz/UK darf Google Gratis-Anfragen zum Training nutzen.
+ */
+export async function askGemini(key, model, history, ctx) {
+  const m = String(model || 'gemini-3.8-flash').trim().replace(/^models\//, '');
+  let res;
+  try {
+    res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m)}:generateContent`, {
+      method: 'POST',
+      headers: { 'x-goog-api-key': key.trim(), 'content-type': 'application/json' },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: `${SYSTEM}\n\nDeine Werte (Stand ${new Date().toLocaleString('de-DE')}):\n${facts(ctx)}` }] },
+        contents: alternating(history).map((x) => ({ role: x.role === 'assistant' ? 'model' : 'user', parts: [{ text: x.text }] })),
+        generationConfig: { maxOutputTokens: 8192 },
+      }),
+    });
+  } catch {
+    throw new Error('Gemini nicht erreichbar (keine Internetverbindung?)');
+  }
+  const json = await res.json().catch(() => ({}));
+  if (res.status === 429) throw new Error('Gemini: Gratis-Limit für heute erreicht (setzt sich um 9 Uhr deutscher Zeit zurück)');
+  if (res.status === 404) throw new Error(`Gemini: Modell „${m}“ gibt es nicht (mehr). Unter „Mehr“ ein anderes Modell eintragen`);
+  if (!res.ok) throw new Error(`Gemini: HTTP ${res.status} – ${json.error?.message || 'unbekannter Fehler'}`);
+  if (json.promptFeedback?.blockReason) throw new Error('Gemini hat die Frage abgelehnt.');
+  const cand = json.candidates?.[0];
+  if (['SAFETY', 'PROHIBITED_CONTENT', 'BLOCKLIST', 'SPII'].includes(cand?.finishReason)) throw new Error('Gemini hat die Antwort abgelehnt.');
+  const text = (cand?.content?.parts || []).filter((p) => !p.thought && typeof p.text === 'string').map((p) => p.text).join('').trim();
+  if (!text) throw new Error('Gemini hat keinen Text geliefert.');
+  return text;
+}

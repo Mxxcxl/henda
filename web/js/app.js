@@ -9,7 +9,10 @@ import * as Hx from './heute.js';
 import * as L from './laufband.js';
 import * as In from './insights.js';
 import * as G from './google.js';
-import { SUGGESTIONS, rulesAnswer, askClaude } from './coach.js';
+import { SUGGESTIONS, rulesAnswer, askClaude, askGemini } from './coach.js';
+import * as A from './apple.js';
+import { CONFIG } from './config.js';
+import { authorizeUrl as pulsoidAuthorizeUrl, tokenFromRedirect } from './pulsoid.js';
 
 // ---------- Hilfen ----------
 
@@ -75,6 +78,7 @@ const S = {
   refCache: null,
   wakeLock: null,
   backupMsg: null,
+  appleMsg: null,
   touchAt: 0, // letzter Fingerdruck (Sekunden-Neuzeichnen kurz aussetzen, damit kein Tipp verloren geht)
 };
 
@@ -89,10 +93,16 @@ function googleDays() {
   return store.google.days();
 }
 
+/** Öffentliche Client-IDs: eigene Eingabe unter „Mehr“, sonst die der geteilten Seite (config.js). */
+const googleClientId = () => (S.settings.googleClientId || CONFIG.googleClientId || '').trim();
+const pulsoidClientId = () => (S.settings.pulsoidClientId || CONFIG.pulsoidClientId || '').trim();
+/** Adresse dieser Seite ohne index.html und ohne #… – so muss sie bei Pulsoid eingetragen sein. */
+const appUrl = () => `${location.origin}${location.pathname.replace(/index\.html$/, '')}`;
+
 /** Ruhepuls: Median der letzten 7 Nächte (WHOOP-Import oder Google), sonst Einstellung. 60 s zwischengespeichert. */
 function restingInfo() {
   if (S.restCache && Date.now() - S.restCache.at < 60000) return S.restCache.info;
-  const days = In.mergeDays(store.health.data().days, googleDays());
+  const days = In.mergeDays(store.health.data().days, googleDays(), store.apple.days());
   const keys = Object.keys(days).filter((k) => typeof days[k].rhr === 'number').sort().slice(-7);
   const values = keys.map((k) => days[k].rhr);
   const info = values.length
@@ -110,7 +120,7 @@ const hasSignal = () => Date.now() - S.lastAt < 10000;
 
 function dayMinutes(key) {
   const own = store.minutes.day(key);
-  const g = googleDays()[key]?.hrMinutes || [];
+  const g = [...(store.apple.minutes()[key] || []), ...(googleDays()[key]?.hrMinutes || [])];
   if (!g.length) return own;
   const map = new Map(g.map(([m, b]) => [m, b]));
   own.forEach((s) => map.set(Math.floor(s.t / 60000), s.bpm)); // eigene Live-Werte haben Vorrang
@@ -489,10 +499,24 @@ function connectionCard() {
   }
   const noBle = !bluetoothAvailable();
   const err = relay.error || link.error;
+  const hasToken = Boolean(S.settings.pulsoidToken);
+  const canLogin = Boolean(pulsoidClientId());
   const pulsoidBox = `<div class="stack" style="gap:8px">
-      <label class="field">Pulsoid-Token<input type="password" autocomplete="off" spellcheck="false" data-set="pulsoidToken" value="${esc(S.settings.pulsoidToken)}" placeholder="Token aus pulsoid.net einfügen"></label>
-      <button class="btn ${noBle ? 'primary' : ''} block" data-act="pulsoid-connect">${I.play} Live-Puls über Pulsoid</button>
-      <div class="tiny muted">Die kostenlose App <b>Pulsoid</b> verbindet sich per Bluetooth mit dem Fitbit Air und reicht den Puls über das Internet an diese Seite weiter. Einrichtung unter „Mehr“. Der Puls läuft dabei über Pulsoids Server; HRV gibt es so nicht live.</div>
+      ${hasToken
+        ? `<button class="btn ${noBle ? 'primary' : ''} block" data-act="pulsoid-connect">${I.play} Live-Puls über Pulsoid</button>`
+        : canLogin
+          ? `<button class="btn ${noBle ? 'primary' : ''} block" data-act="pulsoid-login">${I.play} Mit Pulsoid anmelden</button>`
+          : ''}
+      ${hasToken && canLogin ? '<button class="btn block" style="min-height:36px" data-act="pulsoid-login">Bei Pulsoid neu anmelden</button>' : ''}
+      <details ${!canLogin && !hasToken ? 'open' : ''}><summary class="small muted">Token selbst einfügen</summary>
+        <div class="stack" style="gap:8px;margin-top:8px">
+          <label class="field">Pulsoid-Token<input type="password" autocomplete="off" spellcheck="false" data-set="pulsoidToken" value="${esc(S.settings.pulsoidToken)}" placeholder="Token einfügen"></label>
+          <button class="btn block" data-act="pulsoid-connect">Mit diesem Token verbinden</button>
+          ${canLogin ? `<a class="small" href="${esc(pulsoidAuthorizeUrl(pulsoidClientId(), appUrl(), 'copy', true))}" target="_blank" rel="noopener">Token bei Pulsoid anzeigen lassen (kostenlos, zum Kopieren)</a>` : ''}
+          <div class="tiny muted">Falls der Rücksprung nach der Anmeldung nicht klappt (z. B. in der Home-Bildschirm-App): Link oben öffnen, anmelden, angezeigten Token kopieren, hier einfügen. Tokens von pulsoid.net/ui/keys gehen nur mit Pulsoid-Abo (BRO).</div>
+        </div>
+      </details>
+      <div class="tiny muted">Die kostenlose App <b>Pulsoid</b> verbindet sich per Bluetooth mit dem Fitbit Air (oder der Apple Watch) und reicht den Puls in Echtzeit über das Internet an diese Seite weiter. Der Puls läuft dabei über Pulsoids Server; HRV gibt es so nicht live.</div>
     </div>`;
   return `<div class="stack" style="gap:10px">
     ${err ? `<div class="banner err">${esc(err)}</div>` : ''}
@@ -718,10 +742,10 @@ function viewAtmen() {
 
 function viewCoach() {
   const c = S.coach;
-  const engine = S.settings.claudeKey ? 'Claude (API)' : 'Offline-Regeln';
+  const engine = S.settings.geminiKey ? `Gemini (${esc(S.settings.geminiModel || CONFIG.geminiModel)})` : S.settings.claudeKey ? 'Claude (API)' : 'Offline-Regeln';
   return `<div class="title-row"><h1>Coach</h1><button class="iconbtn" data-act="coach-clear" aria-label="Verlauf löschen">${I.trash}</button></div>
   <div class="stack">
-    <section class="card small"><b>Antworten zu deinen eigenen Daten</b><br><span class="muted">${S.settings.claudeKey ? 'Claude über deinen eigenen API-Schlüssel. Deine Frage und eine Zusammenfassung deiner Kennzahlen gehen dafür an Anthropic. Ist das Hauptmodell nicht verfügbar oder lehnt ab, darf Anthropic ein Ausweichmodell nutzen.' : 'Offline-Coach mit festen Regeln aus deinen Kennzahlen – ohne KI, ohne Internet. Für freie Antworten: Claude-Schlüssel unter „Mehr“ eintragen.'}</span><br><span class="tiny muted">Kein Ersatz für ärztlichen Rat. Bei Brustschmerz, Atemnot oder Ohnmacht sofort den Notruf (112) wählen.</span></section>
+    <section class="card small"><b>Antworten zu deinen eigenen Daten</b><br><span class="muted">${S.settings.geminiKey ? 'Gemini über deinen eigenen Google-AI-Studio-Schlüssel. Deine Frage und eine Zusammenfassung deiner Kennzahlen gehen dafür an Google.' : S.settings.claudeKey ? 'Claude über deinen eigenen API-Schlüssel. Deine Frage und eine Zusammenfassung deiner Kennzahlen gehen dafür an Anthropic. Ist das Hauptmodell nicht verfügbar oder lehnt ab, darf Anthropic ein Ausweichmodell nutzen.' : 'Offline-Coach mit festen Regeln aus deinen Kennzahlen – ohne KI, ohne Internet. Für freie Antworten: kostenlosen Gemini-Schlüssel unter „Mehr“ eintragen.'}</span><br><span class="tiny muted">Kein Ersatz für ärztlichen Rat. Bei Brustschmerz, Atemnot oder Ohnmacht sofort den Notruf (112) wählen.</span></section>
     <div class="chat" id="chat">
       ${c.messages.map((m) => `<div style="display:flex;flex-direction:column;align-items:${m.role === 'user' ? 'flex-end' : 'flex-start'}"><div class="bubble ${m.role === 'user' ? 'me' : 'bot'}">${esc(m.text)}</div><div class="meta">${C.clock(m.t)}${m.engine ? ` · ${esc(m.engine)}` : ''}</div></div>`).join('')}
       ${c.busy ? '<div class="small muted">Coach denkt nach …</div>' : ''}
@@ -920,17 +944,35 @@ function viewMehr() {
   return `<div class="title-row"><h1>Mehr</h1></div>
   <div class="stack">
     <section class="card stack" style="gap:10px">
-      <h2 class="sec" style="margin:0">Auf dem iPhone einrichten</h2>
-      <div class="small"><b>Weg 1 – kostenlos und dauerhaft (Safari + Pulsoid):</b></div>
+      <h2 class="sec" style="margin:0">Einrichten (einmalig)</h2>
       <ol class="small" style="margin:0;padding-left:18px;line-height:1.6">
-        <li>Google-Health-App → Verbindungen → Fitbit Air → <b>Herzfrequenz teilen</b> einschalten.</li>
-        <li>Kostenlose App <b>Pulsoid</b> aus dem App Store laden, Konto anlegen, dort den Fitbit Air als Pulssensor verbinden.</li>
-        <li>Im Browser auf <span class="num">pulsoid.net</span> anmelden → Token erstellen (manuelles Token, Berechtigung <span class="num">data:heart_rate:read</span>) → kopieren.</li>
-        <li>Diese Seite in <b>Safari</b> öffnen → Teilen → <b>Zum Home-Bildschirm</b>.</li>
-        <li>Von dort öffnen → „Live“ → Token einfügen → „Live-Puls über Pulsoid“.</li>
+        <li>Diese Seite in <b>Safari</b> öffnen → Teilen → <b>Zum Home-Bildschirm</b>. Kein Sideloading, kein Erneuern nach 7 Tagen. Updates kommen von selbst.</li>
+        <li><b>Live-Puls:</b> kostenlose App <a href="https://apps.apple.com/app/id1194772720" target="_blank" rel="noopener">Pulsoid</a> laden, Konto anlegen, Fitbit Air (Google-Health-App → Verbindungen → „Herzfrequenz teilen“) oder Apple Watch verbinden → hier auf „Live“ → <b>Mit Pulsoid anmelden</b>.</li>
+        <li><b>Apple Health:</b> Kurzbefehl „Henda Sync“ einrichten (unten unter „Apple Health“).</li>
+        <li><b>Google Health:</b> unten „Mit Google verbinden“.</li>
+        <li><b>KI-Coach:</b> kostenlosen Gemini-Schlüssel holen (unten unter „Coach“).</li>
       </ol>
-      <div class="small"><b>Weg 2 – direkt per Bluetooth:</b> nur in Chrome (Android, Mac, Windows) oder auf dem iPhone im Browser Bluefy.</div>
-      <div class="tiny muted">Ehrliche Grenzen: Eine Webseite misst nur, solange sie offen und der Bildschirm an ist (die App hält ihn an, wenn der Browser es erlaubt). Über Pulsoid braucht es Internet, der Puls läuft über Pulsoids Server, und es gibt keine RR-Abstände (keine Live-HRV). Ob Pulsoid den Fitbit Air annimmt und im Hintergrund weiterläuft, ist noch nicht auf einem echten Gerät geprüft.</div>
+      <div class="small"><b>Ohne Pulsoid, direkt per Bluetooth:</b> nur in Chrome (Android, Mac, Windows) oder auf dem iPhone im Browser Bluefy.</div>
+      <div class="tiny muted">Ehrliche Grenzen einer Webseite: Sie misst nur, solange sie offen und der Bildschirm an ist. Apple Health kann sie nicht selbst lesen (das erlaubt Apple nur Apps) – dafür ist der Kurzbefehl da, er überträgt beim Ausführen, nicht dauernd. Keine Mitteilungen, Widgets oder Live-Aktivität im Hintergrund. Daten liegen nur in diesem Browser.</div>
+    </section>
+
+    <section class="card stack" style="gap:10px">
+      <h2 class="sec" style="margin:0">Pulsoid (Live-Puls)</h2>
+      <div class="small muted">${S.settings.pulsoidToken ? 'Angemeldet – Verbindung startest du unter „Live“.' : 'Nicht angemeldet.'}</div>
+      ${CONFIG.pulsoidClientId ? '' : `<label class="field">Pulsoid-Client-ID<input type="text" autocomplete="off" spellcheck="false" data-set="pulsoidClientId" value="${esc(s.pulsoidClientId)}" placeholder="aus pulsoid.net/ui/api-clients"></label>
+      <div class="tiny muted">Einmalig: auf <a href="https://pulsoid.net/ui/api-clients" target="_blank" rel="noopener">pulsoid.net/ui/api-clients</a> einen Client anlegen, als Weiterleitungs-Adresse (Redirect URI) genau <span class="num">${esc(appUrl())}</span> eintragen, Client-ID hier einfügen. Die Client-ID ist kein Geheimnis.</div>`}
+      <div class="grid2"><button class="btn primary" data-act="pulsoid-login" ${pulsoidClientId() ? '' : 'disabled'}>${S.settings.pulsoidToken ? 'Neu anmelden' : 'Mit Pulsoid anmelden'}</button>${S.settings.pulsoidToken ? '<button class="btn" data-act="pulsoid-forget">Abmelden</button>' : '<span></span>'}</div>
+    </section>
+
+    <section class="card stack" style="gap:10px">
+      <h2 class="sec" style="margin:0">Apple Health (Kurzbefehl)</h2>
+      <div class="small muted">Der Kurzbefehl „Henda Sync“ liest auf dem iPhone Ruhepuls, HRV, Schlaf, Schritte, VO₂max, Atemfrequenz, Blutsauerstoff und Puls der letzten Tage aus Apple Health und gibt sie an Henda. Anleitung: <a href="https://github.com/Mxxcxl/henda/blob/main/docs/APPLE-HEALTH-KURZBEFEHL.md" target="_blank" rel="noopener">Kurzbefehl bauen (10 Minuten)</a>.</div>
+      ${(() => { const m = store.apple.meta(); return m.lastImport ? `<div class="tiny muted">Zuletzt übernommen: ${new Date(m.lastImport).toLocaleString('de-DE')} · ${m.used} Werte · ${Object.keys(store.apple.days()).length} Tage gespeichert.</div>` : '<div class="tiny muted">Noch nichts übernommen.</div>'; })()}
+      <div class="grid2"><button class="btn primary" data-act="apple-paste">Aus Zwischenablage</button><label class="btn" style="position:relative;text-align:center">Datei wählen<input type="file" accept=".txt,.csv,text/plain" data-import="apple" style="position:absolute;inset:0;opacity:0"></label></div>
+      <details><summary class="small muted">Text von Hand einfügen</summary><div class="stack" style="gap:8px;margin-top:8px"><textarea id="apple-text" rows="4" style="width:100%;font:12px ui-monospace,monospace;background:var(--card2,#111);color:inherit;border:1px solid #333;border-radius:10px;padding:8px" placeholder="rhr;2026-12-13T07:00:00+01:00;54"></textarea><button class="btn" data-act="apple-text">Text übernehmen</button></div></details>
+      ${S.appleMsg ? `<div class="small" style="color:${S.appleMsg.ok ? 'var(--green)' : 'var(--red)'}">${esc(S.appleMsg.text)}</div>` : ''}
+      <div class="tiny muted">Ehrlich: Das ist kein Echtzeit-Abgleich. Werte kommen, wenn der Kurzbefehl läuft (von Hand oder als tägliche Automation). Zurückschreiben nach Apple Health kann eine Webseite nicht.</div>
+      ${Object.keys(store.apple.days()).length ? '<button class="btn danger" style="min-height:36px" data-act="apple-clear">Apple-Werte löschen</button>' : ''}
     </section>
 
     <section class="card stack" style="gap:10px">
@@ -957,11 +999,12 @@ function viewMehr() {
     </section>
 
     <section class="card stack" style="gap:10px">
-      <h2 class="sec" style="margin:0">Google Health (experimentell)</h2>
-      <div class="small muted">Lädt Ruhepuls, HRV, Schlaf, Schritte und den heutigen Puls aus deinem Google-Konto. Dafür brauchst du einmalig eine eigene OAuth-Client-ID aus der Google Cloud Console (Typ „Webanwendung“, autorisierter JavaScript-Ursprung: <span class="num">${esc(origin)}</span>). Anleitung: WEBAPP.md im Repository.</div>
-      <label class="field">OAuth-Client-ID<input type="text" autocomplete="off" spellcheck="false" data-set="googleClientId" value="${esc(s.googleClientId)}" placeholder="…apps.googleusercontent.com"></label>
+      <h2 class="sec" style="margin:0">Google Health</h2>
+      <div class="small muted">Lädt Ruhepuls, HRV, Schlaf, Schritte und den heutigen Puls aus deinem Google-Konto (Fitbit-Daten). Nur lesen; Google gibt Webseiten etwa eine Stunde Zugang, danach erneut verbinden.</div>
+      ${CONFIG.googleClientId ? '' : `<label class="field">OAuth-Client-ID<input type="text" autocomplete="off" spellcheck="false" data-set="googleClientId" value="${esc(s.googleClientId)}" placeholder="…apps.googleusercontent.com"></label>
+      <div class="tiny muted">Client-ID erstellen: <a href="https://console.cloud.google.com/apis/credentials/oauthclient" target="_blank" rel="noopener">Google Cloud → OAuth-Client-ID</a> (Typ „Webanwendung“, JavaScript-Ursprung <span class="num">${esc(origin)}</span>).</div>`}
       <div class="grid2">
-        <button class="btn ${signedIn ? '' : 'primary'}" data-act="google-signin" ${s.googleClientId ? '' : 'disabled'}>${signedIn ? 'Neu anmelden' : 'Mit Google verbinden'}</button>
+        <button class="btn ${signedIn ? '' : 'primary'}" data-act="google-signin" ${googleClientId() ? '' : 'disabled'}>${signedIn ? 'Neu anmelden' : 'Mit Google verbinden'}</button>
         <button class="btn" data-act="google-sync" ${signedIn && !S.googleBusy ? '' : 'disabled'}>${S.googleBusy ? 'Lädt …' : 'Jetzt laden'}</button>
       </div>
       <div class="tiny muted">${signedIn ? `Verbunden bis ${C.clock(G.tokenExpires())} (Google gibt Webseiten nur ~1 Stunde Zugang).` : 'Nicht verbunden.'} ${meta.lastSync ? `Zuletzt geladen: ${new Date(meta.lastSync).toLocaleString('de-DE')}.` : ''}</div>
@@ -970,9 +1013,14 @@ function viewMehr() {
     </section>
 
     <section class="card stack" style="gap:10px">
-      <h2 class="sec" style="margin:0">Coach</h2>
-      <label class="field">Claude-API-Schlüssel (optional)<input type="password" autocomplete="off" data-set="claudeKey" value="${esc(s.claudeKey)}" placeholder="sk-ant-…"></label>
-      <div class="tiny muted">Der Schlüssel bleibt nur in diesem Browser gespeichert und geht nur an api.anthropic.com. Jede Frage kostet bei Anthropic Geld. Ohne Schlüssel antwortet der Offline-Coach.</div>
+      <h2 class="sec" style="margin:0">Coach (KI)</h2>
+      <label class="field">Gemini-API-Schlüssel (kostenlos)<input type="password" autocomplete="off" spellcheck="false" data-set="geminiKey" value="${esc(s.geminiKey)}" placeholder="AIza…"></label>
+      <div class="tiny muted">Schlüssel holen: <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> → mit Google anmelden → „API-Schlüssel erstellen“ → kopieren → hier einfügen. Gratis mit Tageslimit. Bleibt nur in diesem Browser und geht nur an Google. Außerhalb von EU/Schweiz/UK darf Google Gratis-Anfragen zum Training nutzen. Laut Google-Bedingungen nicht für medizinische Beratung und erst ab 18.</div>
+      <label class="field">Gemini-Modell (leer = ${esc(CONFIG.geminiModel)})<input type="text" autocomplete="off" spellcheck="false" data-set="geminiModel" value="${esc(s.geminiModel)}" placeholder="${esc(CONFIG.geminiModel)}"></label>
+      <details><summary class="small muted">Stattdessen Claude (kostenpflichtig)</summary>
+        <label class="field" style="margin-top:8px">Claude-API-Schlüssel<input type="password" autocomplete="off" data-set="claudeKey" value="${esc(s.claudeKey)}" placeholder="sk-ant-…"></label>
+        <div class="tiny muted">Wird nur genutzt, wenn kein Gemini-Schlüssel eingetragen ist oder Gemini ausfällt. Jede Frage kostet bei Anthropic Geld.</div>
+      </details>
     </section>
 
     <section class="card stack" style="gap:10px">
@@ -980,7 +1028,7 @@ function viewMehr() {
       <div class="small muted">Alles liegt nur in diesem Browser auf diesem Gerät: ${store.minutes.keys().length} Tage Puls, ${store.sessions.all().length} Sitzungen. Löschst du die Browserdaten (oder die Home-Bildschirm-App), ist es weg – vorher „Als Datei sichern“.</div>
       <div class="grid2"><button class="btn" data-act="export">Als Datei sichern</button><label class="btn" style="position:relative;text-align:center">Sicherung einlesen<input type="file" accept=".json,application/json" data-import="backup" style="position:absolute;inset:0;opacity:0"></label></div>
       ${S.backupMsg ? `<div class="small" style="color:${S.backupMsg.ok ? 'var(--green)' : 'var(--red)'}">${esc(S.backupMsg.text)}</div>` : ''}
-      <div class="tiny muted">Einlesen ersetzt gleichnamige Einträge und lässt alles andere stehen. Der Claude-Schlüssel steht nie in der Datei.</div>
+      <div class="tiny muted">Einlesen ersetzt gleichnamige Einträge und lässt alles andere stehen. Schlüssel und Tokens stehen nie in der Datei.</div>
       <button class="btn danger" data-act="wipe">Alles löschen</button>
     </section>
     <div class="brand-foot">${LOGO}<div><b>Henda</b><div class="tiny muted">Web · Version ${esc(window.VC_VERSION || '')}</div></div></div>
@@ -1110,10 +1158,19 @@ async function sendCoach(text) {
   const ctx = coachContext();
   let answer;
   let engine = 'Offline-Regeln';
-  if (S.settings.claudeKey) {
+  if (S.settings.geminiKey) {
+    try {
+      answer = await askGemini(S.settings.geminiKey, S.settings.geminiModel || CONFIG.geminiModel, msgs.slice(-12), ctx);
+      engine = 'Gemini';
+    } catch (e) {
+      S.coach.error = `${e.message} – Antwort kommt deshalb ${S.settings.claudeKey ? 'von Claude oder ' : ''}vom Offline-Coach.`;
+    }
+  }
+  if (!answer && S.settings.claudeKey) {
     try {
       answer = await askClaude(S.settings.claudeKey, msgs.slice(-12), ctx);
       engine = 'Claude';
+      S.coach.error = '';
     } catch (e) {
       S.coach.error = `${e.message} – Antwort kommt deshalb vom Offline-Coach.`;
     }
@@ -1126,7 +1183,9 @@ async function sendCoach(text) {
 }
 
 function coachContext() {
-  const days = googleDays();
+  // Alle Quellen zusammen (WHOOP-Import, Apple Health, Google), im Format, das der Coach kennt.
+  const merged = In.mergeDays(store.health.data().days, googleDays(), store.apple.days());
+  const days = Object.fromEntries(Object.entries(merged).map(([k, d]) => [k, { restingHR: d.rhr ?? null, hrv: d.hrv ?? d.hrvSdnn ?? null, mainSleepMinutes: d.sleepMin ?? null, steps: d.steps ?? null }]));
   const keys = Object.keys(days).sort();
   const todayKey = C.dayKey(Date.now());
   const last7 = keys.filter((k) => k < todayKey).slice(-7).map((k) => days[k]);
@@ -1145,12 +1204,96 @@ function coachContext() {
   };
 }
 
+/** Text aus dem Kurzbefehl „Henda Sync“ übernehmen. */
+function importApple(text, from) {
+  const r = A.parseAppleText(text);
+  const n = Object.keys(r.days).length;
+  const nMin = Object.values(r.minutes).reduce((s, l) => s + l.length, 0);
+  if (!r.used) {
+    S.appleMsg = { ok: false, text: `${from}: keine Apple-Health-Werte erkannt (${r.lines} Zeilen). Läuft der Kurzbefehl „Henda Sync“ bis zum Ende?` };
+    return false;
+  }
+  const ok = store.apple.saveDays(A.mergeAppleDays(store.apple.days(), r.days)) !== false;
+  if (nMin) store.apple.addMinutes(r.minutes);
+  store.apple.saveMeta({ lastImport: Date.now(), from: r.from, to: r.to, used: r.used });
+  S.restCache = null;
+  S.refCache = null;
+  S.appleMsg = ok
+    ? { ok: true, text: `Apple Health übernommen: ${r.used} Werte, ${n} Tage${nMin ? `, ${nMin} Puls-Minuten` : ''}${r.skipped ? ` (${r.skipped} Zeilen übersprungen)` : ''}.` }
+    : { ok: false, text: 'Speicher voll – Apple-Werte konnten nicht gespeichert werden.' };
+  return ok;
+}
+
+/** Rücksprünge auswerten: Pulsoid-Anmeldung (#access_token=…) und Kurzbefehl (#apple=…). */
+function handleIncomingHash() {
+  const h = location.hash;
+  if (/^#apple=/.test(h)) {
+    let text = '';
+    try {
+      text = A.textFromHash(h) || '';
+    } catch {
+      text = '';
+    }
+    history.replaceState(null, '', `${location.pathname}#mehr`);
+    importApple(text, 'Kurzbefehl');
+    S.view = 'mehr';
+    return;
+  }
+  const p = tokenFromRedirect(h);
+  if (!p) return;
+  history.replaceState(null, '', `${location.pathname}#live`);
+  S.view = 'live';
+  const expected = localStorage.getItem('vc.pulsoid.state');
+  localStorage.removeItem('vc.pulsoid.state');
+  if (p.error) {
+    relay.error = `Pulsoid-Anmeldung abgebrochen (${p.error}).`;
+    return;
+  }
+  if (expected && p.state && p.state !== expected) {
+    relay.error = 'Pulsoid-Anmeldung abgelehnt: Sicherheitsprüfung (state) passt nicht. Bitte erneut anmelden.';
+    return;
+  }
+  S.settings = store.settings.set({ pulsoidToken: p.token });
+  relay.connect(p.token);
+}
+
 const actions = {
   go: (el) => go(el.dataset.view),
   connect: async () => {
     if (S.simulating) stopSimulation();
     relay.disconnect(true);
     await link.choose();
+  },
+  'pulsoid-login': () => {
+    const id = pulsoidClientId();
+    if (!id) {
+      relay.error = 'Zuerst unter „Mehr → Pulsoid“ die Client-ID eintragen.';
+      return;
+    }
+    const state = Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, '0')).join('');
+    localStorage.setItem('vc.pulsoid.state', state);
+    location.href = pulsoidAuthorizeUrl(id, appUrl(), state);
+  },
+  'apple-paste': async () => {
+    let text = '';
+    try {
+      text = await navigator.clipboard.readText();
+    } catch {
+      S.appleMsg = { ok: false, text: 'Der Browser hat die Zwischenablage nicht freigegeben. Text unten ins Feld einfügen und „Text übernehmen“ tippen.' };
+      return;
+    }
+    importApple(text, 'Zwischenablage');
+  },
+  'apple-text': () => importApple(document.getElementById('apple-text')?.value || '', 'Textfeld'),
+  'pulsoid-forget': () => {
+    relay.disconnect();
+    S.settings = store.settings.set({ pulsoidToken: '' });
+  },
+  'apple-clear': () => {
+    if (!confirm('Alle Apple-Health-Werte auf diesem Gerät löschen? (In Apple Health selbst bleibt alles.)')) return;
+    store.apple.clear();
+    S.restCache = null;
+    S.appleMsg = { ok: true, text: 'Apple-Health-Werte gelöscht.' };
   },
   'pulsoid-connect': async () => {
     if (S.simulating) stopSimulation();
@@ -1196,7 +1339,7 @@ const actions = {
   },
   'google-signin': async () => {
     try {
-      await G.signIn(S.settings.googleClientId);
+      await G.signIn(googleClientId());
       await actions['google-sync']();
     } catch (e) {
       S.googleLog = [{ what: 'Anmeldung', ok: false, detail: e.message }];
@@ -1308,14 +1451,23 @@ function bind() {
     S.refCache = null;
     S.restCache = null;
     if (key === 'keepScreenOn') updateWakeLock();
-    if (key === 'googleClientId') G.prepare(value);
-    if (el.type === 'checkbox' || el.tagName === 'SELECT' || key === 'googleClientId') render();
+    if (key === 'googleClientId') G.prepare(googleClientId());
+    if (el.type === 'checkbox' || el.tagName === 'SELECT' || ['googleClientId', 'pulsoidClientId', 'geminiKey', 'claudeKey'].includes(key)) render();
   });
   document.body.addEventListener('change', async (ev) => {
     const el = ev.target.closest('input[data-import]');
     if (!el || !el.files?.length) return;
     const files = [...el.files];
     el.value = '';
+    if (el.dataset.import === 'apple') {
+      try {
+        importApple(await files[0].text(), files[0].name);
+      } catch (e) {
+        S.appleMsg = { ok: false, text: e.message };
+      }
+      render();
+      return;
+    }
     if (el.dataset.import === 'backup') {
       await restoreBackup(files[0]);
       render();
@@ -1350,6 +1502,11 @@ function bind() {
     if (b) go(b.dataset.view);
   });
   window.addEventListener('hashchange', () => {
+    if (/^#(apple=|.*access_token=|.*error=)/.test(location.hash)) {
+      handleIncomingHash();
+      render();
+      return;
+    }
     const v = location.hash.slice(1);
     if (VIEWS[v] && v !== S.view) go(v);
   });
@@ -1379,10 +1536,11 @@ function init() {
   $('#tabs').innerHTML = TABS.map(([v, label, icon]) => `<button data-view="${v}" aria-current="false">${icon}${label}</button>`).join('');
   const v = location.hash.slice(1);
   if (VIEWS[v]) S.view = v;
+  handleIncomingHash();
   if (!TAB_IDS.includes(S.view)) S.prevView = PARENT[S.view];
   bind();
   render();
-  G.prepare(S.settings.googleClientId);
+  G.prepare(googleClientId());
   setInterval(tick, 1000);
   setInterval(flushMinutes, 60000);
   if ('serviceWorker' in navigator && location.protocol === 'https:') {

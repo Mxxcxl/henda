@@ -23,6 +23,23 @@ All notable changes to this project are documented here. The format is based on
 - Fehlerbehebung: Der Coach bekam als „30-Tage-Schnitt“ der HRV den Logarithmus
   statt Millisekunden.
 
+### Web-App 1.5.0 – Pulsoid ohne Abo, Apple Health, Gemini
+
+- **Pulsoid ging praktisch nicht:** Manuelle Tokens von pulsoid.net/ui/keys gibt es nur
+  mit Pulsoid-Abo (BRO). Neu: **„Mit Pulsoid anmelden“** (OAuth, kein Abo für Nutzer,
+  kein Kopieren). Ausweg „Token anzeigen lassen“ für Home-Bildschirm-Apps. Abgelaufene
+  Tokens werden erkannt statt endlos neu zu verbinden.
+- **Apple Health** über den Kurzbefehl „Henda Sync“ (Adresse `#apple=…`, Zwischenablage
+  oder Datei): Ruhepuls, HRV (SDNN, getrennt von RMSSD), Schlafphasen, Schritte ohne
+  Doppelzählung iPhone/Uhr, VO₂max, Atemfrequenz, SpO₂, Gehpuls, Puls-Minuten.
+  Anleitung: [docs/APPLE-HEALTH-KURZBEFEHL.md](docs/APPLE-HEALTH-KURZBEFEHL.md).
+- **Coach mit Gemini** (kostenloser Schlüssel aus Google AI Studio), Modell änderbar;
+  Claude bleibt optional.
+- Öffentliche Client-IDs (Pulsoid, Google) können in `web/js/config.js` für alle
+  Besucher hinterlegt werden, damit Freunde nichts selbst einrichten müssen.
+- Sicherungsdatei enthält keine Schlüssel oder Tokens mehr (auch Gemini/Pulsoid).
+- Google Health und Gemini im Browser geprüft: Google erlaubt den Abruf (CORS).
+
 ### Web-App 1.4.2 und iPhone-App
 
 - Gene: MTHFR C677T gilt erst bei zwei Kopien als „beachten“ (bei einer Kopie sagt der
