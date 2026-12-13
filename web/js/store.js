@@ -34,7 +34,10 @@ export const DEFAULT_SETTINGS = {
   keepScreenOn: true,
   googleClientId: '',
   claudeKey: '',
+  geminiKey: '',
+  geminiModel: '',
   pulsoidToken: '',
+  pulsoidClientId: '',
   pal: 1.55,
   sleepGoalH: '',
   treadKmh: 8,
@@ -114,6 +117,40 @@ export const google = {
   },
 };
 
+/** Apple-Health-Tage aus dem Kurzbefehl: {"2026-12-08": {rhr, hrvSdnn, sleepMin, steps, vo2max, …}}. */
+export const apple = {
+  days() {
+    return read('apple.days', {});
+  },
+  saveDays(days) {
+    return write('apple.days', days);
+  },
+  meta() {
+    return read('apple.meta', {});
+  },
+  saveMeta(meta) {
+    write('apple.meta', { ...this.meta(), ...meta });
+  },
+  /** Puls-Minuten aus Apple Health je Tag (nur die letzten 14 Tage). */
+  minutes() {
+    return read('apple.minutes', {});
+  },
+  addMinutes(byDay) {
+    const all = { ...this.minutes() };
+    for (const [k, list] of Object.entries(byDay || {})) {
+      const map = new Map((all[k] || []).map(([m, b]) => [m, b]));
+      for (const [m, b] of list) map.set(m, b);
+      all[k] = [...map.entries()].sort((a, b) => a[0] - b[0]);
+    }
+    const keys = Object.keys(all).sort();
+    while (keys.length > 14) delete all[keys.shift()];
+    return write('apple.minutes', all);
+  },
+  clear() {
+    ['apple.days', 'apple.meta', 'apple.minutes'].forEach((k) => localStorage.removeItem(PREFIX + k));
+  },
+};
+
 /** Gesundheitsprofil: WHOOP-Importe, DNA-Panel (nur ausgewählte Varianten), Blutwerte, Körperwerte. */
 export const health = {
   data() {
@@ -184,6 +221,9 @@ export const notes = {
   },
 };
 
+/** Zugangsdaten, die nie in eine Sicherungsdatei geschrieben werden. */
+export const SECRET_KEYS = ['claudeKey', 'geminiKey', 'pulsoidToken'];
+
 export function exportAll() {
   const out = { _app: 'Henda', _exported: new Date().toISOString() };
   for (let i = 0; i < localStorage.length; i++) {
@@ -191,28 +231,31 @@ export function exportAll() {
     if (k && k.startsWith(PREFIX) && k !== PREFIX + 'settings') out[k] = read(k.slice(PREFIX.length), null);
   }
   const s = settings.get();
-  out[PREFIX + 'settings'] = { ...s, claudeKey: s.claudeKey ? '(entfernt)' : '' };
+  const clean = { ...s };
+  for (const k of SECRET_KEYS) clean[k] = s[k] ? '(entfernt)' : '';
+  out[PREFIX + 'settings'] = clean;
   return out;
 }
 
 /**
  * Liest eine mit „Als Datei sichern“ erzeugte Sicherung wieder ein (auch ältere Dateien
  * von „Vital Cockpit“). Nur Schlüssel mit „vc.“ werden übernommen; vorhandene Einträge
- * mit gleichem Namen werden ersetzt, alle anderen bleiben. Der Claude-Schlüssel steht nie
- * in der Sicherung – ein hier gespeicherter bleibt erhalten.
+ * mit gleichem Namen werden ersetzt, alle anderen bleiben. Schlüssel und Tokens stehen nie
+ * in der Sicherung – hier gespeicherte bleiben erhalten.
  */
 export function importAll(data) {
   if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error('Keine gültige Sicherungsdatei.');
   const entries = Object.entries(data).filter(([k]) => typeof k === 'string' && k.startsWith(PREFIX) && k.length > PREFIX.length);
   if (!entries.length) throw new Error('In der Datei stehen keine Daten dieser App.');
-  const keepKey = settings.get().claudeKey || '';
+  const cur = settings.get();
+  const keep = Object.fromEntries(SECRET_KEYS.map((k) => [k, cur[k] || '']));
   let written = 0;
   const failed = [];
   for (const [k, v] of entries) {
     let value = v;
     if (k === PREFIX + 'settings') {
       if (!value || typeof value !== 'object' || Array.isArray(value)) continue;
-      value = { ...DEFAULT_SETTINGS, ...value, claudeKey: keepKey };
+      value = { ...DEFAULT_SETTINGS, ...value, ...keep };
     }
     if (value === null || value === undefined) continue;
     if (write(k.slice(PREFIX.length), value)) written++;
