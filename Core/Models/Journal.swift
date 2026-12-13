@@ -13,8 +13,29 @@ public enum JournalFactor: String, Codable, CaseIterable, Sendable, Identifiable
     case screenBeforeBed
     case exercised
     case sex
+    // Gewohnheiten (seit 0.4)
+    case dairy
+    case fish
+    case morningLight
+    case lateWorkout
+    case meditation
+    case sauna
+    // Symptome (seit 0.4)
+    case bloating
+    case headache
+    case fatigue
+    case soreness
+    case lowMood
 
     public var id: String { rawValue }
+
+    /// Symptome werden am selben Tag ausgewertet, Gewohnheiten an der Nacht danach.
+    public var isSymptom: Bool {
+        switch self {
+        case .bloating, .headache, .fatigue, .soreness, .lowMood: return true
+        default: return false
+        }
+    }
 
     public var label: String {
         switch self {
@@ -26,6 +47,17 @@ public enum JournalFactor: String, Codable, CaseIterable, Sendable, Identifiable
         case .screenBeforeBed: return "Bildschirm vor dem Schlaf"
         case .exercised: return "Trainiert"
         case .sex: return "Sex"
+        case .dairy: return "Milchprodukte"
+        case .fish: return "Fisch"
+        case .morningLight: return "Morgenlicht"
+        case .lateWorkout: return "Spätes Training"
+        case .meditation: return "Meditation"
+        case .sauna: return "Sauna"
+        case .bloating: return "Blähbauch"
+        case .headache: return "Kopfschmerz"
+        case .fatigue: return "Schlapp"
+        case .soreness: return "Muskelkater"
+        case .lowMood: return "Gedrückte Stimmung"
         }
     }
 
@@ -39,6 +71,17 @@ public enum JournalFactor: String, Codable, CaseIterable, Sendable, Identifiable
         case .screenBeforeBed: return "iphone"
         case .exercised: return "figure.run"
         case .sex: return "heart.fill"
+        case .dairy: return "drop.fill"
+        case .fish: return "fish.fill"
+        case .morningLight: return "sun.horizon.fill"
+        case .lateWorkout: return "figure.run.circle"
+        case .meditation: return "brain.head.profile"
+        case .sauna: return "flame.fill"
+        case .bloating: return "circle.dashed"
+        case .headache: return "bolt.fill"
+        case .fatigue: return "battery.25"
+        case .soreness: return "figure.strengthtraining.traditional"
+        case .lowMood: return "cloud.rain.fill"
         }
     }
 }
@@ -157,7 +200,7 @@ public enum JournalEngine {
     ) -> [FactorInsight] {
         var result: [FactorInsight] = []
 
-        for factor in JournalFactor.allCases {
+        for factor in JournalFactor.allCases where !factor.isSymptom {
             var withValues: [Double] = []
             var withoutValues: [Double] = []
 

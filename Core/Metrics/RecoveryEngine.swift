@@ -47,7 +47,10 @@ public enum RecoveryEngine {
     ) -> RecoveryResult? {
         guard today.hrvRmssd != nil || today.restingHR != nil else { return nil }
 
-        let hrvHistory = history.compactMap { $0.hrvRmssd }.suffix(30).map { log($0) }
+        // Apple (SDNN) und Fitbit (RMSSD) nie in einer Baseline mischen.
+        let todaySDNN = today.hrvIsSDNN == true
+        let hrvHistory = history.filter { ($0.hrvIsSDNN == true) == todaySDNN }
+            .compactMap { $0.hrvRmssd }.suffix(30).map { log($0) }
         let rhrHistory = history.compactMap { $0.restingHR }.suffix(30)
         let respHistory = history.compactMap { $0.respiratoryRate }.suffix(30)
         let tempHistory = history.compactMap { $0.bodyTemp }.suffix(30)

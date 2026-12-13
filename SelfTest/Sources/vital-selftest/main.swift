@@ -1214,6 +1214,288 @@ if case .backup(let b) = BodyImport.parse(Data(("\u{FEFF}" + backupJSON).utf8)) 
 if case .failure = BodyImport.parse(Data("hallo".utf8)) { check(true, "Unbekannte Datei → verständlicher Fehler") } else { check(false, "Unbekannte Datei → verständlicher Fehler") }
 if case .failure = BodyImport.parse(Data()) { check(true, "Leere Datei → Fehler") } else { check(false, "Leere Datei → Fehler") }
 
+// MARK: Henda 0.4 – Schlafwert, Herz, DNA-Plan, Training, Ernährung, Wetter, Gemini (nur synthetische Daten)
+
+section("Schlafwert (Bevel-Stil)")
+let swWake = "2026-11-10"
+let swPrev = DayKey.addDays(swWake, -1)
+let swMidnight = DayKey.date(from: swWake)!
+let swBed = swMidnight.addingTimeInterval(-3600) // 23:00
+func swAt(_ minutesAfterBed: Double) -> Date { swBed.addingTimeInterval(minutesAfterBed * 60) }
+let swStages = [
+    StageSpan(stage: .awake, start: swAt(0), end: swAt(8)),
+    StageSpan(stage: .light, start: swAt(8), end: swAt(120)),
+    StageSpan(stage: .deep, start: swAt(120), end: swAt(210)),
+    StageSpan(stage: .light, start: swAt(210), end: swAt(300)),
+    StageSpan(stage: .rem, start: swAt(300), end: swAt(400)),
+    StageSpan(stage: .light, start: swAt(400), end: swAt(480)),
+]
+var swPrevRecord = DayRecord(date: swPrev)
+var swWakeRecord = DayRecord(date: swWake)
+let swDayStart = DayKey.date(from: swPrev)!.addingTimeInterval(9 * 3600)
+swPrevRecord.hrSamples = (0..<780).map { HRSample(t: swDayStart.addingTimeInterval(Double($0) * 60), bpm: 70) } // 09–22 Uhr
+let swSleepSamples = (8..<480).map { HRSample(t: swAt(Double($0)), bpm: 55) }
+swPrevRecord.hrSamples += swSleepSamples.filter { $0.t < swMidnight }
+swWakeRecord.hrSamples = swSleepSamples.filter { $0.t >= swMidnight }
+swWakeRecord.sleepSessions = [SleepSession(id: "sw", start: swBed, end: swAt(480), minutesAsleep: 472, minutesAwake: 8, stages: swStages)]
+let swAnalyses = SleepEngine.analyze(days: [swPrev: swPrevRecord, swWake: swWakeRecord])
+if let swAnalysis = swAnalyses[swWake],
+   let sw = SleepScoreEngine.compute(analysis: swAnalysis, session: swWakeRecord.mainSleep, nightRecords: [swPrevRecord, swWakeRecord]) {
+    check(sw.score >= 1 && sw.score <= 100, "Schlafwert liegt in 1–100 (\(sw.score))")
+    check(sw.components.contains { $0.key == "duration" } && sw.components.contains { $0.key == "rem" } && sw.components.contains { $0.key == "deep" }, "Komponenten Dauer, REM, Tiefschlaf vorhanden")
+    check(abs((sw.hrDipPercent ?? 0) - 21.4) < 0.5, "Puls-Abfall (70 → 55) ≈ 21 % (\(sw.hrDipPercent ?? -1))")
+    check(sw.components.first { $0.key == "dip" }?.rating == .excellent, "Abfall über 15 % gilt als ausgezeichnet")
+    check(sw.latencyMinutes.map { abs($0 - 8) < 0.01 } == true && sw.latencyClass == .fast, "Einschlafzeit 8 min → Schnell")
+    check(sw.sleepHRAverage.map { abs($0 - 55) < 0.01 } == true && sw.sleepHRMin == 55, "Schlafpuls aus den Samples beider Tage")
+    let swEN = SleepScoreEngine.compute(analysis: swAnalysis, session: swWakeRecord.mainSleep, nightRecords: [swPrevRecord, swWakeRecord], language: .en)
+    check(swEN?.score == sw.score && swEN?.components.first?.title == "Duration", "Englisch ändert nur Texte")
+} else {
+    check(false, "Schlafwert wird berechnet")
+}
+let swNoHR = SleepScoreEngine.compute(analysis: swAnalyses[swWake]!, session: swWakeRecord.mainSleep, nightRecords: [])
+check(swNoHR != nil && swNoHR?.hrDipPercent == nil && !(swNoHR?.components.contains { $0.key == "dip" } ?? true), "Ohne Puls-Samples kein erfundener Abfall")
+check(SleepScoreEngine.compute(analysis: swAnalyses[swPrev]!, session: nil, nightRecords: []) == nil, "Nacht ohne Schlaf → kein Schlafwert")
+
+section("Apple-Watch-Tage zusammenführen")
+var googleDay = DayRecord(date: swWake)
+googleDay.restingHR = 58; googleDay.steps = 9000; googleDay.hrvRmssd = 60
+var appleDay = DayRecord(date: swWake)
+appleDay.hrvRmssd = 48; appleDay.hrvIsSDNN = true; appleDay.walkingHR = 96
+appleDay.ecgs = [ECGRecord(id: "e1", date: swMidnight, classification: .sinusRhythm, averageHR: 64)]
+let mergedDay = googleDay.merging(apple: appleDay)
+check(mergedDay.hrvRmssd == 48 && mergedDay.hrvIsSDNN == true, "Apple-HRV ersetzt und ist als SDNN markiert")
+check(mergedDay.restingHR == 58 && mergedDay.steps == 9000, "Fehlende Apple-Felder lassen alte Werte stehen")
+check(mergedDay.walkingHR == 96 && mergedDay.ecgs?.count == 1 && mergedDay.source == "apple", "Gehpuls, EKG und Quelle übernommen")
+if let encoded = try? JSONEncoder().encode(mergedDay), let decoded = try? JSONDecoder().decode(DayRecord.self, from: encoded) {
+    check(decoded.ecgs?.first?.classification == .sinusRhythm && decoded.walkingHR == 96, "Neue Felder überstehen JSON")
+} else {
+    check(false, "Neue Felder überstehen JSON")
+}
+let oldJSON = Data(#"{"date":"2026-01-01","sleepSessions":[],"workouts":[],"hrSamples":[]}"#.utf8)
+check((try? JSONDecoder().decode(DayRecord.self, from: oldJSON))?.ecgs == nil, "Alte days.json ohne neue Felder bleibt lesbar")
+let sdnnHistory: [DayRecord] = (0..<20).map { i in
+    var r = DayRecord(date: DayKey.addDays("2026-10-01", i)); r.hrvRmssd = 80; r.restingHR = 55; return r
+}
+var sdnnToday = DayRecord(date: "2026-10-21"); sdnnToday.hrvRmssd = 45; sdnnToday.hrvIsSDNN = true; sdnnToday.restingHR = 55
+var rmssdToday = sdnnToday; rmssdToday.hrvIsSDNN = nil
+let sdnnRecovery = RecoveryEngine.compute(dateKey: "2026-10-21", today: sdnnToday, history: sdnnHistory, sleepPerformance: nil)
+let rmssdRecovery = RecoveryEngine.compute(dateKey: "2026-10-21", today: rmssdToday, history: sdnnHistory, sleepPerformance: nil)
+check(sdnnRecovery?.components.first { $0.key == "hrv" }?.score01 == 0.5, "SDNN-Tag wird nicht gegen RMSSD-Basis gerechnet (neutral)")
+check((rmssdRecovery?.score ?? 100) < (sdnnRecovery?.score ?? 0), "Gleicher RMSSD-Wert unter der Basis senkt die Recovery")
+
+section("Herz-Cockpit")
+let heartNow = DayKey.date(from: "2026-11-30")!.addingTimeInterval(12 * 3600)
+var heartRecords: [DayRecord] = []
+for i in 0..<60 {
+    var r = DayRecord(date: DayKey.addDays("2026-10-02", i))
+    r.restingHR = i >= 53 ? 62 : 56
+    r.walkingHR = 98
+    r.hrRecovery1Min = 18
+    r.vo2max = 41
+    r.hrvRmssd = 50
+    r.hrvIsSDNN = true
+    r.source = "apple"
+    heartRecords.append(r)
+}
+heartRecords[59].ecgs = [ECGRecord(id: "af", date: heartNow.addingTimeInterval(-86400), classification: .atrialFibrillation)]
+heartRecords[58].heartEvents = [HeartEvent(kind: .irregularRhythm, date: heartNow.addingTimeInterval(-2 * 86400))]
+var heartGenes = GeneProfile()
+heartGenes.lpaVariant = true
+let heartReport = HeartEngine.report(HeartInputs(
+    records: heartRecords, nightDips: ["2026-11-29": 8, "2026-11-30": 7], age: 35, sex: .male,
+    labs: ["ldl": LabEntry(date: "2026-11-01", key: "ldl", value: 130)], genes: heartGenes,
+    latestBP: (sys: 134, dia: 82), now: heartNow))
+let hm = Dictionary(uniqueKeysWithValues: heartReport.metrics.map { ($0.key, $0) })
+check(hm["rhr"]?.value.map { abs($0 - 62) < 0.01 } == true, "Ruhepuls = Mittel der letzten 7 Tage")
+check(hm["rhr"]?.detail.contains("über deiner Basis") == true, "Ruhepuls-Anstieg gegen eigene Basis erkannt")
+check(hm["walk"] != nil && hm["hrr"]?.rating == .fair, "Gehpuls und Pulserholung (18 → okay) aus der Apple Watch")
+check(hm["vo2"]?.rating == .good || hm["vo2"]?.rating == .fair, "VO₂max gegen Altersnorm bewertet")
+check(hm["dip"]?.rating == .fair && hm["hrv"]?.title == "HRV (SDNN)", "Nacht-Abfall 7–8 % = okay; HRV als SDNN beschriftet")
+check(hm["bp"]?.valueText == "134/82" && hm["bp"]?.rating == .fair, "Blutdruck 134/82 → okay")
+check(heartReport.alerts.count == 2 && heartReport.alerts[0].contains("Vorhofflimmern"), "EKG-Vorhofflimmern und Rhythmus-Meldung als Hinweis")
+check(heartReport.levers.first?.id == "ldl" && heartReport.levers.first?.text.contains("Lp(a)") == true, "LDL-Hebel zuerst, mit Lp(a)-Begründung aus den Genen")
+check(heartReport.levers.contains { $0.id == "dip" } && heartReport.levers.contains { $0.id == "hrr" } && heartReport.levers.contains { $0.id == "bp" }, "Hebel für Abfall, Pulserholung, Blutdruck")
+check(heartReport.hasWatchData, "Apple-Watch-Daten erkannt")
+let emptyHeart = HeartEngine.report(HeartInputs(records: [], age: 35, sex: .unspecified, now: heartNow))
+check(emptyHeart.metrics.count == 2 && emptyHeart.alerts.isEmpty && !emptyHeart.hasWatchData, "Ohne Daten keine erfundenen Werte")
+check(emptyHeart.levers.contains { $0.id == "vo2" && $0.title == "VO₂max messen" } && emptyHeart.levers.contains { $0.id == "bp" && $0.title == "Blutdruck eintragen" }, "Ohne Daten: messen statt bewerten")
+
+section("DNA-Plan")
+func syntheticFindings(_ gts: [String: String]) -> [DNAFinding] { DNAPanel.interpret(gts) }
+let slowCaffeine = GeneProfile.from(syntheticFindings(["rs762551": "CC", "rs1815739": "TT", "rs4988235": "GG", "rs174537": "TT",
+                                                        "rs1801133": "AA", "rs10455872": "AG", "rs4149056": "TC", "rs4244285": "GA",
+                                                        "rs6025": "CC", "rs1799963": "GG", "rs671": "GG"]))
+check(slowCaffeine.hasData && slowCaffeine.caffeine == .slow && slowCaffeine.caffeineHoursBeforeBed == 11, "CYP1A2 CC → langsamer Koffeinabbau, 11 h Abstand")
+check(slowCaffeine.actn3 == .xx && slowCaffeine.lactose == .maybeIntolerant && slowCaffeine.omega3Conversion == 2, "ACTN3 XX, Laktose fraglich, FADS1 2 Kopien")
+check(slowCaffeine.mthfrTT && slowCaffeine.lpaVariant == true && slowCaffeine.heartGeneRisk && !slowCaffeine.thrombophilia && !slowCaffeine.alcoholFlush, "MTHFR TT, Lp(a)-Variante, keine Thrombophilie")
+let fastCaffeine = GeneProfile.from(syntheticFindings(["rs762551": "AA"]))
+check(fastCaffeine.caffeine == .fast && fastCaffeine.caffeineHoursBeforeBed == 8, "CYP1A2 AA → schnell, 8 h")
+check(!GeneProfile.from(syntheticFindings([:])).hasData, "Ohne DNA-Datei kein Profil")
+let geneActions = DNAPlan.actions(slowCaffeine)
+check(!geneActions.isEmpty && Set(geneActions.map(\.id)).count == geneActions.count, "DNA-Aktionen ohne doppelte IDs (\(geneActions.count))")
+check(geneActions.contains { $0.area == .sleep } && geneActions.contains { $0.area == .training } && geneActions.contains { $0.area == .heart } && geneActions.contains { $0.area == .meds }, "Aktionen für Schlaf, Training, Herz, Medikamente")
+check(DNAPlan.actions(GeneProfile()).isEmpty || DNAPlan.actions(GeneProfile()).allSatisfy { $0.evidence != .strong }, "Leeres Profil erzeugt keine starken Gen-Aussagen")
+let labChecks = GeneLabMatch.checks(slowCaffeine, labs: ["lpa": LabEntry(date: "2026-11-01", key: "lpa", value: 70)])
+check(labChecks.contains { $0.labKey == "lpa" && $0.measured?.value == 70 }, "Gen ↔ Blutwert: Lp(a) gemessen und zugeordnet")
+check(labChecks.contains { $0.labKey == "homocystein" && $0.measured == nil && $0.worthMeasuring }, "MTHFR TT → Homocystein messen lohnt")
+check(labChecks.allSatisfy { LabDefinition.find($0.labKey) != nil }, "Alle Gen-Labor-Schlüssel sind bekannte Blutwerte")
+let clopi = PharmacoCheck.check("Clopidogrel", profile: slowCaffeine)
+check(clopi.first?.severity == .avoid || clopi.first?.severity == .adjust, "CYP2C19*2 → Clopidogrel-Hinweis")
+check(PharmacoCheck.check("simva", profile: slowCaffeine).contains { $0.genes.contains("SLCO1B1") }, "SLCO1B1 → Simvastatin-Hinweis (Teilsuche)")
+check(PharmacoCheck.check("Clopidogrel", profile: fastCaffeine).allSatisfy { $0.severity == .info }, "Ohne Variante nur Info")
+check(LabDefinition.find("homocystein")?.status(16) == .high && LabDefinition.find("tsat")?.status(30) == .ok && LabDefinition.find("omega3")?.status(5) == .borderline, "Neue Blutwerte: Homocystein, Transferrinsättigung, Omega-3-Index")
+
+section("Selbst-Experimente")
+var expEntries: [String: JournalEntry] = [:]
+var expValues: [String: Double] = [:]
+for i in 0..<24 {
+    let day = DayKey.addDays("2026-09-01", i)
+    let late = i % 2 == 0
+    expEntries[day] = JournalEntry(date: day, factors: late ? [.lateCaffeine, .screenBeforeBed] : [.screenBeforeBed])
+    expValues[DayKey.addDays(day, 1)] = late ? 60 + Double(i % 3) : 85 + Double(i % 3)
+}
+if let caffeineExp = ExperimentEngine.library.first(where: { $0.factor == .lateCaffeine }) {
+    let r = ExperimentEngine.evaluate(caffeineExp, entries: expEntries, values: expValues)
+    check(r.withDays == 12 && r.withoutDays == 12, "Tage mit/ohne gezählt (12/12)")
+    check(r.verdict == .worse, "Spätes Koffein → weniger Tiefschlaf erkannt")
+    let few = ExperimentEngine.evaluate(caffeineExp, entries: expEntries.filter { $0.key < "2026-09-05" }, values: expValues)
+    if case .needMore = few.verdict { check(true, "Zu wenige Tage → noch kein Urteil") } else { check(false, "Zu wenige Tage → noch kein Urteil") }
+} else {
+    check(false, "Koffein-Experiment in der Bibliothek")
+}
+if let dairyExp = ExperimentEngine.library.first(where: { $0.factor == .dairy }) {
+    var dEntries: [String: JournalEntry] = [:]
+    for i in 0..<20 {
+        let day = DayKey.addDays("2026-09-01", i)
+        dEntries[day] = JournalEntry(date: day, factors: i % 2 == 0 ? [.dairy, .bloating] : [.exercised])
+    }
+    let r = ExperimentEngine.evaluate(dairyExp, entries: dEntries, values: [:])
+    check(r.verdict == .worse && r.withMean == 100 && r.withoutMean == 0, "Milch → Blähbauch am selben Tag erkannt")
+} else {
+    check(false, "Milch-Experiment in der Bibliothek")
+}
+check(Set(ExperimentEngine.library.map(\.id)).count == ExperimentEngine.library.count, "Experiment-IDs eindeutig")
+
+section("Trainingsplan")
+let monday = "2026-11-30" // Montag
+let basePlan = TrainingPlanner.week(PlanInputs(goal: .health, daysPerWeek: 4, todayKey: monday, recoveryScore: 70, maxHR: 190))
+check(basePlan.count == 7 && basePlan.first?.dateKey == monday && basePlan.last?.kind == .rest, "Woche Mo–So, Sonntag frei")
+check(basePlan.filter { $0.kind.isStrength }.count == 2 && basePlan.contains { $0.kind == .intervals }, "Gesundheit 4×: 2× Kraft + Intervalle")
+check(basePlan.first { $0.kind == .zone2 }?.hrRange == 114...133, "Zone 2 = 60–70 % von 190")
+let redPlan = TrainingPlanner.week(PlanInputs(goal: .health, daysPerWeek: 4, todayKey: "2026-12-05", recoveryScore: 20, maxHR: 190))
+check(redPlan.first { $0.dateKey == "2026-12-05" }?.kind == .zone2 && redPlan.first { $0.dateKey == "2026-12-05" }?.adjusted == true, "Rote Recovery tauscht heutige Intervalle gegen locker")
+let redStrength = TrainingPlanner.week(PlanInputs(goal: .health, daysPerWeek: 4, todayKey: monday, recoveryScore: 20, maxHR: 190))
+check(redStrength.first?.kind == .mobility, "Rote Recovery tauscht Kraft gegen Beweglichkeit")
+var riskGenes = GeneProfile(); riskGenes.lpaVariant = true
+let endurance3 = TrainingPlanner.week(PlanInputs(goal: .strength, daysPerWeek: 3, todayKey: monday, maxHR: 190, genes: riskGenes))
+check(endurance3.map(\.kind) == TrainingPlanner.week(PlanInputs(goal: .strength, daysPerWeek: 3, todayKey: monday, maxHR: 190, genes: riskGenes)).map(\.kind), "Plan ist deterministisch")
+let leanPlan = TrainingPlanner.week(PlanInputs(goal: .endurance, daysPerWeek: 3, todayKey: monday, bmi: 19, maxHR: 190))
+check(leanPlan.filter { $0.kind.isStrength }.count >= 1, "BMI unter 20 → mindestens ein Krafttag auch im Ausdauerplan")
+var xxGenes = GeneProfile(); xxGenes.actn3 = .xx
+let xxPlan = TrainingPlanner.week(PlanInputs(goal: .health, daysPerWeek: 6, todayKey: monday, maxHR: 190, genes: xxGenes))
+let xxOK = (0..<6).allSatisfy { i in !(xxPlan[i].kind.isStrength && xxPlan[i + 1].kind.isHard) }
+check(xxOK, "ACTN3 XX: kein harter Tag direkt nach Kraft")
+if let r4 = CardioRoutine.find("norwegian-4x4") {
+    let total = r4.steps.reduce(0) { $0 + $1.seconds }
+    check(total == r4.totalSeconds && total > 30 * 60, "4×4-Routine dauert über 30 min")
+    check(r4.position(at: 0)?.index == 0 && r4.position(at: total) == nil, "Routine-Position am Anfang und Ende")
+    check(r4.steps.filter { $0.kind == .work }.count == 4, "Vier harte Intervalle")
+} else {
+    check(false, "4×4-Routine vorhanden")
+}
+check(Set(CardioRoutine.library.map(\.id)).count == CardioRoutine.library.count, "Routine-IDs eindeutig")
+let squat = StrengthDefaults.routines[0].exercises[0]
+let squatSession = StrengthSession(date: heartNow, routineID: StrengthDefaults.routines[0].id, routineName: "A",
+                                   exercises: [ExerciseLog(exerciseID: squat.id, name: squat.name, sets: Array(repeating: SetLog(weight: 60, reps: squat.reps), count: squat.sets))])
+check(StrengthCoach.suggestion(for: squat, sessions: [squatSession])?.weight == 60 + squat.increment, "Alle Sätze geschafft → Gewicht steigern")
+let missed = StrengthSession(date: heartNow, routineID: "x", routineName: "A",
+                             exercises: [ExerciseLog(exerciseID: squat.id, name: squat.name, sets: [SetLog(weight: 60, reps: max(1, squat.reps - 3))])])
+check(StrengthCoach.suggestion(for: squat, sessions: [missed])?.weight == 60, "Wiederholungen verfehlt → Gewicht halten")
+check(StrengthCoach.suggestion(for: squat, sessions: []) == nil, "Ohne Verlauf kein erfundener Vorschlag")
+check(squatSession.volume == 60 * Double(squat.reps * squat.sets), "Volumen = Gewicht × Wiederholungen")
+
+section("Ernährung")
+let oats = NutritionMath.presets.first { $0.id == "p-oats" }!
+let oatsEntry = oats.entry(grams: 60, date: monday, time: heartNow)
+check(abs(oatsEntry.kcal - 223.2) < 0.01 && abs(oatsEntry.fiber! - 6) < 0.01, "60 g Hafer = 223 kcal, 6 g Ballaststoffe")
+let dayTotals = NutritionMath.totals([oatsEntry, NutritionMath.presets.first { $0.id == "p-egg" }!.entry(grams: 120, date: monday, time: heartNow)])
+check(abs(dayTotals.protein - (8.1 + 15.6)) < 0.01, "Protein summiert")
+let energy = BodyMath.energy(weightKg: 60, heightCm: 178, age: 30, sex: .male, pal: 1.55)!
+let leanTargets = NutritionMath.targets(energy: energy, bmi: 18.9)
+check(leanTargets.kcal == energy.gain && NutritionMath.targets(energy: energy, bmi: 23).kcal == energy.tdee, "BMI unter 20 → Ziel über Erhaltung")
+let fishEntries = [NutritionMath.presets.first { $0.id == "p-salmon" }!.entry(grams: 125, date: DayKey.addDays(monday, -2), time: heartNow),
+                   NutritionMath.presets.first { $0.id == "p-salmon" }!.entry(grams: 125, date: DayKey.addDays(monday, -10), time: heartNow)]
+check(NutritionMath.fishMeals(fishEntries, today: monday) == 1, "Fisch der letzten 7 Tage gezählt")
+let lateCoffee = FoodEntry(date: monday, time: DayKey.date(from: monday)!.addingTimeInterval(16 * 3600), name: "Kaffee", kcal: 4, protein: 0, carbs: 0, fat: 0, tags: [.caffeine])
+check(GeneFoodHints.hints(for: lateCoffee, profile: slowCaffeine, caffeineCutoff: 12 * 60, fishThisWeek: 0).first?.contains("CYP1A2") == true, "Kaffee nach Koffein-Stopp → Gen-Hinweis")
+check(GeneFoodHints.hints(for: lateCoffee, profile: slowCaffeine, caffeineCutoff: 17 * 60, fishThisWeek: 0).isEmpty, "Kaffee vor dem Stopp → kein Hinweis")
+let offJSON = #"{"status":1,"product":{"code":"4000000000001","product_name":"Testjoghurt","brands":"Testmarke, Zweitmarke","serving_quantity":"150","categories_tags":["en:dairies","en:yogurts"],"nutriments":{"energy-kcal_100g":62,"proteins_100g":"10,5","carbohydrates_100g":4,"fat_100g":0.2,"sugars_100g":4}}}"#
+if let p = OpenFoodFacts.parseProduct(Data(offJSON.utf8)) {
+    check(p.name == "Testjoghurt" && p.brand == "Testmarke" && p.kcal100 == 62 && p.protein100 == 10.5 && p.servingGrams == 150, "Open Food Facts: Produkt gelesen (Komma-Zahl, Marke, Portion)")
+    check(p.tags == [.dairy], "Kategorie → Milch-Tag")
+} else {
+    check(false, "Open Food Facts: Produkt gelesen")
+}
+let offKJ = #"{"products":[{"code":"1","product_name":"Nur kJ","nutriments":{"energy_100g":418.4}},{"code":"2","product_name":"","nutriments":{"energy-kcal_100g":1}},{"code":"3","product_name":"Zucker","nutriments":{"energy-kcal_100g":400,"sugars_100g":100}}]}"#
+let offList = OpenFoodFacts.parseSearch(Data(offKJ.utf8))
+check(offList.count == 2 && abs(offList[0].kcal100 - 100) < 0.01 && offList[1].tags.contains(.sugar), "Suche: kJ umgerechnet, leere Namen verworfen, Zucker erkannt")
+check(OpenFoodFacts.productURL(barcode: "12") == nil && OpenFoodFacts.productURL(barcode: "4000 0000 00001")?.absoluteString.contains("4000000000001") == true, "Barcode-URL nur mit genug Ziffern")
+
+section("Wetter (Open-Meteo)")
+let meteoJSON = #"{"utc_offset_seconds":3600,"current":{"temperature_2m":29.5,"apparent_temperature":31,"relative_humidity_2m":40,"wind_speed_10m":8,"uv_index":7,"weather_code":61,"is_day":1},"hourly":{"time":["2026-07-01T06:00","2026-07-01T07:00","2026-07-01T13:00"],"temperature_2m":[16,18,31],"apparent_temperature":[16,18,33],"precipitation_probability":[0,10,40],"uv_index":[0.5,1,8],"weather_code":[0,1,61],"is_day":[1,1,1]},"daily":{"time":["2026-07-01"],"temperature_2m_max":[32],"temperature_2m_min":[15],"weather_code":[61],"uv_index_max":[8],"precipitation_probability_max":[60],"sunrise":["2026-07-01T05:10"],"sunset":["2026-07-01T21:30"]}}"#
+let meteoPlace = WeatherPlace(name: "Teststadt", latitude: 50, longitude: 8)
+if let report = OpenMeteo.parseForecast(Data(meteoJSON.utf8), place: meteoPlace) {
+    check(report.temperature == 29.5 && report.hours.count == 3 && report.days.count == 1, "Vorhersage gelesen (3 Stunden, 1 Tag)")
+    let expected = ISO8601DateFormatter().date(from: "2026-07-01T05:00:00Z")
+    check(report.hours.first?.time == expected, "Ortszeit mit utc_offset_seconds korrekt umgerechnet")
+    var withAir = report
+    withAir.air = OpenMeteo.parseAir(Data(#"{"current":{"european_aqi":75,"pm2_5":20,"grass_pollen":80,"birch_pollen":null}}"#.utf8))
+    check(withAir.air?.maxPollen == 80 && withAir.air?.birchPollen == nil, "Luft und Pollen gelesen, null bleibt leer")
+    let tips = WeatherCoach.advice(withAir, vitDLow: true, vitDGene: false, plannedHard: true)
+    let ids = Set(tips.map(\.id))
+    check(ids.isSuperset(of: ["heat", "vitd", "uv", "air", "pollen", "wet"]), "Hitze, Vitamin-D-Sonne, UV, Luft, Pollen, Nässe erkannt (\(ids.sorted().joined(separator: ",")))")
+    let quiet = WeatherCoach.advice(withAir, vitDLow: false, vitDGene: false, plannedHard: false)
+    check(!quiet.contains { $0.id == "vitd" || $0.id == "wet" }, "Ohne Vitamin-D-Bedarf und ohne harte Einheit keine solchen Tipps")
+    let morning = DayKey.date(from: "2026-07-01")!
+    let calNow = Calendar.current.date(bySettingHour: 0, minute: 30, second: 0, of: morning)!
+    let best = WeatherCoach.bestTrainingHour(report, now: calNow)
+    check(best == nil || best!.temperature < 25, "Bestes Trainingsfenster meidet die Mittagshitze")
+} else {
+    check(false, "Vorhersage gelesen")
+}
+check(OpenMeteo.parseForecast(Data("{}".utf8), place: meteoPlace) == nil, "Kaputte Antwort → nil")
+let geo = OpenMeteo.parseGeocode(Data(#"{"results":[{"name":"Teststadt","latitude":50.1,"longitude":8.6,"country":"Deutschland","admin1":"Hessen"}]}"#.utf8))
+check(geo.first?.name == "Teststadt, Hessen" && geo.first?.country == "Deutschland", "Ortssuche gelesen")
+
+section("Erfolge")
+let streakDays: Set<String> = ["2026-11-25", "2026-11-26", "2026-11-27", "2026-11-29", "2026-11-30"]
+let st = Achievements.streak(streakDays, today: "2026-11-30")
+check(st.current == 2 && st.best == 3, "Serie: aktuell 2, beste 3")
+check(Achievements.streak(["2026-11-29"], today: "2026-11-30").current == 1, "Heute noch offen → Serie bis gestern zählt")
+check(Achievements.streak([], today: "2026-11-30").best == 0, "Leere Serie")
+let badges = Achievements.badges(AchievementInputs(today: "2026-11-30", intervalSessions: 8, hasDNA: true))
+check(badges.first { $0.id == "vo2" }?.unlocked == true && badges.first { $0.id == "dna" }?.unlocked == true && badges.first { $0.id == "ecg" }?.unlocked == false, "Abzeichen freigeschaltet bzw. offen")
+check(badges.allSatisfy { $0.progress >= 0 && $0.progress <= 1 }, "Fortschritt in 0–1")
+
+section("Gemini-Coach")
+let gemBody = GeminiClient.requestBody(system: "SYS", messages: [CoachMessage(role: .user, text: "Hallo"), CoachMessage(role: .assistant, text: "Hi"), CoachMessage(role: .user, text: "Frage")])
+let gemContents = gemBody["contents"] as? [[String: Any]] ?? []
+check(gemContents.map { $0["role"] as? String } == ["user", "model", "user"], "Rollen user/model")
+check(((gemBody["systemInstruction"] as? [String: Any])?["parts"] as? [[String: Any]])?.first?["text"] as? String == "SYS", "Systemanweisung gesetzt")
+let gemOK = jsonDict(#"{"candidates":[{"content":{"parts":[{"text":"Denke…","thought":true},{"text":"Antwort "},{"text":"fertig"}]},"finishReason":"STOP"}]}"#)
+check((try? GeminiClient.text(from: gemOK)) == "Antwort fertig", "Antworttext ohne Denk-Teile")
+do {
+    _ = try GeminiClient.text(from: jsonDict(#"{"promptFeedback":{"blockReason":"SAFETY"}}"#))
+    check(false, "Blockierte Anfrage → refused")
+} catch let error as CoachError {
+    check(error == .refused, "Blockierte Anfrage → refused")
+} catch {
+    check(false, "Blockierte Anfrage → refused")
+}
+check((try? GeminiClient.text(from: jsonDict(#"{"candidates":[]}"#))) == nil, "Leere Antwort → Fehler")
+let gemModels = GeminiClient.models(from: Data(#"{"models":[{"name":"models/gemini-2.5-flash","supportedGenerationMethods":["generateContent","countTokens"]},{"name":"models/text-embedding-004","supportedGenerationMethods":["embedContent"]},{"name":"models/gemini-2.5-pro","supportedGenerationMethods":["generateContent"]}]}"#.utf8))
+check(gemModels == ["gemini-2.5-flash", "gemini-2.5-pro"], "Modellliste nur Text-Modelle")
+
 // MARK: Ergebnis
 
 print("")

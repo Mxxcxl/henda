@@ -93,8 +93,9 @@ public final class MetricsStore {
 
     private func pruneHeartRateSamples() {
         let cutoff = DayKey.addDays(DayKey.today(), -hrRetentionDays)
-        for (key, var record) in days where key < cutoff && !record.hrSamples.isEmpty {
+        for (key, var record) in days where key < cutoff && (!record.hrSamples.isEmpty || record.night != nil) {
             record.hrSamples = []
+            record.night = nil
             days[key] = record
         }
     }

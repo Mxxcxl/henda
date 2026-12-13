@@ -301,6 +301,16 @@ export const LABS = [
   { key: 'tsh', label: 'TSH', unit: 'mIU/l', ref: '0,2–4,25', check: (v) => (v > 4.25 ? 'hoch' : v < 0.2 ? 'niedrig' : 'ok') },
   { key: 'testo', label: 'Testosteron', unit: 'ng/ml', ref: '2,5–9,5 (Mann)', check: (v) => (v < 2.5 ? 'niedrig' : 'ok') },
   { key: 'crp', label: 'hs-CRP', unit: 'mg/l', ref: '< 1', check: (v) => (v >= 3 ? 'hoch' : v >= 1 ? 'grenzwertig' : 'ok') },
+  { key: 'homocystein', label: 'Homocystein', unit: 'µmol/l', ref: '< 10', check: (v) => (v >= 15 ? 'hoch' : v >= 10 ? 'grenzwertig' : 'ok') },
+  { key: 'folat', label: 'Folsäure (Serum)', unit: 'ng/ml', ref: '> 5,4', check: (v) => (v < 3 ? 'niedrig' : v < 5.4 ? 'grenzwertig' : 'ok') },
+  { key: 'holotc', label: 'Holo-Transcobalamin (aktives B12)', unit: 'pmol/l', ref: '> 50', check: (v) => (v < 35 ? 'niedrig' : v < 50 ? 'grenzwertig' : 'ok') },
+  { key: 'tsat', label: 'Transferrinsättigung', unit: '%', ref: '20–45', check: (v) => (v > 50 ? 'hoch' : v > 45 ? 'grenzwertig' : v < 16 ? 'niedrig' : v < 20 ? 'grenzwertig' : 'ok') },
+  { key: 'hb', label: 'Hämoglobin', unit: 'g/dl', ref: '12–17,5 (je nach Geschlecht)', check: (v) => (v < 12 ? 'niedrig' : v > 17.5 ? 'hoch' : 'ok') },
+  { key: 'insulin', label: 'Nüchtern-Insulin', unit: 'µU/ml', ref: '< 10', check: (v) => (v >= 15 ? 'hoch' : v >= 10 ? 'grenzwertig' : 'ok') },
+  { key: 'omega3', label: 'Omega-3-Index', unit: '%', ref: '> 8', check: (v) => (v < 4 ? 'niedrig' : v < 8 ? 'grenzwertig' : 'ok') },
+  { key: 'alt', label: 'GPT (ALT)', unit: 'U/l', ref: '< 45', check: (v) => (v >= 70 ? 'hoch' : v >= 45 ? 'grenzwertig' : 'ok') },
+  { key: 'harnsaeure', label: 'Harnsäure', unit: 'mg/dl', ref: '< 7', check: (v) => (v >= 8 ? 'hoch' : v >= 7 ? 'grenzwertig' : 'ok') },
+  { key: 'magnesium', label: 'Magnesium', unit: 'mmol/l', ref: '0,75–1,05', check: (v) => (v < 0.7 ? 'niedrig' : v < 0.75 ? 'grenzwertig' : v > 1.05 ? 'hoch' : 'ok') },
 ];
 
 /** Neuester Wert je Blutwert aus [{date, key, value}]. */

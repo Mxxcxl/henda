@@ -103,6 +103,22 @@ public struct LabDefinition: Sendable, Identifiable {
         LabDefinition("tsh", "TSH", "mIU/l", "0,2–4,25") { $0 > 4.25 ? .high : $0 < 0.2 ? .low : .ok },
         LabDefinition("testo", "Testosteron", "ng/ml", "2,5–9,5 (Mann)") { $0 < 2.5 ? .low : .ok },
         LabDefinition("crp", "hs-CRP", "mg/l", "< 1") { $0 >= 3 ? .high : $0 >= 1 ? .borderline : .ok },
+        LabDefinition("homocystein", "Homocystein", "µmol/l", "< 10") { $0 >= 15 ? .high : $0 >= 10 ? .borderline : .ok },
+        LabDefinition("folat", "Folsäure (Serum)", "ng/ml", "> 5,4") { $0 < 3 ? .low : $0 < 5.4 ? .borderline : .ok },
+        LabDefinition("holotc", "Holo-Transcobalamin (aktives B12)", "pmol/l", "> 50") { $0 < 35 ? .low : $0 < 50 ? .borderline : .ok },
+        LabDefinition("tsat", "Transferrinsättigung", "%", "20–45") { v in
+            if v > 50 { return .high }
+            if v > 45 { return .borderline }
+            if v < 16 { return .low }
+            if v < 20 { return .borderline }
+            return .ok
+        },
+        LabDefinition("hb", "Hämoglobin", "g/dl", "12–17,5 (je nach Geschlecht)") { $0 < 12 ? .low : $0 > 17.5 ? .high : .ok },
+        LabDefinition("insulin", "Nüchtern-Insulin", "µU/ml", "< 10") { $0 >= 15 ? .high : $0 >= 10 ? .borderline : .ok },
+        LabDefinition("omega3", "Omega-3-Index", "%", "> 8") { $0 < 4 ? .low : $0 < 8 ? .borderline : .ok },
+        LabDefinition("alt", "GPT (ALT)", "U/l", "< 45") { $0 >= 70 ? .high : $0 >= 45 ? .borderline : .ok },
+        LabDefinition("harnsaeure", "Harnsäure", "mg/dl", "< 7") { $0 >= 8 ? .high : $0 >= 7 ? .borderline : .ok },
+        LabDefinition("magnesium", "Magnesium", "mmol/l", "0,75–1,05") { $0 < 0.7 ? .low : $0 < 0.75 ? .borderline : $0 > 1.05 ? .high : .ok },
     ]
 
     public static func find(_ key: String) -> LabDefinition? {
@@ -144,16 +160,29 @@ public struct BodyEntry: Codable, Identifiable, Sendable, Equatable {
     public var weight: Double?
     public var waist: Double?
     public var bodyFat: Double?
+    /// Blutdruck in mmHg (Oberarm-Manschette; die Apple Watch misst keinen Blutdruck).
+    public var systolic: Double?
+    public var diastolic: Double?
 
-    public init(id: String = UUID().uuidString, date: String, weight: Double? = nil, waist: Double? = nil, bodyFat: Double? = nil) {
+    public init(id: String = UUID().uuidString, date: String, weight: Double? = nil, waist: Double? = nil, bodyFat: Double? = nil,
+                systolic: Double? = nil, diastolic: Double? = nil) {
         self.id = id
         self.date = date
         self.weight = weight
         self.waist = waist
         self.bodyFat = bodyFat
+        self.systolic = systolic
+        self.diastolic = diastolic
     }
 
-    public var isEmpty: Bool { weight == nil && waist == nil && bodyFat == nil }
+    public var isEmpty: Bool { weight == nil && waist == nil && bodyFat == nil && systolic == nil && diastolic == nil }
+
+    /// Neueste Blutdruckmessung.
+    public static func latestBP(_ entries: [BodyEntry]) -> (sys: Double, dia: Double, date: String)? {
+        guard let e = entries.sorted(by: { $0.date < $1.date }).last(where: { $0.systolic != nil && $0.diastolic != nil }),
+              let s = e.systolic, let d = e.diastolic else { return nil }
+        return (s, d, e.date)
+    }
 }
 
 public struct WeightTrend: Sendable {

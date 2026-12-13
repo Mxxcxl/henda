@@ -483,7 +483,7 @@ final class AppModel {
                 chronoAge: age,
                 sex: sex,
                 vo2maxValues: window.compactMap { $0.vo2max },
-                rmssdValues: window.compactMap { $0.hrvRmssd },
+                rmssdValues: window.filter { $0.hrvIsSDNN != true }.compactMap { $0.hrvRmssd },
                 restingHRValues: window.compactMap { $0.restingHR },
                 observedMaxHR: Self.robustMaxHR(window),
                 maxHROverride: maxHROverride > 0 ? maxHROverride : nil,

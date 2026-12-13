@@ -210,6 +210,26 @@ public struct DayRecord: Codable, Sendable {
     /// Intraday-Herzfrequenz, auf 1-Minuten-Auflösung reduziert.
     public var hrSamples: [HRSample]
 
+    // Apple Watch (Apple Health) – alle optional, ältere Dateien bleiben lesbar.
+    /// true = `hrvRmssd` enthält Apples SDNN statt RMSSD (eigene Baseline, kein Altersvergleich).
+    public var hrvIsSDNN: Bool?
+    /// Gehpuls-Durchschnitt (Apple Watch).
+    public var walkingHR: Double?
+    /// Pulserholung 1 Minute nach dem Training (Schläge/min Abfall).
+    public var hrRecovery1Min: Double?
+    /// Vorhofflimmern-Last in Prozent (nur mit aktivierter VHF-Historie).
+    public var afibBurden: Double?
+    /// Atemaussetzer-Wert der Nacht (Apple „Atemstörungen“).
+    public var breathingDisturbances: Double?
+    /// Meldungen: unregelmäßiger Rhythmus, hoher/niedriger Puls.
+    public var heartEvents: [HeartEvent]?
+    /// EKG-Aufzeichnungen des Tages (nur Ergebnis, keine Kurve).
+    public var ecgs: [ECGRecord]?
+    /// Nachtverläufe (HRV, Atmung, SpO₂) – nur von der Apple Watch.
+    public var night: NightSeries?
+    /// Herkunft: "google", "apple", "demo".
+    public var source: String?
+
     public var syncedAt: Date?
     /// Zeitpunkt des letzten Intraday-HF-Loads. Liegt er NACH dem Tagesende,
     /// ist der Tag vollständig und wird beim nächsten Sync übersprungen.
