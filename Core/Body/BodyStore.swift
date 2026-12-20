@@ -86,6 +86,12 @@ public final class BodyStore {
         save()
     }
 
+    /// Ersetzt alle Laborwerte (sortiert nach Datum) und speichert.
+    public func replaceLabs(_ labs: [LabEntry]) {
+        file.labs = labs.sorted { $0.date < $1.date }
+        save()
+    }
+
     public func deleteLab(id: String) {
         file.labs.removeAll { $0.id == id }
         save()

@@ -132,15 +132,99 @@ public struct LabEntry: Codable, Identifiable, Sendable, Equatable {
     public var key: String
     public var value: Double
 
-    public init(id: String = UUID().uuidString, date: String, key: String, value: Double) {
+    // Henda 0.5: Felder aus Laborbefunden/CSV (alle optional, ältere Dateien bleiben lesbar).
+    /// Anzeigename laut Befund (sonst aus dem Katalog).
+    public var name: String?
+    /// Gruppe laut Befund (z. B. „Leber“).
+    public var group: String?
+    public var unit: String?
+    /// Referenzbereich des Labors (untere/obere Grenze).
+    public var refMin: Double?
+    public var refMax: Double?
+    /// Referenz als Text („< 5,7“, „70–99“).
+    public var refText: String?
+    /// Bewertung laut Befund/CSV (z. B. „hoch“, „normal“).
+    public var rating: String?
+    /// Labor/Praxis.
+    public var lab: String?
+    public var note: String?
+    /// Wert wie im Befund geschrieben (z. B. „< 0,5“).
+    public var display: String?
+
+    public init(id: String = UUID().uuidString, date: String, key: String, value: Double,
+                name: String? = nil, group: String? = nil, unit: String? = nil,
+                refMin: Double? = nil, refMax: Double? = nil, refText: String? = nil,
+                rating: String? = nil, lab: String? = nil, note: String? = nil, display: String? = nil) {
         self.id = id
         self.date = date
         self.key = key
         self.value = value
+        self.name = name
+        self.group = group
+        self.unit = unit
+        self.refMin = refMin
+        self.refMax = refMax
+        self.refText = refText
+        self.rating = rating
+        self.lab = lab
+        self.note = note
+        self.display = display
     }
 
     public var definition: LabDefinition? { LabDefinition.find(key) }
-    public var status: LabStatus? { definition?.status(value) }
+
+    /// Bewertung: zuerst der Referenzbereich des Labors, dann die feste Regel der App,
+    /// dann der Bewertungstext aus dem Befund. nil = nicht bewertbar.
+    public var status: LabStatus? {
+        if refMin != nil || refMax != nil {
+            return LabStatus.fromRange(value, min: refMin, max: refMax)
+        }
+        if let definition { return definition.status(value) }
+        if let rating { return LabStatus.fromText(rating) }
+        if let marker = LabCatalog.marker(for: key), marker.refMin != nil || marker.refMax != nil {
+            return LabStatus.fromRange(value, min: marker.refMin, max: marker.refMax)
+        }
+        return nil
+    }
+
+    /// Anzeigename: Befund, sonst App-Regel, sonst Katalog, sonst Schlüssel.
+    public var displayName: String {
+        if let name, !name.isEmpty { return name }
+        if let definition { return definition.label }
+        return LabCatalog.marker(for: key)?.name ?? key
+    }
+
+    public var displayUnit: String {
+        if let unit, !unit.isEmpty { return unit }
+        return definition?.unit ?? LabCatalog.marker(for: key)?.unit ?? ""
+    }
+
+    public var displayGroup: String {
+        if let group, !group.isEmpty { return group }
+        return LabCatalog.marker(for: key)?.group ?? LabCatalog.otherGroup
+    }
+
+    /// Wert so, wie er im Befund stand (sonst deutsch formatiert).
+    public var valueText: String {
+        if let display, !display.isEmpty { return display }
+        return BodyFormat.compact(value)
+    }
+
+    /// Referenz als Text: Befund, sonst aus Grenzen, sonst App-Regel.
+    public var referenceText: String? {
+        if let refText, !refText.isEmpty { return refText }
+        if let lo = refMin, let hi = refMax { return "\(BodyFormat.compact(lo))–\(BodyFormat.compact(hi))" }
+        if let hi = refMax { return "< \(BodyFormat.compact(hi))" }
+        if let lo = refMin { return "> \(BodyFormat.compact(lo))" }
+        return definition?.reference ?? LabCatalog.marker(for: key)?.referenceText
+    }
+
+    /// Wirksamer Referenzbereich (Befund, sonst Katalog).
+    public var effectiveRange: (min: Double?, max: Double?) {
+        if refMin != nil || refMax != nil { return (refMin, refMax) }
+        if let marker = LabCatalog.marker(for: key) { return (marker.refMin, marker.refMax) }
+        return (nil, nil)
+    }
 
     /// Neuester Wert je Blutwert.
     public static func latest(_ entries: [LabEntry]) -> [String: LabEntry] {
@@ -149,6 +233,27 @@ public struct LabEntry: Codable, Identifiable, Sendable, Equatable {
             out[entry.key] = entry
         }
         return out
+    }
+}
+
+extension LabStatus {
+    /// Bewertung aus einem Referenzbereich: darüber hoch, darunter niedrig, sonst im Rahmen.
+    /// Das Labor zieht die Grenze – die App rechnet hier nicht strenger.
+    public static func fromRange(_ value: Double, min lo: Double?, max hi: Double?) -> LabStatus {
+        if let hi, value > hi { return .high }
+        if let lo, value < lo { return .low }
+        return .ok
+    }
+
+    /// Liest Bewertungstexte aus Befunden („hoch“, „erniedrigt“, „normal“, „+“, „H“ …).
+    public static func fromText(_ text: String) -> LabStatus? {
+        let t = text.trimmingCharacters(in: .whitespaces).lowercased()
+        if t.isEmpty { return nil }
+        if ["h", "+", "++", "hoch", "erhöht", "erhoeht", "zu hoch", "high", "über", "ueber"].contains(t) || t.hasPrefix("erhöht") || t.hasPrefix("hoch") { return .high }
+        if ["l", "-", "--", "niedrig", "erniedrigt", "zu niedrig", "low", "unter"].contains(t) || t.hasPrefix("erniedrigt") || t.hasPrefix("niedrig") { return .low }
+        if t.contains("grenz") || t.contains("leicht") || t == "borderline" { return .borderline }
+        if ["n", "ok", "normal", "im rahmen", "unauffällig", "unauffaellig", "normwertig", "im normbereich"].contains(t) || t.hasPrefix("normal") || t.hasPrefix("unauff") { return .ok }
+        return nil
     }
 }
 

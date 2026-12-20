@@ -1,0 +1,304 @@
+import Foundation
+
+/// Speichert die Personen (profiles.json). Die Körper-Daten jeder Person liegen in einer eigenen Datei:
+/// das Profil „auf diesem iPhone“ behält `body.json` (so gehen bei der Migration keine Daten verloren),
+/// alle anderen bekommen `body-<id>.json`.
+public final class ProfileStore {
+    public private(set) var file = ProfilesFile()
+    public let directory: URL
+    public let fileURL: URL
+
+    public init(directory: URL, filename: String = "profiles.json") {
+        try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        self.directory = directory
+        fileURL = directory.appendingPathComponent(filename)
+        load()
+    }
+
+    public var exists: Bool { FileManager.default.fileExists(atPath: fileURL.path) }
+
+    public func load() {
+        guard let data = try? Data(contentsOf: fileURL) else { return }
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        if let decoded = try? decoder.decode(ProfilesFile.self, from: data) {
+            file = decoded
+        }
+    }
+
+    @discardableResult
+    public func save() -> Bool {
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .iso8601
+        encoder.outputFormatting = [.sortedKeys, .prettyPrinted]
+        guard let data = try? encoder.encode(file) else { return false }
+        return (try? data.write(to: fileURL, options: .atomic)) != nil
+    }
+
+    public static func bodyFileName(for profile: PersonProfile) -> String {
+        if profile.isThisDevice { return "body.json" }
+        let safe = String(profile.id.unicodeScalars.filter { CharacterSet.alphanumerics.contains($0) || $0 == "-" })
+        return "body-\(safe.isEmpty ? "profil" : safe).json"
+    }
+
+    public var profiles: [PersonProfile] { file.profiles }
+
+    public var deviceProfile: PersonProfile? { file.profiles.first { $0.isThisDevice } }
+
+    public var active: PersonProfile? {
+        if let id = file.activeID, let p = file.profiles.first(where: { $0.id == id }) { return p }
+        return deviceProfile ?? file.profiles.first
+    }
+
+    /// Legt beim ersten Start von 0.5 das Profil „auf diesem iPhone“ aus den bisherigen Einstellungen an.
+    /// Gibt true zurück, wenn migriert wurde. Bestehende body.json bleibt unverändert und gehört dann zu diesem Profil.
+    @discardableResult
+    public func migrateIfNeeded(device: @autoclosure () -> PersonProfile) -> Bool {
+        if file.profiles.contains(where: { $0.isThisDevice }) { return false }
+        var profile = device()
+        profile.isThisDevice = true
+        file.profiles.insert(profile, at: 0)
+        if file.activeID == nil { file.activeID = profile.id }
+        save()
+        return true
+    }
+
+    public func upsert(_ profile: PersonProfile) {
+        var p = profile
+        // Es gibt genau ein Profil „auf diesem iPhone“.
+        if p.isThisDevice, let other = deviceProfile, other.id != p.id { p.isThisDevice = false }
+        if let index = file.profiles.firstIndex(where: { $0.id == p.id }) {
+            // Das Geräteprofil bleibt Geräteprofil.
+            if file.profiles[index].isThisDevice { p.isThisDevice = true }
+            file.profiles[index] = p
+        } else {
+            file.profiles.append(p)
+        }
+        save()
+    }
+
+    /// Löscht ein Profil samt Körper-Datei. Das Profil „auf diesem iPhone“ kann nicht gelöscht werden.
+    @discardableResult
+    public func delete(id: String) -> Bool {
+        guard let profile = file.profiles.first(where: { $0.id == id }), !profile.isThisDevice else { return false }
+        file.profiles.removeAll { $0.id == id }
+        try? FileManager.default.removeItem(at: directory.appendingPathComponent(Self.bodyFileName(for: profile)))
+        if file.activeID == id { file.activeID = deviceProfile?.id ?? file.profiles.first?.id }
+        save()
+        return true
+    }
+
+    public func setActive(id: String) {
+        guard file.profiles.contains(where: { $0.id == id }) else { return }
+        file.activeID = id
+        save()
+    }
+
+    public func bodyStore(for profile: PersonProfile) -> BodyStore {
+        BodyStore(directory: directory, filename: Self.bodyFileName(for: profile))
+    }
+
+    /// Profil zu einem importierten Bündel finden: gleiche ID, sonst gleicher Name.
+    public func match(for incoming: PersonProfile) -> PersonProfile? {
+        if let p = file.profiles.first(where: { $0.id == incoming.id }) { return p }
+        let name = incoming.name.trimmingCharacters(in: .whitespaces).lowercased()
+        return file.profiles.first { $0.name.trimmingCharacters(in: .whitespaces).lowercased() == name }
+    }
+
+    /// Übernimmt ein Profil-Bündel: vorhandenes Profil aktualisieren (Laborwerte zusammenführen) oder neu anlegen.
+    @discardableResult
+    public func importBundle(_ bundle: ProfileBundle) -> ProfileImportSummary {
+        var summary = ProfileImportSummary()
+        var target: PersonProfile
+        if let existing = match(for: bundle.profile) {
+            target = existing
+            target.merge(from: bundle.profile)
+            summary.createdProfile = false
+        } else {
+            target = bundle.profile
+            target.isThisDevice = false
+            if file.profiles.contains(where: { $0.id == target.id }) { target.id = UUID().uuidString }
+            summary.createdProfile = true
+        }
+        upsert(target)
+        summary.profileID = target.id
+        summary.profileName = target.name
+        let body = bodyStore(for: target)
+        let labResult = body.upsertLabs(bundle.labs)
+        summary.labsAdded = labResult.added
+        summary.labsUpdated = labResult.updated
+        for entry in bundle.body where !body.file.body.contains(where: { $0.id == entry.id }) {
+            body.addBody(entry)
+            summary.bodyAdded += 1
+        }
+        if let dna = bundle.dna {
+            body.setDNA(dna)
+            summary.dnaImported = true
+        }
+        if let notes = bundle.notes?.trimmingCharacters(in: .whitespacesAndNewlines), !notes.isEmpty, !body.file.notes.contains(notes) {
+            body.setNotes(body.file.notes.isEmpty ? notes : body.file.notes + "\n\n" + notes)
+        }
+        return summary
+    }
+}
+
+extension PersonProfile {
+    /// Übernimmt Angaben aus einem importierten Profil, ohne vorhandene durch leere zu überschreiben.
+    public mutating func merge(from other: PersonProfile) {
+        if !other.name.isEmpty { name = other.name }
+        if let b = other.birthday { birthday = b }
+        if let a = other.ageYears { ageYears = a }
+        if other.sex != .unspecified { sex = other.sex }
+        if let h = other.heightCm { heightCm = h }
+        if let w = other.weightKg { weightKg = w }
+        if !other.goals.isEmpty { goals = other.goals }
+        func pick(_ mine: String, _ theirs: String) -> String {
+            theirs.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? mine : theirs
+        }
+        goalNote = pick(goalNote, other.goalNote)
+        diagnoses = pick(diagnoses, other.diagnoses)
+        medications = pick(medications, other.medications)
+        allergiesNote = pick(allergiesNote, other.allergiesNote)
+        foodLikes = pick(foodLikes, other.foodLikes)
+        foodDislikes = pick(foodDislikes, other.foodDislikes)
+        notes = pick(notes, other.notes)
+        if !other.avoid.isEmpty { avoid = other.avoid }
+        if other.diet != .omnivore { diet = other.diet }
+    }
+}
+
+public struct ProfileImportSummary: Sendable, Equatable {
+    public var profileID = ""
+    public var profileName = ""
+    public var createdProfile = false
+    public var labsAdded = 0
+    public var labsUpdated = 0
+    public var bodyAdded = 0
+    public var dnaImported = false
+
+    public init() {}
+
+    public var text: String {
+        var parts: [String] = []
+        parts.append(createdProfile ? "Profil „\(profileName)“ angelegt" : "Profil „\(profileName)“ aktualisiert")
+        if labsAdded > 0 { parts.append("\(labsAdded) Laborwerte neu") }
+        if labsUpdated > 0 { parts.append("\(labsUpdated) aktualisiert") }
+        if bodyAdded > 0 { parts.append("\(bodyAdded) Messungen") }
+        if dnaImported { parts.append("Gen-Varianten") }
+        return parts.joined(separator: ", ") + "."
+    }
+}
+
+extension BodyStore {
+    /// Laborwerte übernehmen: gleicher Wert (Schlüssel + Datum) wird ersetzt, neue angehängt.
+    @discardableResult
+    public func upsertLabs(_ entries: [LabEntry]) -> (added: Int, updated: Int) {
+        var labs = file.labs
+        var added = 0
+        var updated = 0
+        for entry in entries where entry.value.isFinite {
+            if let index = labs.firstIndex(where: { $0.key == entry.key && $0.date == entry.date }) {
+                if labs[index] != entry {
+                    var replacement = entry
+                    replacement.id = labs[index].id
+                    if labs[index] != replacement { updated += 1 }
+                    labs[index] = replacement
+                }
+            } else {
+                labs.append(entry)
+                added += 1
+            }
+        }
+        replaceLabs(labs)
+        return (added, updated)
+    }
+}
+
+// MARK: - Profil-Datei (Export/Import)
+
+/// Austauschformat für eine Person: `{"format":"henda-profil","version":1,…}`.
+/// Enthält Gesundheitsdaten – nur bewusst teilen.
+public struct ProfileBundle: Codable, Sendable {
+    public static let formatName = "henda-profil"
+    public static let currentVersion = 1
+
+    public var format: String
+    public var version: Int
+    public var exportedAt: Date
+    public var app: String?
+    public var profile: PersonProfile
+    public var labs: [LabEntry]
+    public var body: [BodyEntry]
+    public var dna: DNAImport?
+    public var notes: String?
+
+    public init(profile: PersonProfile, labs: [LabEntry], body: [BodyEntry] = [], dna: DNAImport? = nil,
+                notes: String? = nil, exportedAt: Date = Date()) {
+        format = Self.formatName
+        version = Self.currentVersion
+        self.exportedAt = exportedAt
+        app = "Henda"
+        self.profile = profile
+        self.labs = labs
+        self.body = body
+        self.dna = dna
+        self.notes = notes
+    }
+
+    enum CodingKeys: String, CodingKey { case format, version, exportedAt, app, profile, labs, body, dna, notes }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        format = try c.decode(String.self, forKey: .format)
+        version = try c.decodeIfPresent(Int.self, forKey: .version) ?? 1
+        exportedAt = (try? c.decodeIfPresent(Date.self, forKey: .exportedAt)) ?? Date()
+        app = try c.decodeIfPresent(String.self, forKey: .app)
+        profile = try c.decode(PersonProfile.self, forKey: .profile)
+        labs = try c.decodeIfPresent([LabEntry].self, forKey: .labs) ?? []
+        body = try c.decodeIfPresent([BodyEntry].self, forKey: .body) ?? []
+        dna = try c.decodeIfPresent(DNAImport.self, forKey: .dna)
+        notes = try c.decodeIfPresent(String.self, forKey: .notes)
+    }
+
+    public func encoded() -> Data {
+        var copy = self
+        copy.profile.isThisDevice = false
+        copy.profile.aiSharing = false
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .iso8601
+        encoder.outputFormatting = [.sortedKeys, .prettyPrinted]
+        return (try? encoder.encode(copy)) ?? Data()
+    }
+
+    /// Ist das eine Henda-Profil-Datei? (Schneller Test ohne vollständiges Dekodieren.)
+    public static func looksLikeBundle(_ data: Data) -> Bool {
+        let head = String(decoding: data.prefix(4000), as: UTF8.self)
+        return head.contains("\"\(formatName)\"")
+    }
+
+    public static func decode(_ data: Data) throws -> ProfileBundle {
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        let bundle: ProfileBundle
+        do {
+            bundle = try decoder.decode(ProfileBundle.self, from: data)
+        } catch {
+            throw ProfileBundleError.unreadable
+        }
+        guard bundle.format == formatName else { throw ProfileBundleError.wrongFormat }
+        guard bundle.version <= currentVersion else { throw ProfileBundleError.tooNew(bundle.version) }
+        return bundle
+    }
+}
+
+public enum ProfileBundleError: LocalizedError, Equatable {
+    case unreadable, wrongFormat, tooNew(Int)
+
+    public var errorDescription: String? {
+        switch self {
+        case .unreadable: return "Die Profil-Datei ist beschädigt oder unvollständig."
+        case .wrongFormat: return "Das ist keine Henda-Profil-Datei."
+        case .tooNew(let v): return "Die Profil-Datei hat Version \(v) – bitte Henda aktualisieren."
+        }
+    }
+}

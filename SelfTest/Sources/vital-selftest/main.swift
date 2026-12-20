@@ -1605,6 +1605,10 @@ check(Pulsoid.cleanToken("https://x.y/#access_token=tok.9_Z&state=1") == "tok.9_
 check(Pulsoid.realtimeURL(token: "tok 1")?.absoluteString == "wss://dev.pulsoid.net/api/v1/data/real_time?access_token=tok1", "WebSocket-Adresse mit Token")
 check(Pulsoid.realtimeURL(token: "   ") == nil, "Ohne Token keine Verbindung")
 
+// MARK: Henda 0.5
+
+runTests05()
+
 // MARK: Ergebnis
 
 print("")
