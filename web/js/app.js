@@ -1590,12 +1590,12 @@ function init() {
     settings: () => S.settings,
     log: (t) => log(t, '#F2F2F2'),
   });
+  SU.setup({ render: () => (userBusy() ? null : render()), onData: reloadFromStorage, clientId: googleClientId });
   bind();
   PV.bind();
   S.enterAt = Date.now();
   render();
   G.prepare(googleClientId());
-  SU.setup({ render: () => (userBusy() ? null : render()), onData: reloadFromStorage, clientId: googleClientId });
   setInterval(tick, 1000);
   setInterval(flushMinutes, 60000);
   if ('serviceWorker' in navigator && location.protocol === 'https:') {

@@ -149,6 +149,18 @@ test('Schlüsselableitung entspricht PBKDF2-SHA256 (Node-crypto als Gegenprobe)'
   assert.deepEqual(JSON.parse(plain), doc({}));
 });
 
+test('Testvektor aus docs/SYNC.md entschlüsselt sich', async () => {
+  const key = await Y.deriveKey('henda-testpasswort', 'aGVuZGEtdGVzdHNhbHQxNg==', 310000);
+  assert.equal(key.raw, 'VZsO6A2BoicUTBSbATx/0nugFseO7LPwoizyUcPuFLs=');
+  const env = {
+    format: 'henda-sync', version: 1, updatedAt: '2026-12-20T00:00:00.000Z', device: 'test', encrypted: true,
+    kdf: { name: 'PBKDF2', hash: 'SHA-256', iterations: 310000, salt: 'aGVuZGEtdGVzdHNhbHQxNg==' },
+    cipher: { name: 'AES-GCM', iv: 'aGVuZGEtaXYtMTJi' },
+    ciphertext: 'VWQhziTra9I9t2SQcHN1MO5SfbmOwNdU6spEi7Xv1ExZiYdp6TN1nbA7tnLQm205GI8lNaz8dDJWHDfW9mWn4wMGyT07YaWEMPUnSs02lvGXKqAUVaGhBjRxLmZwAPxtJfCcdeO9',
+  };
+  assert.deepEqual(await Y.openEnvelope(env, key), { schema: 1, collections: { profiles: { p1: { v: { name: 'Test' }, t: { name: 1000 } } } } });
+});
+
 test('Backup-Namen und Aufräumen: die neuesten 10 bleiben', () => {
   assert.equal(Y.backupName(Date.UTC(2026, 11, 20, 8, 5, 3)), 'henda-backup-20261220T080503Z.json');
   const files = Array.from({ length: 13 }, (_, i) => ({ id: `b${i}`, name: Y.backupName(Date.UTC(2026, 0, i + 1)) }));
