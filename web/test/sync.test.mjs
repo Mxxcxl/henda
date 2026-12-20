@@ -325,3 +325,23 @@ test('Drive-Fehler werden verständlich gemeldet', async () => {
   });
   await assert.rejects(net.list(), /offline/);
 });
+
+test('Profile und Laborwerte: Sammlungen „profiles“/„labs“ mit ID <profileId>/<labId>, isThisDevice nie im Sync', async () => {
+  const P = await import('../js/profiles.js');
+  const fd = fakeDrive();
+  const a = device('a');
+  const b = device('b');
+  P.profiles(a.storage);
+  P.saveProfile(a.storage, P.normalizeProfile({ id: 'p-x', name: 'Testperson' }));
+  P.upsertLabs(a.storage, 'p-x', [{ id: '1', date: '2024-01-01', key: 'ldl', value: 130 }]);
+  P.upsertLabs(a.storage, 'ich', [{ id: '1', date: '2024-01-01', key: 'ldl', value: 99 }]);
+  await run(a, fd, Date.UTC(2026, 11, 10));
+  const main = JSON.parse([...fd.files.values()].find((f) => f.name === Y.SYNC_FILE).text);
+  assert.deepEqual(Object.keys(main.data.collections.labs).sort(), ['ich/1', 'p-x/1']);
+  assert.ok(!JSON.stringify(main.data.collections.profiles).includes('isThisDevice'));
+  await run(b, fd, Date.UTC(2026, 11, 10, 1));
+  const list = P.profiles(b.storage);
+  assert.equal(list.length, 2);
+  assert.equal(list.find((p) => p.id === 'ich').isThisDevice, true, 'auf Gerät B ist „ich“ ebenfalls das Geräteprofil');
+  assert.equal(P.labsOf(b.storage, 'p-x')[0].value, 130);
+});

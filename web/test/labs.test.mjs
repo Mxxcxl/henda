@@ -109,3 +109,11 @@ test('Bewertungstexte und Upsert nach Schlüssel + Datum', () => {
   assert.equal(L.compact(5.6), '5,6');
   assert.equal(L.compact(162), '162');
 });
+
+test('Neue App-Regel: außerhalb der Referenz zählt zuerst der Abstand zur Grenze', () => {
+  const s = L.series([
+    { id: 'a', date: '2024-01-01', key: 'hba1c', value: 6.0, refMax: 5.6 },
+    { id: 'b', date: '2025-01-01', key: 'hba1c', value: 6.2, refMax: 5.6 },
+  ])[0];
+  assert.equal(L.changeVsPrevious(s).kind, 'worsened', 'HbA1c 6,0 → 6,2 (Grenze 5,6) = schlechter, obwohl nur +3 %');
+});

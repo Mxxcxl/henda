@@ -521,10 +521,11 @@ export function change(a, b, s) {
   const scale = fin(lo) && fin(hi) && hi > lo ? hi - lo : Math.max(Math.abs(a.value), Math.abs(b.value), 1e-6);
   const relative = Math.abs(b.value - a.value) / scale;
   const out = (kind) => ({ fromDate: a.date, fromValue: a.value, toValue: b.value, kind, delta: b.value - a.value, percent: a.value !== 0 ? ((b.value - a.value) / Math.abs(a.value)) * 100 : null });
-  if (relative < STABLE_THRESHOLD) return out('stable');
+  // Liegt ein Wert außerhalb der Referenz, zählt zuerst der Abstand zur Grenze (≥ 0,02 Bereichsbreiten).
   const da = distanceOutside(a.value, lo, hi);
   const db = distanceOutside(b.value, lo, hi);
-  if (da !== null && db !== null && da !== db && (da > 0 || db > 0)) return out(db < da ? 'improved' : 'worsened');
+  if (da !== null && db !== null && (da > 0 || db > 0) && Math.abs(db - da) >= 0.02) return out(db < da ? 'improved' : 'worsened');
+  if (relative < STABLE_THRESHOLD) return out('stable');
   if (s.better === 'lower') return out(b.value < a.value ? 'improved' : 'worsened');
   if (s.better === 'higher') return out(b.value > a.value ? 'improved' : 'worsened');
   if (fin(lo) && fin(hi)) {

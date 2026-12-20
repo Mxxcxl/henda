@@ -17,6 +17,9 @@ import * as PV from './plusview.js';
 import * as SU from './syncui.js';
 import * as PF from './profilview.js';
 import * as CH from './chart.js';
+import * as V5 from './v05.js';
+import { interpretDNA } from './health.js';
+import * as PR from './profiles.js';
 
 // ---------- Hilfen ----------
 
@@ -1063,9 +1066,14 @@ const VIEWS = {
   profil: PF.viewProfil,
   labor: PF.viewLabor,
   marker: PF.viewMarker,
+  alter: V5.viewAlter,
+  schlafdetail: V5.viewSchlafDetail,
+  schlafplan: V5.viewSchlafplan,
+  essen: V5.viewEssen,
+  ki: V5.viewKI,
 };
 const TAB_IDS = TABS.map((t) => t[0]);
-const PARENT = { ...PF.PARENTS, atmen: 'stress', laufband: 'live', trends: 'heute', bericht: 'heute', training: 'koerper', player: 'koerper', kraft: 'koerper', ernaehrung: 'koerper', wetter: 'koerper', erfolge: 'koerper', schlaf: 'koerper' };
+const PARENT = { ...PF.PARENTS, ...V5.PARENTS, atmen: 'stress', laufband: 'live', trends: 'heute', bericht: 'heute', training: 'koerper', player: 'koerper', kraft: 'koerper', ernaehrung: 'koerper', wetter: 'koerper', erfolge: 'koerper', schlaf: 'koerper' };
 const TAB_LABEL = { ...Object.fromEntries(TABS.map((t) => [t[0], t[1]])), labor: 'Laborwerte', profil: 'Profile' };
 
 /** Feld im Hauptbereich, in dem gerade getippt wird (Text, Zahl, Auswahl), sonst null. */
@@ -1461,6 +1469,7 @@ const actions = {
   ...PV.actions,
   ...SU.actions,
   ...PF.actions,
+  ...V5.actions,
 };
 
 function bind() {
@@ -1537,6 +1546,7 @@ function bind() {
   document.body.addEventListener('input', (ev) => {
     if (ev.target.dataset?.set === 'pulsoidToken') S.settings = store.settings.set({ pulsoidToken: cleanToken(ev.target.value) });
     if (ev.target.id === 'coach-input') S.coach.draft = ev.target.value;
+    V5.onInput(ev.target);
     if (ev.target.id === 'doctor-notes') store.notes.set(ev.target.value);
   });
   document.body.addEventListener('submit', async (ev) => {
@@ -1544,6 +1554,11 @@ function bind() {
       ev.preventDefault();
       await SU.submit(ev.target);
       render();
+      return;
+    }
+    if (ev.target.dataset.form === 'ki') {
+      ev.preventDefault();
+      V5.askKI(document.getElementById('ki-input')?.value || '');
       return;
     }
     if (ev.target.dataset.form !== 'coach') return;
@@ -1609,13 +1624,21 @@ function profileToSettings(p, key) {
   }
 }
 
+/** Neu zeichnen, sobald niemand tippt oder tippt (für Ergebnisse, die später ankommen). */
+let renderTimer = null;
+function renderSoon() {
+  clearTimeout(renderTimer);
+  if (userBusy()) renderTimer = setTimeout(renderSoon, 500);
+  else render();
+}
+
 /** Nach einem Sync, der lokale Daten geändert hat: Zwischenstände neu laden. */
 function reloadFromStorage() {
   S.settings = store.settings.get();
   S.coach.messages = store.coach.all();
   S.refCache = null;
   S.restCache = null;
-  if (!userBusy()) render();
+  renderSoon();
 }
 
 function init() {
@@ -1634,7 +1657,38 @@ function init() {
   });
   PF.setup({ render, go, onProfileChange: profileToSettings, onSwitch: () => (S.refCache = null) });
   CH.bind(document);
-  SU.setup({ render: () => (userBusy() ? null : render()), onData: reloadFromStorage, clientId: googleClientId });
+  V5.setup({
+    render: renderSoon,
+    go,
+    chips: () => PF.chips(),
+    days: () => In.mergeDays(store.health.data().days, googleDays(), store.apple.days()),
+    google: googleDays,
+    hrDay: (key) => dayMinutes(key),
+    hrBetween: (a, b) => {
+      const keys = new Set([C.dayKey(a), C.dayKey(b)]);
+      return [...keys].flatMap((k) => dayMinutes(k)).filter((x) => x.t >= a && x.t <= b).sort((x, y) => x.t - y.t);
+    },
+    settings: () => S.settings,
+    workouts: () => store.health.data().workouts || [],
+    body: () => store.health.body(),
+    treadmill: () => store.treadmill.all(),
+    strainToday: () => {
+      const list = dayMinutesWithPending(C.dayKey(Date.now()));
+      if (list.length < 30) return null;
+      const acc = C.newAccumulator();
+      const p = profile();
+      list.forEach((s) => C.accumulate(acc, s.bpm, s.t, p));
+      return C.accStrain(acc);
+    },
+    dnaFindings: (pid) => {
+      const dna = PR.dnaOf(localStorage, pid);
+      return dna?.genotypes ? interpretDNA(dna.genotypes) : [];
+    },
+    restingHR: () => restingInfo().value,
+    maxHR: () => profile().maxHR,
+    defaultModel: CONFIG.geminiModel,
+  });
+  SU.setup({ render: renderSoon, onData: reloadFromStorage, clientId: googleClientId });
   bind();
   PV.bind();
   S.enterAt = Date.now();

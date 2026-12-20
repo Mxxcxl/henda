@@ -36,6 +36,28 @@ Stress-Tagesverlauf, Workout-Belastung, Kalorien, Atemübung und Coach.
 
 ---
 
+## Neu in 1.6
+
+- **Sync & Backup (Google Drive)** unter „Mehr“: einmal „Mit Google Drive verbinden“, danach
+  automatisch. Optional mit Passwort verschlüsselt. Details und Grenzen siehe Abschnitt
+  „Google Drive einrichten“ unten und `docs/SYNC.md`.
+- **Profile** (Ich, Vater, Mutter …), **Laborwerte mit Verlauf**, **Henda-Alter**, **Schlaf im Detail**,
+  **Schlafplaner**, **Essensplan** und **KI fragen** – alles im Tab „Körper“, Profil oben umschalten.
+  Live-Puls, Apple Health, Google Health und WHOOP gehören immer zum Profil „auf diesem Gerät“.
+
+### Google Drive einrichten (einmalig, in der Google Cloud Console)
+
+Im Projekt mit der Web-Client-ID aus `web/js/config.js`:
+
+1. APIs & Dienste → Bibliothek → **Google Drive API** aktivieren.
+2. OAuth-Zustimmungsbildschirm → Bereiche → `https://www.googleapis.com/auth/drive.appdata` hinzufügen.
+3. Testnutzer → eigene Google-Adresse eintragen (solange die App im Testmodus ist).
+4. Für die iPhone-App später: Anmeldedaten → OAuth-Client vom Typ **iOS** mit Bundle-ID
+   `de.vitalcockpit.app` im **selben** Projekt (sonst sieht die App einen anderen App-Ordner).
+
+Ehrlich: Im Testmodus fragt Google gelegentlich komplett neu nach der Anmeldung, und eine Webseite
+bekommt nur ~1 Stunde Zugang. Die Daten liegen dann in deinem Google Drive (versteckt, ggf. verschlüsselt).
+
 ## Neu in 1.5 / 1.5.1
 
 - **Pulsoid per Knopf:** *Live → Mit Pulsoid anmelden* (Abschnitt 2c), ohne Abo.

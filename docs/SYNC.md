@@ -205,11 +205,15 @@ Zusammenführen, anwenden, hochladen. Andere Geräte übernehmen das beim nächs
 
 | Sammlung | ID | Felder |
 |---|---|---|
-| `profiles` | Profil-`id` | ein Profil laut `docs/PROFIL-FORMAT.md`, oberste Felder = Felder |
-| `labs` | Laborwert-`id` | ein Laborwert laut `docs/PROFIL-FORMAT.md` (inkl. `profileId`) |
+| `profiles` | `PersonProfile.id` (Geräteprofil beim ersten Anlegen: `ich`) | alle Codable-Felder von PersonProfile **außer `isThisDevice`** (gerätegebunden); `aiSharing` wird synchronisiert; `createdAt` ISO-8601 |
+| `labs` | `"<profileId>/<LabEntry.id>"` | alle Felder von LabEntry + `profileId` |
 
-Ist `docs/PROFIL-FORMAT.md` (App-Sitzung) genauer, gilt dessen Feldliste; die Abbildung
-„ein Datensatz = ein Objekt, oberste Schlüssel = Felder“ bleibt.
+Feldliste: `docs/PROFIL-FORMAT.md` (Branch `claude/henda-0-5`). Abbildung: ein Datensatz = ein
+Objekt, oberste Schlüssel = Felder (Arrays wie `goals`/`avoid` sind *ein* Feld und werden als Ganzes
+ersetzt). Welches Profil „auf diesem Gerät“ ist, hält jedes Gerät selbst (Web: `vc.profile.device`).
+Gen-Daten anderer Personen liegen im Web unter `vc.dna` (`{profileId: DNAImport}`, Sammlung
+`web.kv`), der KI-Verlauf je Profil unter `vc.ki` (ebenfalls `web.kv`). Ein gemeinsames Format dafür
+ist noch nicht festgelegt.
 
 ### Nur Web (`web.*`) – die App lässt sie stehen
 
@@ -232,10 +236,16 @@ Ist `docs/PROFIL-FORMAT.md` (App-Sitzung) genauer, gilt dessen Feldliste; die Ab
 
 `claudeKey`, `geminiKey`, `pulsoidToken`, alle `vc.sync.*` (Index, Schlüssel, Gerät, Status),
 `vc.drive.*` (Token), `vc.pulsoid.*`, das Google-Health-Token, `vc.weather` (Zwischenspeicher),
-`vc.profile.active` (welches Profil gerade gezeigt wird, je Gerät). In der App entsprechend:
+`vc.profile.*` (welches Profil gezeigt wird und welches „auf diesem Gerät“ ist). In der App entsprechend:
 Keychain-Inhalte, Tokens, HealthKit-Rohdaten nur, wenn ausdrücklich als Sammlung definiert.
 
-## 7. Grenzen (ehrlich)
+## 7. Stand der iPhone-App
+
+Die native Seite (Drive-Sync in Swift) ist **noch nicht gebaut** (Stand Web 1.6). Bis dahin
+synchronisiert nur das Web. Die App kann aber schon jetzt dieselben Profil-Dateien (`henda-profil`)
+lesen und schreiben.
+
+## 8. Grenzen (ehrlich)
 
 - Letzter Schreiber gewinnt je Feld nach Gerätezeit. Falsch gestellte Uhren verfälschen das.
 - Grobe Felder (z. B. `web.health.data.days`, Puls eines Tages) werden als Ganzes ersetzt:

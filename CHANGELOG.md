@@ -6,6 +6,31 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+### Web-App 1.6.0 – Profile, Laborverlauf, Henda-Alter, Sync über Google Drive
+
+- **Sync und Backup über Google Drive** (kostenlos, ohne Henda-Server): versteckter App-Ordner,
+  Berechtigung nur `drive.appdata`. Automatisch beim Start, nach Änderungen (entprellt), beim
+  Zurückkehren in den Tab und alle 10 Minuten; Status „Zuletzt synchronisiert …“ mit Fehleranzeige.
+  Zusammenführen je Feld (jüngste Änderung gewinnt), Löschungen als Tombstones. Optional
+  Ende-zu-Ende-verschlüsselt (AES-256-GCM, PBKDF2-SHA256 mit 310.000 Runden). Etwa täglich ein
+  Backup, die letzten 10 bleiben; Wiederherstellen, Export/Import der Sync-Datei. Schlüssel, Tokens
+  und Passwort werden nie synchronisiert. Protokoll für die App: `docs/SYNC.md`.
+  Ehrlich: Google gibt Webseiten nur ~1 Stunde Zugang – danach pausiert der Sync bis zum nächsten Tippen.
+- **Profile** (Ich, Vater, Mutter, beliebig mehr) im Format der iPhone-App 0.5 (`henda-profil`),
+  Umschalter oben. Bestehende Daten werden das Profil „Ich“ (ohne Datenverlust).
+- **Laborwerte mit Verlauf**: CSV-Import (`id,datum,key,name,gruppe,wert,…`) und Profil-Datei,
+  72 Marker wie in der App, Diagramm mit Referenzband, antippen/ziehen zeigt Wert, Datum, Labor;
+  Zoom. Besser/schlechter gegenüber vorher und vor 1/3/5 Jahren.
+- **Henda-Alter (Schätzung)** mit 9 Werten und Alterungstempo – gleiche Formel, Gewichte und
+  Kalibrierung wie die App (6,07 / −1,44 / 7,66 / −1,50 an den 4 Punkten).
+- **Schlaf im Detail** (Hypnogramm und Nachtpuls mit Zoom, Fadenkreuz, Aufwachen, Effizienz,
+  Einschlafdauer, Phasenanteile, Nickerchen, Vergleich 7/30 Tage) und **Schlafplaner** (Bedarf,
+  Bettzeit-Fenster, Regelmäßigkeit, Kalender-Erinnerung). Phasen nur mit dem Apple-Health-Kurzbefehl.
+- **Essensplan** nach Laborwerten, Genen, Zielen und Allergien aus denselben 71 Rezepten wie die App,
+  jede Empfehlung mit Begründung; „Mit KI abwandeln“.
+- **KI fragen** (Gemini, eigener Schlüssel) mit dem vollen Profil als Kontext – nur mit Freigabe
+  je Profil; „Was wird gesendet?“ zeigt den genauen Text.
+
 ### Web-App 1.5.1 und Apple Watch live in der iPhone-App
 
 - **Web-App im Schwarz-Weiß-Design** wie die iPhone-App 0.4, mit sanften Animationen

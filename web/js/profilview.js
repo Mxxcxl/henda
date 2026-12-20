@@ -25,7 +25,7 @@ export function chips({ manage = true } = {}) {
   const list = P.profiles(ls());
   const id = P.activeId(ls());
   return `<div class="pchips" role="group" aria-label="Profil wählen">${list
-    .map((p) => `<button class="pchip press" data-act="pf-switch" data-id="${esc(p.id)}" aria-pressed="${p.id === id}">${esc(p.name)}${p.isThisDevice ? ' <span class="tiny" aria-label="dieses Gerät">·</span>' : ''}</button>`)
+    .map((p) => `<button class="pchip press" data-act="pf-switch" data-id="${esc(p.id)}" aria-pressed="${p.id === id}">${esc(p.name)}</button>`)
     .join('')}${manage ? '<button class="pchip press" data-act="go" data-view="profil" aria-label="Profile verwalten">Profile …</button>' : ''}</div>`;
 }
 

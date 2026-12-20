@@ -125,10 +125,21 @@ export function nearest(pts, x) {
   return best;
 }
 
-function redraw(el, c) {
+function redraw(el, c, follow = true) {
   el.querySelector('svg').innerHTML = inner(c.spec, c.view, c.cross);
   const read = el.querySelector('.ichart-read');
   if (c.cross !== null && c.spec.readout) read.innerHTML = c.spec.readout(c.cross);
+  // Diagramme derselben Gruppe (z. B. Hypnogramm + Puls einer Nacht) zoomen und zeigen gemeinsam.
+  if (follow && c.spec.group) {
+    for (const [id, o] of charts) {
+      if (o === c || o.spec.group !== c.spec.group) continue;
+      const other = document.querySelector(`[data-chart="${CSS.escape(id)}"]`);
+      if (!other) continue;
+      o.view = c.view.slice();
+      o.cross = c.cross;
+      redraw(other, o, false);
+    }
+  }
 }
 
 function clampView(c, a, b) {
