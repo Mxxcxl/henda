@@ -101,10 +101,13 @@ public enum LabTrends {
             let sorted = perDay.values.sorted { $0.date < $1.date }
             guard let last = sorted.last else { continue }
             let marker = LabCatalog.marker(for: key)
+            // Einheitliche Nachkommastellen je Verlauf (6,0 neben 6,2 statt 6 neben 6,2).
+            let digits = sorted.map { decimals($0.value) }.max() ?? 0
             let points: [LabPoint] = sorted.compactMap { e in
                 guard let day = DayKey.date(from: e.date) else { return nil }
                 let range = e.effectiveRange
-                return LabPoint(id: e.id, date: e.date, day: day, value: e.value, valueText: e.valueText, status: e.status,
+                let text = (e.display?.isEmpty == false) ? e.valueText : BodyFormat.de(e.value, digits)
+                return LabPoint(id: e.id, date: e.date, day: day, value: e.value, valueText: text, status: e.status,
                                 lab: e.lab, note: e.note, refMin: range.min, refMax: range.max)
             }
             guard !points.isEmpty else { continue }
@@ -119,6 +122,13 @@ public enum LabTrends {
             if $0.group != $1.group { return $0.group < $1.group }
             return $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending
         }
+    }
+
+    /// Benötigte Nachkommastellen (0–2) einer Zahl.
+    static func decimals(_ v: Double) -> Int {
+        if abs(v - v.rounded()) < 0.005 { return 0 }
+        if abs(v * 10 - (v * 10).rounded()) < 0.05 { return 1 }
+        return 2
     }
 
     public static func groups(_ series: [LabSeries]) -> [LabGroupSummary] {

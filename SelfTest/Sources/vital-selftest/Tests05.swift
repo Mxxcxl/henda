@@ -115,6 +115,7 @@ func runTests05() {
     check(series.first { $0.key == "hb" }?.changeVsPrevious?.kind == .stable, "Hb 14,0 → 14,1 = gleich")
     let a1cSeries = LabTrends.series([LabEntry(date: "2024-01-01", key: "hba1c", value: 6.0, refMax: 5.6),
                                       LabEntry(date: "2025-01-01", key: "hba1c", value: 6.2, refMax: 5.6)])
+    check(a1cSeries.first?.points.map(\.valueText) == ["6,0", "6,2"], "Einheitliche Nachkommastellen im Verlauf (6,0 und 6,2)")
     check(a1cSeries.first?.changeVsPrevious?.kind == .worsened, "HbA1c 6,0 → 6,2 über der Grenze = schlechter (nicht „gleich“)")
     check(series.map(\.group).first == "Fette", "Gruppen in fester Reihenfolge (Fette vor Blutbild)")
     let headline = LabTrends.headline(series)

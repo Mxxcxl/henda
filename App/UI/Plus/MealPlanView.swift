@@ -35,6 +35,11 @@ struct MealPlanView: View {
         }
         .navigationTitle(model.loc("Essensplan · \(model.activeProfile.name)", "Meal plan · \(model.activeProfile.name)"))
         .navigationBarTitleDisplayMode(.inline)
+        .task {
+            guard model.expandOnOpen else { return }
+            model.expandOnOpen = false
+            openRecipe = model.mealPlan(for: DayKey.today()).meals.first(where: { $0.slot == .dinner })?.recipe.id
+        }
     }
 
     private func focusCard(_ plan: MealPlan) -> some View {
@@ -69,30 +74,56 @@ struct MealPlanView: View {
         return SectionCard(meal.slot.label) {
             VStack(alignment: .leading, spacing: 8) {
                 HStack(alignment: .firstTextBaseline) {
-                    Text(meal.recipe.name).font(.headline).foregroundStyle(Theme.textPrimary)
+                    Text(meal.recipe.name).font(open ? .title3.weight(.bold) : .headline).foregroundStyle(Theme.textPrimary)
                     Spacer()
                     if meal.portion != 1 {
                         PillBadge(text: "× \(BodyFormat.compact(meal.portion))", color: Theme.textSecondary)
                     }
+                    Image(systemName: open ? "chevron.up" : "chevron.down")
+                        .font(.caption.weight(.bold))
+                        .foregroundStyle(Theme.textSecondary)
                 }
-                Text("\(BodyFormat.de(meal.kcal, 0)) kcal · \(BodyFormat.de(meal.protein, 0)) g Eiweiß · \(BodyFormat.de(meal.carbs, 0)) g KH · \(BodyFormat.de(meal.fat, 0)) g Fett · \(BodyFormat.de(meal.fiber, 0)) g Ballaststoffe · \(meal.recipe.minutes) min")
-                    .font(.caption).foregroundStyle(Theme.textSecondary)
+                if open {
+                    HStack(alignment: .top) {
+                        StatCell(label: "kcal", value: BodyFormat.de(meal.kcal, 0))
+                        StatCell(label: model.loc("Eiweiß", "Protein"), value: "\(BodyFormat.de(meal.protein, 0)) g")
+                        StatCell(label: model.loc("Kohlenh.", "Carbs"), value: "\(BodyFormat.de(meal.carbs, 0)) g")
+                        StatCell(label: model.loc("Fett", "Fat"), value: "\(BodyFormat.de(meal.fat, 0)) g")
+                    }
+                    HStack(alignment: .top) {
+                        StatCell(label: model.loc("Ballaststoffe", "Fibre"), value: "\(BodyFormat.de(meal.fiber, 0)) g")
+                        StatCell(label: model.loc("ges. Fett", "Sat. fat"), value: "\(BodyFormat.de(meal.recipe.satFat * meal.portion, 1)) g")
+                        StatCell(label: model.loc("Zucker", "Sugar"), value: "\(BodyFormat.de(meal.recipe.sugar * meal.portion, 0)) g")
+                        StatCell(label: model.loc("Salz", "Salt"), value: "\(BodyFormat.de(meal.recipe.salt * meal.portion, 1)) g")
+                    }
+                } else {
+                    Text("\(BodyFormat.de(meal.kcal, 0)) kcal · \(BodyFormat.de(meal.protein, 0)) g Eiweiß · \(BodyFormat.de(meal.fiber, 0)) g Ballaststoffe · \(meal.recipe.minutes) min")
+                        .font(.caption).foregroundStyle(Theme.textSecondary)
+                }
                 ForEach(meal.reasons, id: \.self) { reason in
                     Label(reason, systemImage: "checkmark.seal").font(.footnote).foregroundStyle(Theme.textPrimary)
                 }
-                Button(open ? model.loc("Zutaten ausblenden", "Hide ingredients") : model.loc("Zutaten", "Ingredients")) {
-                    withAnimation { openRecipe = open ? nil : meal.recipe.id }
-                }
-                .font(.footnote.weight(.semibold))
                 if open {
-                    VStack(alignment: .leading, spacing: 3) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(model.loc("ZUTATEN (1 PORTION) · \(meal.recipe.minutes) MIN", "INGREDIENTS (1 SERVING) · \(meal.recipe.minutes) MIN"))
+                            .font(.caption2.weight(.semibold)).foregroundStyle(Theme.textSecondary)
                         ForEach(meal.recipe.ingredients, id: \.self) { item in
-                            Text("• \(item)").font(.footnote).foregroundStyle(Theme.textSecondary)
+                            Text("• \(item)").font(.subheadline).foregroundStyle(Theme.textPrimary)
                         }
-                        Text(model.loc("Mengen für 1 Portion; Faktor \(BodyFormat.compact(meal.portion)) für deinen Bedarf.", "Amounts per serving; factor \(BodyFormat.compact(meal.portion)) for your needs."))
+                        Text(model.loc("Für deinen Bedarf × \(BodyFormat.compact(meal.portion)) nehmen. Nährwerte oben gelten schon für deine Portion.", "Take × \(BodyFormat.compact(meal.portion)) for your needs. Values above already apply to your portion."))
                             .font(.caption2).foregroundStyle(Theme.textTertiary)
                     }
+                    .padding(10)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Theme.cardElevated))
+                } else {
+                    Text(model.loc("Antippen für Zutaten und alle Nährwerte", "Tap for ingredients and all nutrients"))
+                        .font(.caption2).foregroundStyle(Theme.textTertiary)
                 }
+            }
+            .contentShape(Rectangle())
+            .onTapGesture {
+                withAnimation(.snappy) { openRecipe = open ? nil : meal.recipe.id }
             }
         }
     }

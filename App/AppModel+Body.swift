@@ -336,6 +336,7 @@ extension AppModel {
     func handleDeepLink(_ url: URL) {
         guard url.scheme?.lowercased() == "henda" else { return }
         let host = (url.host ?? "").lowercased()
+        expandOnOpen = url.fragment?.lowercased() == "gross" && host != "koerper"
         let parts = url.path.split(separator: "/").map { $0.lowercased() }
         switch host {
         case "heute", "today":

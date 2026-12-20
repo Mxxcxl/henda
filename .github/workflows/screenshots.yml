@@ -125,6 +125,11 @@ jobs:
           shot "henda://henda-alter" 29-henda-alter
           shot "henda://ki" 30-ki-fragen
           shot "henda://koerper" 31-koerper-papa 9 demo-parent
+          # „Antippen → groß“ (Vollbild bzw. aufgeklappt, per #gross geöffnet)
+          shot "henda://labor/hba1c#gross" 32-labor-gross 11 demo-parent
+          shot "henda://schlafnacht#gross" 33-schlafnacht-gross 11
+          shot "henda://henda-alter#gross" 34-henda-alter-offen 10
+          shot "henda://essensplan#gross" 35-essensplan-offen 10 demo-parent
           ls -lh shots
 
       - name: Crash reports
