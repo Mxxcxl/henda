@@ -38,6 +38,7 @@ function yDomain(spec, view) {
   const ys = [];
   for (const l of spec.lines || []) for (const p of l.pts) if (p.x >= view[0] && p.x <= view[1] && fin(p.y)) ys.push(p.y);
   if (spec.band) [spec.band.lo, spec.band.hi].forEach((v) => fin(v) && ys.push(v));
+  for (const b of spec.bars || []) if (b.x1 >= view[0] && b.x0 <= view[1]) ys.push(b.y0, b.y1);
   if (!ys.length) return [0, 1];
   let lo = Math.min(...ys);
   let hi = Math.max(...ys);
@@ -52,6 +53,7 @@ function yDomain(spec, view) {
 function inner(spec, view, crossX) {
   const h = spec.height || 180;
   const [a, b] = view;
+  const bEnd = b;
   const sx = (x) => PAD.l + ((x - a) / (b - a || 1)) * (W - PAD.l - PAD.r);
   let svg = '';
   const plotH = h - PAD.t - PAD.b;
@@ -81,6 +83,16 @@ function inner(spec, view, crossX) {
     }
     const clip = `c-${String(spec.id).replace(/[^a-z0-9-]/gi, '')}`;
     svg += `<defs><clipPath id="${clip}"><rect x="${PAD.l - 6}" y="0" width="${W - PAD.l - PAD.r + 12}" height="${h}"/></clipPath></defs><g clip-path="url(#${clip})">`;
+    // Balken (z. B. Schlafenszeit je Nacht, Kalorien je Mahlzeit): {x0,x1,y0,y1,color}; der unter dem Fadenkreuz wird hervorgehoben.
+    for (const b of spec.bars || []) {
+      if (b.x1 < a || b.x0 > bEnd) continue;
+      const x0 = sx(b.x0);
+      const x1 = sx(b.x1);
+      const yt = sy(Math.max(b.y0, b.y1));
+      const yb = sy(Math.min(b.y0, b.y1));
+      const on = crossX !== null && crossX !== undefined && crossX >= b.x0 && crossX <= b.x1;
+      svg += `<rect x="${(x0 + 1).toFixed(1)}" y="${yt.toFixed(1)}" width="${Math.max(1, x1 - x0 - 2).toFixed(1)}" height="${Math.max(1.5, yb - yt).toFixed(1)}" rx="3" fill="${b.color}" opacity="${on || crossX === null || crossX === undefined ? 1 : 0.45}"${on ? ' stroke="#f4f4f5" stroke-width="1.5"' : ''}/>`;
+    }
     for (const l of spec.lines || []) {
       const pts = l.pts.filter((p) => fin(p.y));
       const visible = [];
@@ -160,6 +172,11 @@ function xAt(el, c, clientX) {
 }
 
 function setCross(el, c, x) {
+  if (c.spec.snap === 'bar' && c.spec.bars?.length) {
+    const vis = c.spec.bars.filter((q) => q.x1 >= c.view[0] && q.x0 <= c.view[1]);
+    const hit = vis.find((q) => x >= q.x0 && x <= q.x1) || vis.reduce((best, q) => (!best || Math.abs((q.x0 + q.x1) / 2 - x) < Math.abs((best.x0 + best.x1) / 2 - x) ? q : best), null);
+    if (hit) x = (hit.x0 + hit.x1) / 2;
+  }
   if (c.spec.snap === 'nearest' && c.spec.lines?.[0]) {
     const p = nearest(c.spec.lines[0].pts.filter((q) => q.x >= c.view[0] && q.x <= c.view[1]), x);
     if (p) x = p.x;
@@ -259,3 +276,6 @@ export function bind(root = document) {
 
 /** Für Tests: aktuellen Ausschnitt eines Diagramms. */
 export const viewOf = (id) => charts.get(id)?.view;
+
+/** Balken, der an Position x liegt (für Anzeigen). */
+export const barAt = (bars, x) => (bars || []).find((q) => x >= q.x0 && x <= q.x1) || null;

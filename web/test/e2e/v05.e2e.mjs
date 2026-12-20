@@ -94,6 +94,18 @@ try {
     await shot('alter', 'alter');
     const alterText = await page.locator('#main').innerText();
     assert.match(alterText, /von 9 Werten vorhanden/);
+    // Verlauf antippen, Faktor aufklappen
+    const tap = async (sel, fx = 0.6) => {
+      const el = page.locator(sel).first();
+      await el.scrollIntoViewIfNeeded();
+      const bb = await el.boundingBox();
+      await page.mouse.click(bb.x + bb.width * fx, bb.y + bb.height / 2);
+    };
+    await tap('[data-chart^="age-"] svg', 0.9);
+    assert.match(await page.locator('[data-chart^="age-"] .ichart-read').innerText(), /Henda-Alter \d+,\d.*Kalender/s);
+    await page.click('[data-act="age-factor"][data-key="steps"]');
+    assert.match(await page.locator('#main').innerText(), /Relatives Risiko/);
+    await page.screenshot({ path: `${out}/alter-interaktiv-${name}.png`, fullPage: name === 'desktop' });
     await shot('schlafdetail', 'schlafdetail', false);
     const svg = page.locator('.ichart svg').first();
     const box = await svg.boundingBox();
@@ -109,6 +121,11 @@ try {
     await page.screenshot({ path: `${out}/schlafdetail-zoom-${name}.png`, fullPage: name === 'desktop' });
     await shot('schlafplan', 'schlafplan');
     assert.match(await page.locator('#main').innerText(), /Ins Bett/);
+    await tap('[data-chart="sleepplan"] svg', 0.7);
+    assert.match(await page.locator('[data-chart="sleepplan"] .ichart-read').innerText(), /Nacht zum .*ins Bett \d{2}:\d{2}.*auf \d{2}:\d{2}/s);
+    await page.click('[data-act="need-part"][data-key="base"]');
+    assert.match(await page.locator('#main').innerText(), /Grundbedarf: \+\d+ min/);
+    await page.screenshot({ path: `${out}/schlafplan-interaktiv-${name}.png`, fullPage: name === 'desktop' });
     // Vater: Essensplan und KI
     await page.goto(`${url}#essen`);
     await page.click('[data-act="pf-switch"][data-id="p-test-vater"]');
@@ -117,6 +134,15 @@ try {
     const essen = await page.locator('#main').innerText();
     assert.match(essen, /HbA1c/);
     assert.match(essen, /Reflux/);
+    await tap('[data-chart^="meals-"] svg', 0.45);
+    assert.match(await page.locator('[data-chart^="meals-"] .ichart-read').innerText(), /kcal.*Eiweiß/s);
+    await page.click('[data-act="meal-open"][data-slot="lunch"]');
+    await page.click('[data-act="macro"][data-key="protein"]');
+    const essen2 = await page.locator('#main').innerText();
+    assert.match(essen2, /Zutaten/);
+    assert.match(essen2, /Eiweiß: \d+ g = \d+ kcal/);
+    await page.locator('[data-chart^="meals-"]').scrollIntoViewIfNeeded();
+    await page.screenshot({ path: `${out}/essen-interaktiv-${name}.png`, fullPage: name === 'desktop' });
     assert.ok(!/Hering|Sardinen|Makrele/.test(essen.split('Schwerpunkte')[1] || ''), 'keine purinreichen Gerichte bei hoher Harnsäure');
     await page.goto(`${url}#ki`);
     await page.fill('#ki-input', 'Wie hat sich mein Zucker entwickelt?');

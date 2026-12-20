@@ -6,6 +6,16 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+### Web-App 1.6.1 – mehr zum Antippen
+
+- **Henda-Alter:** Verlauf der letzten 12 Monate als Diagramm (antippen/ziehen: Alter, Kalenderalter,
+  größter Zuschlag); die 9 Werte als Balken, antippen klappt Risiko, Gewicht, Rechnung und Tipp auf.
+- **Schlafplaner:** die letzten 14 Nächte als Balken (antippen: Zubettgehen, Aufwachen, Schlafdauer,
+  Abstand zum empfohlenen Fenster); Schlafbedarf als antippbarer Balken (Grundbedarf, Schlafschuld,
+  Belastung, Nickerchen).
+- **Essensplan:** Kalorien je Mahlzeit gegen das Ziel (antippen: Nährwerte), Eiweiß/KH/Fett-Balken
+  antippbar, Mahlzeiten aufklappbar mit allen Begründungen, Nährwerten und Zutaten.
+
 ### iPhone-App 0.5 – Profile, Laborverlauf, Schlaf, Henda-Alter, Essensplan (nur im Simulator getestet)
 
 - **Mehrere Personen** (Ich, Vater, Mutter …) mit Name, Geburtsdatum, Geschlecht, Größe/Gewicht,
