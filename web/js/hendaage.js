@@ -117,6 +117,19 @@ const TIP = {
   lean: 'Krafttraining plus ausreichend Eiweiß; Körperfett per Waage eintragen.',
 };
 
+/** Studiengrundlage je Wert (wie HendaAge.source in der App). */
+export const SOURCE = {
+  regularity: 'Windred et al. 2024 (UK Biobank, ~60.000 Personen): unregelmäßigster vs. mittlerer Schlaf ≈ 1,5-faches Sterberisiko.',
+  sleepDuration: 'Cappuccio et al. 2010 (Meta-Analyse, 1,4 Mio. Personen): kurzer Schlaf ≈ +12 % Risiko.',
+  zone13: 'Arem et al. 2015 (661.000 Personen): 150–300 min/Woche ≈ −31 %, Plateau ab ~450 min.',
+  zone45: 'Gebel et al. 2015: ein Anteil intensiver Bewegung senkt das Risiko zusätzlich um ~9–13 %.',
+  strength: 'Momma et al. 2022 (Meta-Analyse): 30–60 min Kraft/Woche ≈ −10–20 %.',
+  steps: 'Paluch et al. 2022 (Lancet Public Health): Plateau bei 8–10 k (ab 60 J.: 6–8 k); Henda rechnet −12 % je 1.000 darunter.',
+  vo2max: 'Kodama et al. 2009 (JAMA, Meta-Analyse): je +1 MET Fitness −13 % Sterberisiko.',
+  restingHR: 'Zhang et al. 2016 (CMAJ, Meta-Analyse): je +10 Schläge/min +9 %.',
+  lean: 'Jayedi et al. 2022 (Meta-Analyse): je +10 Prozentpunkte Körperfett +11 %.',
+};
+
 function valueText(key, i) {
   const f = (v, d, unit) => (has(v) ? `${de(v, d)} ${unit}`.trim() : 'fehlt');
   return {
@@ -141,7 +154,7 @@ export function compute(chronoAge, sex, inputs = {}) {
     const w = WEIGHTS[key];
     const years = w * GOMPERTZ_SCALE * (ln ?? 0);
     sum += years;
-    return { key, label: LABEL[key], valueText: valueText(key, inputs), targetText: targetText(key, chronoAge, sex), hazardRatio: Math.exp(ln ?? 0), weight: w, years, available: ln !== null, tip: TIP[key] };
+    return { key, label: LABEL[key], valueText: valueText(key, inputs), targetText: targetText(key, chronoAge, sex), hazardRatio: Math.exp(ln ?? 0), weight: w, years, available: ln !== null, tip: TIP[key], source: SOURCE[key] };
   });
   const raw = chronoAge + sum;
   return { chronoAge, rawAge: raw, displayAge: Math.max(DISPLAY_FLOOR, raw), deltaYears: raw - chronoAge, factors, availableCount: factors.filter((f) => f.available).length };

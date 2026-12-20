@@ -614,6 +614,13 @@ export function changeVsPrevious(s) {
   return s.points.length >= 2 ? change(s.points.at(-2), s.points.at(-1), s) : null;
 }
 
+/** Benötigte Nachkommastellen (0–2) einer Zahl. */
+export function decimals(v) {
+  if (Math.abs(v - Math.round(v)) < 0.005) return 0;
+  if (Math.abs(v * 10 - Math.round(v * 10)) < 0.05) return 1;
+  return 2;
+}
+
 /** Alle Marker mit Punkten, sortiert nach Gruppenreihenfolge und Name. */
 export function series(entries) {
   const byKey = new Map();
@@ -626,11 +633,13 @@ export function series(entries) {
     const last = sorted.at(-1);
     if (!last) continue;
     const m = marker(key);
+    // Einheitliche Nachkommastellen je Verlauf (6,0 neben 6,2 statt 6 neben 6,2) – wie die App.
+    const digits = Math.max(...sorted.map((e) => decimals(e.value)));
     const points = sorted
       .filter((e) => /^\d{4}-\d{2}-\d{2}$/.test(e.date))
       .map((e) => {
         const rg = effectiveRange(e);
-        return { id: e.id, date: e.date, day: dayTime(e.date), value: e.value, valueText: valueText(e), status: status(e), lab: e.lab || null, note: e.note || null, refMin: rg.min, refMax: rg.max, entry: e };
+        return { id: e.id, date: e.date, day: dayTime(e.date), value: e.value, valueText: e.display ? e.display : de(e.value, digits), status: status(e), lab: e.lab || null, note: e.note || null, refMin: rg.min, refMax: rg.max, entry: e };
       });
     if (!points.length) continue;
     const rg = effectiveRange(last);

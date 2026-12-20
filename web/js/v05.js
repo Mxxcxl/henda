@@ -193,6 +193,7 @@ export function viewAlter() {
             <div>Relatives Risiko <b class="num">${de(f.hazardRatio, 2)}</b> × Gewicht <b class="num">${de(f.weight, 2)}</b> → ${f.available ? `${f.years >= 0 ? '+' : ''}${de(f.years, 2)} Jahre` : 'zählt neutral (fehlt)'}</div>
             <div class="tiny muted" style="margin-top:2px">Beitrag = Gewicht · 10 · ln(Risiko). Risiko 1,0 = genau auf der Schwelle.</div>
             <div style="margin-top:6px">${esc(f.tip)}</div>
+            <div class="tiny muted" style="margin-top:6px">Grundlage: ${esc(f.source)}</div>
           </div>` : ''}
         </button>`;
       }).join('')}

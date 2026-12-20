@@ -129,3 +129,11 @@ test('Einheiten wie LabUnits.swift (SI-Befunde)', () => {
   assert.ok(Math.abs(L.canonicalValue({ key: 'apob', value: 1.01, unit: 'g/l' }) - 101) <= 0.01);
   assert.equal(L.canonicalValue({ key: 'vitd', value: 62, unit: 'Furlong' }), null, 'unbekannte Einheit wird nicht geraten');
 });
+
+test('Einheitliche Nachkommastellen im Verlauf (6,0 und 6,2) wie die App', () => {
+  const s = L.series([
+    { id: 'a', date: '2024-01-01', key: 'hba1c', value: 6 },
+    { id: 'b', date: '2025-01-01', key: 'hba1c', value: 6.2 },
+  ])[0];
+  assert.deepEqual(s.points.map((p) => p.valueText), ['6,0', '6,2']);
+});
