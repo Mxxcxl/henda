@@ -167,7 +167,7 @@ public struct PersonProfile: Codable, Identifiable, Sendable, Equatable {
     }
 
     public var initials: String {
-        let parts = name.split(separator: " ").prefix(2)
+        let parts = name.split(separator: " ").filter { $0.first?.isLetter == true }.prefix(2)
         let letters = parts.compactMap { $0.first.map(String.init) }.joined()
         return letters.isEmpty ? "?" : letters.uppercased()
     }

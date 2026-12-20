@@ -1,0 +1,2317 @@
+{
+ "format": "henda-rezepte",
+ "version": 1,
+ "note": "Erzeugt aus Core/Nutrition/Recipes.swift. Nährwerte je Portion, Richtwerte.",
+ "recipes": [
+  {
+   "id": "haferbrei-beeren",
+   "name": "Haferbrei mit Beeren und Walnüssen",
+   "slots": [
+    "breakfast"
+   ],
+   "kcal": 420.0,
+   "protein": 14.0,
+   "carbs": 55.0,
+   "fat": 15.0,
+   "satFat": 2.5,
+   "fiber": 9.0,
+   "sugar": 14.0,
+   "salt": 0.2,
+   "minutes": 10,
+   "source": "vegetarian",
+   "allergens": [
+    "milk",
+    "gluten",
+    "nuts"
+   ],
+   "tags": [
+    "lowGI",
+    "omega3",
+    "wholeGrain"
+   ],
+   "ingredients": [
+    "60 g Haferflocken",
+    "250 ml Milch 1,5 %",
+    "100 g Beeren (TK)",
+    "15 g Walnüsse",
+    "Zimt"
+   ]
+  },
+  {
+   "id": "overnight-oats-skyr",
+   "name": "Overnight Oats mit Skyr und Apfel",
+   "slots": [
+    "breakfast"
+   ],
+   "kcal": 390.0,
+   "protein": 24.0,
+   "carbs": 52.0,
+   "fat": 8.0,
+   "satFat": 2.0,
+   "fiber": 7.0,
+   "sugar": 18.0,
+   "salt": 0.2,
+   "minutes": 5,
+   "source": "vegetarian",
+   "allergens": [
+    "milk",
+    "gluten"
+   ],
+   "tags": [
+    "lowGI",
+    "wholeGrain"
+   ],
+   "ingredients": [
+    "50 g Haferflocken",
+    "150 g Skyr",
+    "100 ml Milch",
+    "1 kleiner Apfel",
+    "1 TL Leinsamen"
+   ]
+  },
+  {
+   "id": "brot-ruehrei-avocado",
+   "name": "Vollkornbrot mit Rührei und Avocado",
+   "slots": [
+    "breakfast"
+   ],
+   "kcal": 450.0,
+   "protein": 22.0,
+   "carbs": 32.0,
+   "fat": 25.0,
+   "satFat": 5.0,
+   "fiber": 9.0,
+   "sugar": 3.0,
+   "salt": 1.3,
+   "minutes": 10,
+   "source": "vegetarian",
+   "allergens": [
+    "gluten",
+    "egg"
+   ],
+   "tags": [
+    "b12",
+    "vitD",
+    "folate",
+    "wholeGrain"
+   ],
+   "ingredients": [
+    "2 Scheiben Vollkornbrot",
+    "2 Eier",
+    "½ Avocado",
+    "Tomate",
+    "Schnittlauch"
+   ]
+  },
+  {
+   "id": "quark-leinoel",
+   "name": "Kräuterquark mit Leinöl, Gurke und Vollkornbrot",
+   "slots": [
+    "breakfast",
+    "dinner"
+   ],
+   "kcal": 380.0,
+   "protein": 30.0,
+   "carbs": 30.0,
+   "fat": 14.0,
+   "satFat": 2.5,
+   "fiber": 5.0,
+   "sugar": 7.0,
+   "salt": 1.0,
+   "minutes": 5,
+   "source": "vegetarian",
+   "allergens": [
+    "milk",
+    "gluten"
+   ],
+   "tags": [
+    "omega3",
+    "lowGI",
+    "wholeGrain"
+   ],
+   "ingredients": [
+    "150 g Magerquark",
+    "1 EL Leinöl",
+    "½ Gurke",
+    "1 Scheibe Vollkornbrot",
+    "Kräuter"
+   ]
+  },
+  {
+   "id": "joghurt-nuss",
+   "name": "Naturjoghurt mit Nüssen und Leinsamen",
+   "slots": [
+    "breakfast",
+    "snack"
+   ],
+   "kcal": 360.0,
+   "protein": 16.0,
+   "carbs": 28.0,
+   "fat": 20.0,
+   "satFat": 4.0,
+   "fiber": 6.0,
+   "sugar": 14.0,
+   "salt": 0.2,
+   "minutes": 3,
+   "source": "vegetarian",
+   "allergens": [
+    "milk",
+    "nuts"
+   ],
+   "tags": [
+    "lowGI",
+    "omega3"
+   ],
+   "ingredients": [
+    "200 g Naturjoghurt 1,5 %",
+    "20 g Nüsse",
+    "1 EL Leinsamen",
+    "½ Apfel"
+   ]
+  },
+  {
+   "id": "brot-lachs",
+   "name": "Vollkornbrot mit Räucherlachs und Frischkäse",
+   "slots": [
+    "breakfast"
+   ],
+   "kcal": 410.0,
+   "protein": 26.0,
+   "carbs": 34.0,
+   "fat": 17.0,
+   "satFat": 6.0,
+   "fiber": 6.0,
+   "sugar": 3.0,
+   "salt": 2.6,
+   "minutes": 5,
+   "source": "fish",
+   "allergens": [
+    "fish",
+    "milk",
+    "gluten"
+   ],
+   "tags": [
+    "omega3",
+    "vitD",
+    "b12",
+    "wholeGrain"
+   ],
+   "ingredients": [
+    "2 Scheiben Vollkornbrot",
+    "60 g Räucherlachs",
+    "30 g Frischkäse",
+    "Gurke",
+    "Dill"
+   ]
+  },
+  {
+   "id": "ruehrtofu",
+   "name": "Rührtofu mit Spinat auf Vollkornbrot",
+   "slots": [
+    "breakfast"
+   ],
+   "kcal": 400.0,
+   "protein": 24.0,
+   "carbs": 34.0,
+   "fat": 17.0,
+   "satFat": 2.5,
+   "fiber": 8.0,
+   "sugar": 3.0,
+   "salt": 1.2,
+   "minutes": 12,
+   "source": "vegan",
+   "allergens": [
+    "soy",
+    "gluten"
+   ],
+   "tags": [
+    "ironRich",
+    "folate",
+    "wholeGrain"
+   ],
+   "ingredients": [
+    "150 g Tofu natur",
+    "50 g Babyspinat",
+    "2 Scheiben Vollkornbrot",
+    "Kurkuma",
+    "1 TL Rapsöl"
+   ]
+  },
+  {
+   "id": "chia-pudding",
+   "name": "Chiapudding mit Sojadrink und Mango",
+   "slots": [
+    "breakfast"
+   ],
+   "kcal": 340.0,
+   "protein": 12.0,
+   "carbs": 32.0,
+   "fat": 17.0,
+   "satFat": 2.0,
+   "fiber": 12.0,
+   "sugar": 15.0,
+   "salt": 0.1,
+   "minutes": 5,
+   "source": "vegan",
+   "allergens": [
+    "soy"
+   ],
+   "tags": [
+    "omega3",
+    "vitC"
+   ],
+   "ingredients": [
+    "30 g Chiasamen",
+    "200 ml Sojadrink",
+    "80 g Mango",
+    "10 g Mandelblättchen"
+   ]
+  },
+  {
+   "id": "omelett-feta",
+   "name": "Gemüse-Omelett mit Feta",
+   "slots": [
+    "breakfast",
+    "dinner"
+   ],
+   "kcal": 380.0,
+   "protein": 26.0,
+   "carbs": 8.0,
+   "fat": 27.0,
+   "satFat": 10.0,
+   "fiber": 3.0,
+   "sugar": 5.0,
+   "salt": 1.6,
+   "minutes": 12,
+   "source": "vegetarian",
+   "allergens": [
+    "egg",
+    "milk"
+   ],
+   "tags": [
+    "lowGI",
+    "b12",
+    "vitD"
+   ],
+   "ingredients": [
+    "3 Eier",
+    "30 g Feta",
+    "Paprika",
+    "Zwiebel",
+    "Spinat",
+    "1 TL Olivenöl"
+   ]
+  },
+  {
+   "id": "buchweizen-porridge",
+   "name": "Buchweizen-Porridge mit Birne und Zimt",
+   "slots": [
+    "breakfast"
+   ],
+   "kcal": 380.0,
+   "protein": 11.0,
+   "carbs": 62.0,
+   "fat": 9.0,
+   "satFat": 1.5,
+   "fiber": 8.0,
+   "sugar": 16.0,
+   "salt": 0.1,
+   "minutes": 15,
+   "source": "vegan",
+   "allergens": [
+    "soy"
+   ],
+   "tags": [
+    "wholeGrain"
+   ],
+   "ingredients": [
+    "60 g Buchweizenflocken",
+    "250 ml Sojadrink",
+    "1 Birne",
+    "Zimt",
+    "1 TL Walnüsse"
+   ]
+  },
+  {
+   "id": "brot-huettenkaese",
+   "name": "Vollkornbrot mit Hüttenkäse, Tomate und Kresse",
+   "slots": [
+    "breakfast",
+    "dinner"
+   ],
+   "kcal": 340.0,
+   "protein": 24.0,
+   "carbs": 36.0,
+   "fat": 9.0,
+   "satFat": 4.0,
+   "fiber": 7.0,
+   "sugar": 5.0,
+   "salt": 1.5,
+   "minutes": 5,
+   "source": "vegetarian",
+   "allergens": [
+    "milk",
+    "gluten"
+   ],
+   "tags": [
+    "lowGI",
+    "wholeGrain"
+   ],
+   "ingredients": [
+    "2 Scheiben Vollkornbrot",
+    "150 g Hüttenkäse",
+    "2 Tomaten",
+    "Kresse"
+   ]
+  },
+  {
+   "id": "smoothie-bowl",
+   "name": "Grüne Smoothie-Bowl mit Haferflocken",
+   "slots": [
+    "breakfast"
+   ],
+   "kcal": 360.0,
+   "protein": 13.0,
+   "carbs": 55.0,
+   "fat": 9.0,
+   "satFat": 1.5,
+   "fiber": 9.0,
+   "sugar": 24.0,
+   "salt": 0.1,
+   "minutes": 7,
+   "source": "vegan",
+   "allergens": [
+    "gluten",
+    "soy"
+   ],
+   "tags": [
+    "vitC",
+    "folate"
+   ],
+   "ingredients": [
+    "1 Banane",
+    "50 g Spinat",
+    "100 g Beeren",
+    "200 ml Sojadrink",
+    "30 g Haferflocken",
+    "1 TL Hanfsamen"
+   ]
+  },
+  {
+   "id": "bircher-muesli",
+   "name": "Bircher-Müsli mit Apfel und Mandeln",
+   "slots": [
+    "breakfast"
+   ],
+   "kcal": 400.0,
+   "protein": 13.0,
+   "carbs": 56.0,
+   "fat": 14.0,
+   "satFat": 2.0,
+   "fiber": 8.0,
+   "sugar": 20.0,
+   "salt": 0.1,
+   "minutes": 5,
+   "source": "vegetarian",
+   "allergens": [
+    "milk",
+    "nuts",
+    "gluten"
+   ],
+   "tags": [
+    "wholeGrain"
+   ],
+   "ingredients": [
+    "50 g Haferflocken",
+    "150 g Joghurt",
+    "1 Apfel gerieben",
+    "15 g Mandeln",
+    "Zitronensaft"
+   ]
+  },
+  {
+   "id": "spiegelei-spinat",
+   "name": "Spiegelei auf Spinat mit Vollkorntoast",
+   "slots": [
+    "breakfast"
+   ],
+   "kcal": 380.0,
+   "protein": 21.0,
+   "carbs": 28.0,
+   "fat": 20.0,
+   "satFat": 5.0,
+   "fiber": 6.0,
+   "sugar": 2.0,
+   "salt": 1.1,
+   "minutes": 10,
+   "source": "vegetarian",
+   "allergens": [
+    "egg",
+    "gluten"
+   ],
+   "tags": [
+    "ironRich",
+    "folate",
+    "vitD",
+    "b12",
+    "wholeGrain"
+   ],
+   "ingredients": [
+    "2 Eier",
+    "150 g Spinat",
+    "1 Knoblauchzehe",
+    "2 Scheiben Vollkorntoast",
+    "1 TL Olivenöl"
+   ]
+  },
+  {
+   "id": "hafer-pfannkuchen",
+   "name": "Haferflocken-Pfannkuchen mit Quark und Beeren",
+   "slots": [
+    "breakfast"
+   ],
+   "kcal": 430.0,
+   "protein": 30.0,
+   "carbs": 50.0,
+   "fat": 11.0,
+   "satFat": 3.0,
+   "fiber": 6.0,
+   "sugar": 14.0,
+   "salt": 0.4,
+   "minutes": 15,
+   "source": "vegetarian",
+   "allergens": [
+    "egg",
+    "milk",
+    "gluten"
+   ],
+   "tags": [
+    "wholeGrain"
+   ],
+   "ingredients": [
+    "50 g Haferflocken",
+    "1 Ei",
+    "100 g Magerquark",
+    "100 g Beeren",
+    "50 ml Milch"
+   ]
+  },
+  {
+   "id": "brot-hummus",
+   "name": "Vollkornbrot mit Hummus und Paprika",
+   "slots": [
+    "breakfast",
+    "dinner"
+   ],
+   "kcal": 380.0,
+   "protein": 14.0,
+   "carbs": 46.0,
+   "fat": 15.0,
+   "satFat": 2.0,
+   "fiber": 10.0,
+   "sugar": 5.0,
+   "salt": 1.3,
+   "minutes": 5,
+   "source": "vegan",
+   "allergens": [
+    "gluten",
+    "sesame"
+   ],
+   "tags": [
+    "vitC",
+    "ironRich",
+    "wholeGrain",
+    "lowGI"
+   ],
+   "ingredients": [
+    "2 Scheiben Vollkornbrot",
+    "60 g Hummus",
+    "1 rote Paprika",
+    "Petersilie"
+   ]
+  },
+  {
+   "id": "linsen-dal",
+   "name": "Rote-Linsen-Dal mit Naturreis",
+   "slots": [
+    "lunch",
+    "dinner"
+   ],
+   "kcal": 520.0,
+   "protein": 24.0,
+   "carbs": 78.0,
+   "fat": 11.0,
+   "satFat": 1.5,
+   "fiber": 15.0,
+   "sugar": 8.0,
+   "salt": 1.4,
+   "minutes": 30,
+   "source": "vegan",
+   "allergens": [],
+   "tags": [
+    "ironRich",
+    "folate",
+    "lowGI",
+    "potassium",
+    "wholeGrain"
+   ],
+   "ingredients": [
+    "80 g rote Linsen",
+    "50 g Naturreis",
+    "Tomaten (Dose)",
+    "Zwiebel, Ingwer, Knoblauch",
+    "Currypulver",
+    "1 TL Rapsöl",
+    "Koriander"
+   ]
+  },
+  {
+   "id": "ofenlachs-brokkoli",
+   "name": "Ofenlachs mit Brokkoli und Kartoffeln",
+   "slots": [
+    "lunch",
+    "dinner"
+   ],
+   "kcal": 560.0,
+   "protein": 36.0,
+   "carbs": 42.0,
+   "fat": 26.0,
+   "satFat": 4.0,
+   "fiber": 8.0,
+   "sugar": 5.0,
+   "salt": 0.9,
+   "minutes": 30,
+   "source": "fish",
+   "allergens": [
+    "fish"
+   ],
+   "tags": [
+    "omega3",
+    "vitD",
+    "b12",
+    "potassium",
+    "vitC"
+   ],
+   "ingredients": [
+    "130 g Lachsfilet",
+    "250 g Brokkoli",
+    "200 g Kartoffeln",
+    "Zitrone",
+    "1 TL Olivenöl",
+    "Dill"
+   ]
+  },
+  {
+   "id": "haehnchen-quinoa",
+   "name": "Hähnchen-Quinoa-Bowl mit Gemüse",
+   "slots": [
+    "lunch",
+    "dinner"
+   ],
+   "kcal": 540.0,
+   "protein": 42.0,
+   "carbs": 52.0,
+   "fat": 16.0,
+   "satFat": 3.0,
+   "fiber": 9.0,
+   "sugar": 7.0,
+   "salt": 1.2,
+   "minutes": 25,
+   "source": "poultry",
+   "allergens": [],
+   "tags": [
+    "lowGI",
+    "vitC"
+   ],
+   "ingredients": [
+    "130 g Hähnchenbrust",
+    "60 g Quinoa",
+    "Paprika, Gurke, Tomate",
+    "Kichererbsen (50 g)",
+    "Zitronen-Olivenöl-Dressing"
+   ]
+  },
+  {
+   "id": "chili-sin-carne",
+   "name": "Chili sin Carne mit Kidneybohnen",
+   "slots": [
+    "lunch",
+    "dinner"
+   ],
+   "kcal": 480.0,
+   "protein": 22.0,
+   "carbs": 64.0,
+   "fat": 12.0,
+   "satFat": 2.0,
+   "fiber": 18.0,
+   "sugar": 12.0,
+   "salt": 1.5,
+   "minutes": 35,
+   "source": "vegan",
+   "allergens": [],
+   "tags": [
+    "ironRich",
+    "lowGI",
+    "potassium",
+    "vitC"
+   ],
+   "ingredients": [
+    "150 g Kidneybohnen",
+    "100 g Mais",
+    "Paprika, Zwiebel",
+    "Tomaten (Dose)",
+    "Chili, Kreuzkümmel",
+    "1 TL Rapsöl",
+    "Vollkornbrot oder Reis"
+   ]
+  },
+  {
+   "id": "linsen-bolognese",
+   "name": "Vollkornnudeln mit Linsen-Bolognese",
+   "slots": [
+    "lunch",
+    "dinner"
+   ],
+   "kcal": 560.0,
+   "protein": 27.0,
+   "carbs": 82.0,
+   "fat": 12.0,
+   "satFat": 2.0,
+   "fiber": 16.0,
+   "sugar": 12.0,
+   "salt": 1.3,
+   "minutes": 30,
+   "source": "vegan",
+   "allergens": [
+    "gluten",
+    "celery"
+   ],
+   "tags": [
+    "ironRich",
+    "lowGI",
+    "wholeGrain"
+   ],
+   "ingredients": [
+    "80 g Vollkornnudeln",
+    "60 g Tellerlinsen",
+    "Möhre, Sellerie, Zwiebel",
+    "Tomaten passiert",
+    "1 TL Olivenöl",
+    "Oregano"
+   ]
+  },
+  {
+   "id": "kichererbsen-curry",
+   "name": "Kichererbsen-Spinat-Curry mit Reis",
+   "slots": [
+    "lunch",
+    "dinner"
+   ],
+   "kcal": 540.0,
+   "protein": 19.0,
+   "carbs": 76.0,
+   "fat": 16.0,
+   "satFat": 6.0,
+   "fiber": 13.0,
+   "sugar": 9.0,
+   "salt": 1.4,
+   "minutes": 30,
+   "source": "vegan",
+   "allergens": [],
+   "tags": [
+    "ironRich",
+    "folate",
+    "vitC"
+   ],
+   "ingredients": [
+    "150 g Kichererbsen",
+    "150 g Spinat",
+    "100 ml Kokosmilch light",
+    "Tomaten",
+    "60 g Basmatireis",
+    "Currypaste"
+   ]
+  },
+  {
+   "id": "puten-paprika",
+   "name": "Putenpfanne mit Paprika und Vollkornreis",
+   "slots": [
+    "lunch",
+    "dinner"
+   ],
+   "kcal": 520.0,
+   "protein": 40.0,
+   "carbs": 58.0,
+   "fat": 12.0,
+   "satFat": 2.5,
+   "fiber": 7.0,
+   "sugar": 8.0,
+   "salt": 1.3,
+   "minutes": 25,
+   "source": "poultry",
+   "allergens": [],
+   "tags": [
+    "vitC",
+    "wholeGrain",
+    "b12"
+   ],
+   "ingredients": [
+    "130 g Putenbrust",
+    "2 Paprika",
+    "Zwiebel",
+    "60 g Vollkornreis",
+    "Paprikapulver",
+    "1 TL Rapsöl"
+   ]
+  },
+  {
+   "id": "forelle-kartoffelsalat",
+   "name": "Gebratene Forelle mit Kartoffelsalat (Essig-Öl)",
+   "slots": [
+    "lunch",
+    "dinner"
+   ],
+   "kcal": 520.0,
+   "protein": 32.0,
+   "carbs": 40.0,
+   "fat": 24.0,
+   "satFat": 3.5,
+   "fiber": 5.0,
+   "sugar": 4.0,
+   "salt": 1.4,
+   "minutes": 30,
+   "source": "fish",
+   "allergens": [
+    "fish",
+    "mustard"
+   ],
+   "tags": [
+    "omega3",
+    "vitD",
+    "b12",
+    "potassium"
+   ],
+   "ingredients": [
+    "1 Forellenfilet (130 g)",
+    "200 g Kartoffeln",
+    "Gurke, Radieschen",
+    "Essig, Senf, Rapsöl",
+    "Schnittlauch"
+   ]
+  },
+  {
+   "id": "minestrone-bohnen",
+   "name": "Minestrone mit weißen Bohnen",
+   "slots": [
+    "lunch",
+    "dinner"
+   ],
+   "kcal": 380.0,
+   "protein": 16.0,
+   "carbs": 54.0,
+   "fat": 9.0,
+   "satFat": 1.5,
+   "fiber": 13.0,
+   "sugar": 10.0,
+   "salt": 1.6,
+   "minutes": 35,
+   "source": "vegan",
+   "allergens": [
+    "celery",
+    "gluten"
+   ],
+   "tags": [
+    "potassium",
+    "lowGI",
+    "vitC"
+   ],
+   "ingredients": [
+    "120 g weiße Bohnen",
+    "Möhre, Sellerie, Zucchini",
+    "Tomaten",
+    "30 g Vollkornnudeln",
+    "Gemüsebrühe",
+    "Basilikum"
+   ]
+  },
+  {
+   "id": "rind-brokkoli",
+   "name": "Rinderstreifen mit Brokkoli und Reis",
+   "slots": [
+    "lunch",
+    "dinner"
+   ],
+   "kcal": 560.0,
+   "protein": 38.0,
+   "carbs": 56.0,
+   "fat": 18.0,
+   "satFat": 6.0,
+   "fiber": 6.0,
+   "sugar": 6.0,
+   "salt": 1.9,
+   "minutes": 25,
+   "source": "redMeat",
+   "allergens": [
+    "soy"
+   ],
+   "tags": [
+    "ironRich",
+    "b12",
+    "vitC"
+   ],
+   "ingredients": [
+    "120 g Rinderhüfte",
+    "250 g Brokkoli",
+    "60 g Reis",
+    "Sojasoße",
+    "Ingwer, Knoblauch",
+    "1 TL Rapsöl"
+   ]
+  },
+  {
+   "id": "tofu-wok",
+   "name": "Tofu-Gemüse-Wok mit Vollkornnudeln",
+   "slots": [
+    "lunch",
+    "dinner"
+   ],
+   "kcal": 520.0,
+   "protein": 26.0,
+   "carbs": 62.0,
+   "fat": 17.0,
+   "satFat": 2.5,
+   "fiber": 10.0,
+   "sugar": 10.0,
+   "salt": 1.8,
+   "minutes": 25,
+   "source": "vegan",
+   "allergens": [
+    "soy",
+    "gluten",
+    "sesame"
+   ],
+   "tags": [
+    "ironRich",
+    "vitC",
+    "wholeGrain"
+   ],
+   "ingredients": [
+    "150 g Tofu",
+    "Pak Choi, Möhre, Paprika",
+    "70 g Vollkornnudeln",
+    "Sojasoße",
+    "Sesam",
+    "1 TL Rapsöl"
+   ]
+  },
+  {
+   "id": "bulgur-salat",
+   "name": "Bulgursalat mit Kichererbsen und Feta",
+   "slots": [
+    "lunch",
+    "dinner"
+   ],
+   "kcal": 500.0,
+   "protein": 20.0,
+   "carbs": 62.0,
+   "fat": 18.0,
+   "satFat": 6.0,
+   "fiber": 12.0,
+   "sugar": 7.0,
+   "salt": 1.6,
+   "minutes": 20,
+   "source": "vegetarian",
+   "allergens": [
+    "gluten",
+    "milk"
+   ],
+   "tags": [
+    "wholeGrain",
+    "vitC"
+   ],
+   "ingredients": [
+    "60 g Bulgur",
+    "100 g Kichererbsen",
+    "30 g Feta",
+    "Gurke, Tomate, Petersilie",
+    "Zitrone, Olivenöl"
+   ]
+  },
+  {
+   "id": "ofenkartoffel-quark",
+   "name": "Ofenkartoffeln mit Kräuterquark und Gurkensalat",
+   "slots": [
+    "lunch",
+    "dinner"
+   ],
+   "kcal": 440.0,
+   "protein": 26.0,
+   "carbs": 58.0,
+   "fat": 10.0,
+   "satFat": 4.0,
+   "fiber": 7.0,
+   "sugar": 7.0,
+   "salt": 0.9,
+   "minutes": 40,
+   "source": "vegetarian",
+   "allergens": [
+    "milk"
+   ],
+   "tags": [
+    "potassium"
+   ],
+   "ingredients": [
+    "300 g Kartoffeln",
+    "200 g Magerquark",
+    "Kräuter",
+    "1 Gurke",
+    "1 TL Olivenöl"
+   ]
+  },
+  {
+   "id": "hering-pellkartoffeln",
+   "name": "Hering mit Pellkartoffeln und Dill-Joghurt",
+   "slots": [
+    "lunch",
+    "dinner"
+   ],
+   "kcal": 540.0,
+   "protein": 28.0,
+   "carbs": 42.0,
+   "fat": 28.0,
+   "satFat": 6.0,
+   "fiber": 6.0,
+   "sugar": 6.0,
+   "salt": 2.4,
+   "minutes": 25,
+   "source": "fish",
+   "allergens": [
+    "fish",
+    "milk"
+   ],
+   "tags": [
+    "omega3",
+    "vitD",
+    "b12",
+    "highPurine",
+    "potassium"
+   ],
+   "ingredients": [
+    "2 Heringsfilets (100 g)",
+    "250 g Kartoffeln",
+    "100 g Joghurt",
+    "Dill, Zwiebel",
+    "Grüne Bohnen"
+   ]
+  },
+  {
+   "id": "gefuellte-paprika",
+   "name": "Gefüllte Paprika mit Hirse und Feta",
+   "slots": [
+    "lunch",
+    "dinner"
+   ],
+   "kcal": 460.0,
+   "protein": 18.0,
+   "carbs": 54.0,
+   "fat": 18.0,
+   "satFat": 7.0,
+   "fiber": 8.0,
+   "sugar": 12.0,
+   "salt": 1.4,
+   "minutes": 40,
+   "source": "vegetarian",
+   "allergens": [
+    "milk"
+   ],
+   "tags": [
+    "vitC"
+   ],
+   "ingredients": [
+    "2 Paprika",
+    "60 g Hirse",
+    "40 g Feta",
+    "Tomaten",
+    "Zucchini",
+    "Kräuter"
+   ]
+  },
+  {
+   "id": "haehnchen-curry",
+   "name": "Hähnchen-Gemüse-Curry mit Basmati",
+   "slots": [
+    "lunch",
+    "dinner"
+   ],
+   "kcal": 560.0,
+   "protein": 38.0,
+   "carbs": 62.0,
+   "fat": 16.0,
+   "satFat": 5.0,
+   "fiber": 6.0,
+   "sugar": 9.0,
+   "salt": 1.5,
+   "minutes": 30,
+   "source": "poultry",
+   "allergens": [],
+   "tags": [
+    "vitC",
+    "b12"
+   ],
+   "ingredients": [
+    "130 g Hähnchenbrust",
+    "Blumenkohl, Erbsen, Paprika",
+    "100 ml Kokosmilch light",
+    "60 g Basmatireis",
+    "Currypaste"
+   ]
+  },
+  {
+   "id": "linsensalat-walnuss",
+   "name": "Linsensalat mit Rucola, Walnüssen und Apfel",
+   "slots": [
+    "lunch",
+    "dinner"
+   ],
+   "kcal": 470.0,
+   "protein": 21.0,
+   "carbs": 48.0,
+   "fat": 20.0,
+   "satFat": 2.5,
+   "fiber": 14.0,
+   "sugar": 10.0,
+   "salt": 0.8,
+   "minutes": 25,
+   "source": "vegan",
+   "allergens": [
+    "nuts",
+    "mustard"
+   ],
+   "tags": [
+    "ironRich",
+    "folate",
+    "lowGI",
+    "omega3"
+   ],
+   "ingredients": [
+    "80 g Belugalinsen",
+    "Rucola",
+    "1 Apfel",
+    "20 g Walnüsse",
+    "Senf-Essig-Dressing",
+    "Rote Zwiebel"
+   ]
+  },
+  {
+   "id": "wrap-haehnchen",
+   "name": "Vollkorn-Wrap mit Hähnchen und Salat",
+   "slots": [
+    "lunch",
+    "dinner"
+   ],
+   "kcal": 480.0,
+   "protein": 34.0,
+   "carbs": 46.0,
+   "fat": 16.0,
+   "satFat": 4.0,
+   "fiber": 7.0,
+   "sugar": 5.0,
+   "salt": 1.8,
+   "minutes": 15,
+   "source": "poultry",
+   "allergens": [
+    "gluten",
+    "milk"
+   ],
+   "tags": [
+    "wholeGrain"
+   ],
+   "ingredients": [
+    "1 großer Vollkornwrap",
+    "100 g Hähnchenbrust",
+    "Salat, Tomate, Gurke",
+    "Joghurt-Kräuter-Soße"
+   ]
+  },
+  {
+   "id": "kabeljau-senf",
+   "name": "Kabeljau in Senfsoße mit Kartoffeln und Erbsen",
+   "slots": [
+    "lunch",
+    "dinner"
+   ],
+   "kcal": 480.0,
+   "protein": 38.0,
+   "carbs": 48.0,
+   "fat": 12.0,
+   "satFat": 5.0,
+   "fiber": 8.0,
+   "sugar": 6.0,
+   "salt": 1.3,
+   "minutes": 30,
+   "source": "fish",
+   "allergens": [
+    "fish",
+    "milk",
+    "mustard"
+   ],
+   "tags": [
+    "b12",
+    "potassium"
+   ],
+   "ingredients": [
+    "150 g Kabeljau",
+    "200 g Kartoffeln",
+    "100 g Erbsen",
+    "Senf, Milch, wenig Butter"
+   ]
+  },
+  {
+   "id": "spaghetti-spinat",
+   "name": "Vollkorn-Spaghetti mit Spinat, Knoblauch und Parmesan",
+   "slots": [
+    "lunch",
+    "dinner"
+   ],
+   "kcal": 540.0,
+   "protein": 22.0,
+   "carbs": 74.0,
+   "fat": 16.0,
+   "satFat": 5.0,
+   "fiber": 11.0,
+   "sugar": 5.0,
+   "salt": 1.0,
+   "minutes": 20,
+   "source": "vegetarian",
+   "allergens": [
+    "gluten",
+    "milk"
+   ],
+   "tags": [
+    "ironRich",
+    "folate",
+    "wholeGrain"
+   ],
+   "ingredients": [
+    "90 g Vollkornspaghetti",
+    "200 g Spinat",
+    "Knoblauch",
+    "15 g Parmesan",
+    "1 EL Olivenöl",
+    "Zitrone"
+   ]
+  },
+  {
+   "id": "graupen-eintopf",
+   "name": "Graupen-Gemüse-Eintopf",
+   "slots": [
+    "lunch",
+    "dinner"
+   ],
+   "kcal": 420.0,
+   "protein": 14.0,
+   "carbs": 70.0,
+   "fat": 8.0,
+   "satFat": 1.0,
+   "fiber": 12.0,
+   "sugar": 8.0,
+   "salt": 1.7,
+   "minutes": 40,
+   "source": "vegan",
+   "allergens": [
+    "gluten",
+    "celery"
+   ],
+   "tags": [
+    "lowGI",
+    "potassium",
+    "wholeGrain"
+   ],
+   "ingredients": [
+    "60 g Perlgraupen",
+    "Möhre, Sellerie, Lauch, Kartoffel",
+    "Gemüsebrühe",
+    "Petersilie"
+   ]
+  },
+  {
+   "id": "thunfisch-salat",
+   "name": "Salat mit Thunfisch, Ei und Bohnen",
+   "slots": [
+    "lunch",
+    "dinner"
+   ],
+   "kcal": 450.0,
+   "protein": 36.0,
+   "carbs": 22.0,
+   "fat": 24.0,
+   "satFat": 4.0,
+   "fiber": 7.0,
+   "sugar": 5.0,
+   "salt": 1.6,
+   "minutes": 15,
+   "source": "fish",
+   "allergens": [
+    "fish",
+    "egg",
+    "mustard"
+   ],
+   "tags": [
+    "lowGI",
+    "b12",
+    "vitD"
+   ],
+   "ingredients": [
+    "1 Dose Thunfisch im eigenen Saft",
+    "1 Ei",
+    "100 g grüne Bohnen",
+    "Salat, Tomaten",
+    "Senf-Olivenöl-Dressing",
+    "1 Scheibe Vollkornbrot"
+   ]
+  },
+  {
+   "id": "ofen-haehnchen-suesskartoffel",
+   "name": "Ofen-Hähnchen mit Süßkartoffel und grünen Bohnen",
+   "slots": [
+    "lunch",
+    "dinner"
+   ],
+   "kcal": 580.0,
+   "protein": 38.0,
+   "carbs": 50.0,
+   "fat": 24.0,
+   "satFat": 6.0,
+   "fiber": 9.0,
+   "sugar": 12.0,
+   "salt": 1.1,
+   "minutes": 45,
+   "source": "poultry",
+   "allergens": [],
+   "tags": [
+    "potassium",
+    "vitC"
+   ],
+   "ingredients": [
+    "1 Hähnchenschenkel ohne Haut",
+    "250 g Süßkartoffel",
+    "150 g grüne Bohnen",
+    "Paprikapulver",
+    "1 TL Olivenöl"
+   ]
+  },
+  {
+   "id": "shakshuka-bohnen",
+   "name": "Shakshuka mit Bohnen und Vollkornbrot",
+   "slots": [
+    "breakfast",
+    "lunch",
+    "dinner"
+   ],
+   "kcal": 470.0,
+   "protein": 24.0,
+   "carbs": 48.0,
+   "fat": 18.0,
+   "satFat": 4.5,
+   "fiber": 12.0,
+   "sugar": 12.0,
+   "salt": 1.6,
+   "minutes": 25,
+   "source": "vegetarian",
+   "allergens": [
+    "egg",
+    "gluten"
+   ],
+   "tags": [
+    "vitC",
+    "folate",
+    "lowGI"
+   ],
+   "ingredients": [
+    "2 Eier",
+    "Tomaten (Dose)",
+    "Paprika, Zwiebel",
+    "100 g weiße Bohnen",
+    "Kreuzkümmel",
+    "1 Scheibe Vollkornbrot"
+   ]
+  },
+  {
+   "id": "gerstotto-pilze",
+   "name": "Gerstotto mit Pilzen und Parmesan",
+   "slots": [
+    "lunch",
+    "dinner"
+   ],
+   "kcal": 500.0,
+   "protein": 17.0,
+   "carbs": 72.0,
+   "fat": 14.0,
+   "satFat": 5.0,
+   "fiber": 12.0,
+   "sugar": 4.0,
+   "salt": 1.3,
+   "minutes": 40,
+   "source": "vegetarian",
+   "allergens": [
+    "gluten",
+    "milk",
+    "celery"
+   ],
+   "tags": [
+    "lowGI",
+    "wholeGrain"
+   ],
+   "ingredients": [
+    "70 g Perlgraupen",
+    "250 g Champignons",
+    "Zwiebel",
+    "Gemüsebrühe",
+    "15 g Parmesan",
+    "Thymian"
+   ]
+  },
+  {
+   "id": "lachs-spinat-nudeln",
+   "name": "Vollkornnudeln mit Lachs und Spinat",
+   "slots": [
+    "lunch",
+    "dinner"
+   ],
+   "kcal": 600.0,
+   "protein": 36.0,
+   "carbs": 64.0,
+   "fat": 21.0,
+   "satFat": 4.0,
+   "fiber": 10.0,
+   "sugar": 4.0,
+   "salt": 1.1,
+   "minutes": 20,
+   "source": "fish",
+   "allergens": [
+    "fish",
+    "gluten",
+    "milk"
+   ],
+   "tags": [
+    "omega3",
+    "vitD",
+    "b12",
+    "ironRich",
+    "folate",
+    "wholeGrain"
+   ],
+   "ingredients": [
+    "80 g Vollkornnudeln",
+    "100 g Lachs",
+    "150 g Spinat",
+    "Knoblauch",
+    "50 ml Kochsahne 15 %",
+    "Zitrone"
+   ]
+  },
+  {
+   "id": "huehnersuppe",
+   "name": "Hühnersuppe mit Gemüse und Vollkornnudeln",
+   "slots": [
+    "lunch",
+    "dinner"
+   ],
+   "kcal": 420.0,
+   "protein": 32.0,
+   "carbs": 40.0,
+   "fat": 12.0,
+   "satFat": 3.0,
+   "fiber": 6.0,
+   "sugar": 6.0,
+   "salt": 2.0,
+   "minutes": 40,
+   "source": "poultry",
+   "allergens": [
+    "gluten",
+    "celery"
+   ],
+   "tags": [
+    "b12",
+    "potassium"
+   ],
+   "ingredients": [
+    "120 g Hähnchenbrust",
+    "Möhre, Sellerie, Lauch",
+    "40 g Vollkornnudeln",
+    "Brühe",
+    "Petersilie"
+   ]
+  },
+  {
+   "id": "falafel-bowl",
+   "name": "Ofen-Falafel-Bowl mit Joghurt-Dip",
+   "slots": [
+    "lunch",
+    "dinner"
+   ],
+   "kcal": 520.0,
+   "protein": 21.0,
+   "carbs": 62.0,
+   "fat": 19.0,
+   "satFat": 4.0,
+   "fiber": 15.0,
+   "sugar": 9.0,
+   "salt": 1.7,
+   "minutes": 35,
+   "source": "vegetarian",
+   "allergens": [
+    "sesame",
+    "milk"
+   ],
+   "tags": [
+    "ironRich",
+    "vitC",
+    "lowGI"
+   ],
+   "ingredients": [
+    "150 g Kichererbsen (für Falafel)",
+    "Salat, Gurke, Tomate",
+    "Rotkohl",
+    "100 g Joghurt mit Tahin",
+    "Petersilie, Kreuzkümmel"
+   ]
+  },
+  {
+   "id": "rinderhack-zucchini",
+   "name": "Mageres Rinderhack mit Zucchininudeln und Tomate",
+   "slots": [
+    "lunch",
+    "dinner"
+   ],
+   "kcal": 450.0,
+   "protein": 34.0,
+   "carbs": 20.0,
+   "fat": 25.0,
+   "satFat": 9.0,
+   "fiber": 6.0,
+   "sugar": 12.0,
+   "salt": 1.3,
+   "minutes": 25,
+   "source": "redMeat",
+   "allergens": [
+    "milk"
+   ],
+   "tags": [
+    "ironRich",
+    "b12",
+    "lowGI"
+   ],
+   "ingredients": [
+    "125 g Rinderhack (mager)",
+    "2 Zucchini",
+    "Tomaten passiert",
+    "Zwiebel, Knoblauch",
+    "10 g Parmesan"
+   ]
+  },
+  {
+   "id": "schweinefilet-rotkohl",
+   "name": "Schweinefilet mit Rotkohl und Kartoffeln",
+   "slots": [
+    "lunch",
+    "dinner"
+   ],
+   "kcal": 520.0,
+   "protein": 36.0,
+   "carbs": 52.0,
+   "fat": 15.0,
+   "satFat": 4.0,
+   "fiber": 9.0,
+   "sugar": 14.0,
+   "salt": 1.4,
+   "minutes": 35,
+   "source": "pork",
+   "allergens": [],
+   "tags": [
+    "b12",
+    "vitC",
+    "potassium"
+   ],
+   "ingredients": [
+    "130 g Schweinefilet",
+    "200 g Rotkohl",
+    "200 g Kartoffeln",
+    "Apfel",
+    "1 TL Rapsöl"
+   ]
+  },
+  {
+   "id": "tofu-erdnuss",
+   "name": "Tofu mit Erdnusssoße, Brokkoli und Reis",
+   "slots": [
+    "lunch",
+    "dinner"
+   ],
+   "kcal": 600.0,
+   "protein": 28.0,
+   "carbs": 62.0,
+   "fat": 26.0,
+   "satFat": 5.0,
+   "fiber": 8.0,
+   "sugar": 9.0,
+   "salt": 1.7,
+   "minutes": 25,
+   "source": "vegan",
+   "allergens": [
+    "soy",
+    "peanut"
+   ],
+   "tags": [
+    "ironRich",
+    "vitC"
+   ],
+   "ingredients": [
+    "150 g Tofu",
+    "250 g Brokkoli",
+    "60 g Reis",
+    "20 g Erdnussmus",
+    "Sojasoße, Limette"
+   ]
+  },
+  {
+   "id": "makrele-rote-bete",
+   "name": "Geräucherte Makrele auf Rote-Bete-Salat mit Vollkornbrot",
+   "slots": [
+    "lunch",
+    "dinner"
+   ],
+   "kcal": 520.0,
+   "protein": 26.0,
+   "carbs": 36.0,
+   "fat": 30.0,
+   "satFat": 6.0,
+   "fiber": 8.0,
+   "sugar": 11.0,
+   "salt": 2.3,
+   "minutes": 15,
+   "source": "fish",
+   "allergens": [
+    "fish",
+    "gluten"
+   ],
+   "tags": [
+    "omega3",
+    "vitD",
+    "b12",
+    "highPurine",
+    "folate",
+    "wholeGrain"
+   ],
+   "ingredients": [
+    "80 g geräucherte Makrele",
+    "200 g Rote Bete (gekocht)",
+    "Apfel, Meerrettich",
+    "1 Scheibe Vollkornbrot",
+    "Feldsalat"
+   ]
+  },
+  {
+   "id": "bratkartoffel-gemuese-ei",
+   "name": "Bratkartoffel-Gemüsepfanne mit Spiegelei",
+   "slots": [
+    "lunch",
+    "dinner"
+   ],
+   "kcal": 480.0,
+   "protein": 20.0,
+   "carbs": 46.0,
+   "fat": 23.0,
+   "satFat": 5.0,
+   "fiber": 7.0,
+   "sugar": 6.0,
+   "salt": 1.2,
+   "minutes": 25,
+   "source": "vegetarian",
+   "allergens": [
+    "egg"
+   ],
+   "tags": [
+    "potassium",
+    "vitC",
+    "b12"
+   ],
+   "ingredients": [
+    "250 g Kartoffeln (vorgekocht)",
+    "Paprika, Zucchini, Zwiebel",
+    "2 Eier",
+    "1 EL Rapsöl"
+   ]
+  },
+  {
+   "id": "pute-ratatouille",
+   "name": "Putenschnitzel mit Ratatouille und Hirse",
+   "slots": [
+    "lunch",
+    "dinner"
+   ],
+   "kcal": 500.0,
+   "protein": 40.0,
+   "carbs": 50.0,
+   "fat": 14.0,
+   "satFat": 2.5,
+   "fiber": 8.0,
+   "sugar": 10.0,
+   "salt": 1.1,
+   "minutes": 35,
+   "source": "poultry",
+   "allergens": [],
+   "tags": [
+    "vitC",
+    "b12"
+   ],
+   "ingredients": [
+    "130 g Putenschnitzel",
+    "Aubergine, Zucchini, Paprika, Tomate",
+    "60 g Hirse",
+    "1 EL Olivenöl",
+    "Kräuter der Provence"
+   ]
+  },
+  {
+   "id": "quinoa-bohnen-salat",
+   "name": "Quinoa-Salat mit schwarzen Bohnen, Mais und Avocado",
+   "slots": [
+    "lunch",
+    "dinner"
+   ],
+   "kcal": 520.0,
+   "protein": 19.0,
+   "carbs": 62.0,
+   "fat": 21.0,
+   "satFat": 3.0,
+   "fiber": 16.0,
+   "sugar": 6.0,
+   "salt": 0.9,
+   "minutes": 20,
+   "source": "vegan",
+   "allergens": [],
+   "tags": [
+    "lowGI",
+    "folate",
+    "potassium",
+    "vitC"
+   ],
+   "ingredients": [
+    "60 g Quinoa",
+    "120 g schwarze Bohnen",
+    "80 g Mais",
+    "½ Avocado",
+    "Limette, Koriander",
+    "Paprika"
+   ]
+  },
+  {
+   "id": "linseneintopf",
+   "name": "Linseneintopf mit Möhren (ohne Wurst)",
+   "slots": [
+    "lunch",
+    "dinner"
+   ],
+   "kcal": 450.0,
+   "protein": 24.0,
+   "carbs": 66.0,
+   "fat": 8.0,
+   "satFat": 1.0,
+   "fiber": 16.0,
+   "sugar": 9.0,
+   "salt": 1.6,
+   "minutes": 40,
+   "source": "vegan",
+   "allergens": [
+    "celery"
+   ],
+   "tags": [
+    "ironRich",
+    "lowGI",
+    "folate",
+    "potassium"
+   ],
+   "ingredients": [
+    "90 g Tellerlinsen",
+    "Möhren, Sellerie, Kartoffel",
+    "Zwiebel",
+    "Gemüsebrühe",
+    "Essig, Majoran"
+   ]
+  },
+  {
+   "id": "garnelen-pfanne",
+   "name": "Garnelen-Gemüse-Pfanne mit Vollkornreis",
+   "slots": [
+    "lunch",
+    "dinner"
+   ],
+   "kcal": 480.0,
+   "protein": 32.0,
+   "carbs": 58.0,
+   "fat": 12.0,
+   "satFat": 2.0,
+   "fiber": 6.0,
+   "sugar": 7.0,
+   "salt": 1.6,
+   "minutes": 20,
+   "source": "fish",
+   "allergens": [
+    "shellfish"
+   ],
+   "tags": [
+    "b12",
+    "vitC",
+    "wholeGrain"
+   ],
+   "ingredients": [
+    "150 g Garnelen",
+    "Zuckerschoten, Paprika, Frühlingszwiebel",
+    "60 g Vollkornreis",
+    "Knoblauch, Chili",
+    "1 TL Rapsöl"
+   ]
+  },
+  {
+   "id": "blumenkohl-curry",
+   "name": "Blumenkohl-Kichererbsen-Curry",
+   "slots": [
+    "lunch",
+    "dinner"
+   ],
+   "kcal": 440.0,
+   "protein": 17.0,
+   "carbs": 52.0,
+   "fat": 18.0,
+   "satFat": 6.0,
+   "fiber": 14.0,
+   "sugar": 11.0,
+   "salt": 1.3,
+   "minutes": 30,
+   "source": "vegan",
+   "allergens": [],
+   "tags": [
+    "vitC",
+    "lowGI",
+    "folate"
+   ],
+   "ingredients": [
+    "300 g Blumenkohl",
+    "120 g Kichererbsen",
+    "100 ml Kokosmilch light",
+    "Tomaten",
+    "Currypulver",
+    "Koriander"
+   ]
+  },
+  {
+   "id": "seelachs-gemuesereis",
+   "name": "Seelachs mit Gemüsereis",
+   "slots": [
+    "lunch",
+    "dinner"
+   ],
+   "kcal": 460.0,
+   "protein": 34.0,
+   "carbs": 54.0,
+   "fat": 11.0,
+   "satFat": 1.5,
+   "fiber": 5.0,
+   "sugar": 5.0,
+   "salt": 1.0,
+   "minutes": 25,
+   "source": "fish",
+   "allergens": [
+    "fish"
+   ],
+   "tags": [
+    "b12",
+    "vitC"
+   ],
+   "ingredients": [
+    "150 g Seelachsfilet",
+    "60 g Reis",
+    "Erbsen, Möhre, Paprika",
+    "Zitrone",
+    "1 TL Rapsöl"
+   ]
+  },
+  {
+   "id": "kartoffel-auflauf",
+   "name": "Kartoffel-Gemüse-Auflauf mit wenig Käse",
+   "slots": [
+    "lunch",
+    "dinner"
+   ],
+   "kcal": 520.0,
+   "protein": 22.0,
+   "carbs": 56.0,
+   "fat": 22.0,
+   "satFat": 11.0,
+   "fiber": 8.0,
+   "sugar": 9.0,
+   "salt": 1.4,
+   "minutes": 50,
+   "source": "vegetarian",
+   "allergens": [
+    "milk",
+    "egg"
+   ],
+   "tags": [
+    "potassium"
+   ],
+   "ingredients": [
+    "250 g Kartoffeln",
+    "Brokkoli, Möhre",
+    "1 Ei, 100 ml Milch",
+    "30 g Bergkäse"
+   ]
+  },
+  {
+   "id": "haehnchen-salat-joghurt",
+   "name": "Hähnchensalat mit Joghurtdressing und Vollkornbrot",
+   "slots": [
+    "lunch",
+    "dinner"
+   ],
+   "kcal": 450.0,
+   "protein": 38.0,
+   "carbs": 36.0,
+   "fat": 16.0,
+   "satFat": 3.5,
+   "fiber": 7.0,
+   "sugar": 7.0,
+   "salt": 1.5,
+   "minutes": 20,
+   "source": "poultry",
+   "allergens": [
+    "milk",
+    "gluten"
+   ],
+   "tags": [
+    "vitC",
+    "wholeGrain"
+   ],
+   "ingredients": [
+    "120 g Hähnchenbrust",
+    "Blattsalat, Gurke, Tomate, Paprika",
+    "100 g Joghurt",
+    "1 Scheibe Vollkornbrot",
+    "1 TL Olivenöl"
+   ]
+  },
+  {
+   "id": "tempeh-bowl",
+   "name": "Tempeh-Gemüse-Bowl mit Hirse",
+   "slots": [
+    "lunch",
+    "dinner"
+   ],
+   "kcal": 520.0,
+   "protein": 28.0,
+   "carbs": 56.0,
+   "fat": 20.0,
+   "satFat": 3.0,
+   "fiber": 12.0,
+   "sugar": 7.0,
+   "salt": 1.2,
+   "minutes": 25,
+   "source": "vegan",
+   "allergens": [
+    "soy"
+   ],
+   "tags": [
+    "ironRich",
+    "vitC",
+    "lowGI"
+   ],
+   "ingredients": [
+    "120 g Tempeh",
+    "60 g Hirse",
+    "Grünkohl oder Spinat",
+    "Möhre, Rotkohl",
+    "Sojasoße, Sesamöl"
+   ]
+  },
+  {
+   "id": "gemuese-omelett-salat",
+   "name": "Kräuter-Omelett mit großem Salat",
+   "slots": [
+    "dinner"
+   ],
+   "kcal": 400.0,
+   "protein": 24.0,
+   "carbs": 14.0,
+   "fat": 27.0,
+   "satFat": 7.0,
+   "fiber": 6.0,
+   "sugar": 7.0,
+   "salt": 1.2,
+   "minutes": 15,
+   "source": "vegetarian",
+   "allergens": [
+    "egg"
+   ],
+   "tags": [
+    "lowGI",
+    "b12",
+    "vitD",
+    "folate"
+   ],
+   "ingredients": [
+    "3 Eier",
+    "Kräuter",
+    "Blattsalat, Tomate, Gurke",
+    "1 EL Olivenöl",
+    "Essig"
+   ]
+  },
+  {
+   "id": "linsen-suppe-kokos",
+   "name": "Möhren-Linsen-Suppe mit Ingwer",
+   "slots": [
+    "lunch",
+    "dinner"
+   ],
+   "kcal": 400.0,
+   "protein": 18.0,
+   "carbs": 56.0,
+   "fat": 11.0,
+   "satFat": 4.0,
+   "fiber": 12.0,
+   "sugar": 12.0,
+   "salt": 1.4,
+   "minutes": 30,
+   "source": "vegan",
+   "allergens": [],
+   "tags": [
+    "lowGI",
+    "ironRich",
+    "potassium"
+   ],
+   "ingredients": [
+    "60 g rote Linsen",
+    "300 g Möhren",
+    "Ingwer",
+    "50 ml Kokosmilch light",
+    "Gemüsebrühe",
+    "1 Scheibe Vollkornbrot"
+   ]
+  },
+  {
+   "id": "sardinen-tomate-brot",
+   "name": "Sardinen in Tomate mit Vollkornbrot und Salat",
+   "slots": [
+    "lunch",
+    "dinner"
+   ],
+   "kcal": 460.0,
+   "protein": 28.0,
+   "carbs": 36.0,
+   "fat": 22.0,
+   "satFat": 5.0,
+   "fiber": 7.0,
+   "sugar": 6.0,
+   "salt": 2.0,
+   "minutes": 10,
+   "source": "fish",
+   "allergens": [
+    "fish",
+    "gluten"
+   ],
+   "tags": [
+    "omega3",
+    "vitD",
+    "b12",
+    "highPurine",
+    "wholeGrain"
+   ],
+   "ingredients": [
+    "1 Dose Sardinen in Tomate",
+    "2 Scheiben Vollkornbrot",
+    "Salat, Zwiebel",
+    "Zitrone"
+   ]
+  },
+  {
+   "id": "apfel-mandeln",
+   "name": "Apfel mit einer Handvoll Mandeln",
+   "slots": [
+    "snack"
+   ],
+   "kcal": 210.0,
+   "protein": 6.0,
+   "carbs": 22.0,
+   "fat": 12.0,
+   "satFat": 1.0,
+   "fiber": 6.0,
+   "sugar": 17.0,
+   "salt": 0.0,
+   "minutes": 1,
+   "source": "vegan",
+   "allergens": [
+    "nuts"
+   ],
+   "tags": [
+    "lowGI"
+   ],
+   "ingredients": [
+    "1 Apfel",
+    "20 g Mandeln"
+   ]
+  },
+  {
+   "id": "skyr-beeren",
+   "name": "Skyr mit Beeren",
+   "slots": [
+    "snack",
+    "breakfast"
+   ],
+   "kcal": 170.0,
+   "protein": 20.0,
+   "carbs": 18.0,
+   "fat": 1.0,
+   "satFat": 0.5,
+   "fiber": 3.0,
+   "sugar": 14.0,
+   "salt": 0.2,
+   "minutes": 2,
+   "source": "vegetarian",
+   "allergens": [
+    "milk"
+   ],
+   "tags": [
+    "vitC"
+   ],
+   "ingredients": [
+    "150 g Skyr",
+    "100 g Beeren"
+   ]
+  },
+  {
+   "id": "gemuese-hummus",
+   "name": "Gemüsesticks mit Hummus",
+   "slots": [
+    "snack"
+   ],
+   "kcal": 190.0,
+   "protein": 7.0,
+   "carbs": 18.0,
+   "fat": 10.0,
+   "satFat": 1.3,
+   "fiber": 7.0,
+   "sugar": 6.0,
+   "salt": 0.7,
+   "minutes": 5,
+   "source": "vegan",
+   "allergens": [
+    "sesame"
+   ],
+   "tags": [
+    "vitC",
+    "lowGI"
+   ],
+   "ingredients": [
+    "Möhre, Paprika, Gurke",
+    "50 g Hummus"
+   ]
+  },
+  {
+   "id": "walnuss-schokolade",
+   "name": "Walnüsse und zwei Stück Zartbitterschokolade (85 %)",
+   "slots": [
+    "snack"
+   ],
+   "kcal": 240.0,
+   "protein": 5.0,
+   "carbs": 8.0,
+   "fat": 21.0,
+   "satFat": 5.0,
+   "fiber": 3.0,
+   "sugar": 4.0,
+   "salt": 0.0,
+   "minutes": 1,
+   "source": "vegan",
+   "allergens": [
+    "nuts"
+   ],
+   "tags": [
+    "omega3",
+    "lowGI"
+   ],
+   "ingredients": [
+    "20 g Walnüsse",
+    "15 g Zartbitterschokolade 85 %"
+   ]
+  },
+  {
+   "id": "gekochte-eier",
+   "name": "Zwei gekochte Eier mit Tomate",
+   "slots": [
+    "snack"
+   ],
+   "kcal": 180.0,
+   "protein": 14.0,
+   "carbs": 4.0,
+   "fat": 11.0,
+   "satFat": 3.5,
+   "fiber": 1.0,
+   "sugar": 3.0,
+   "salt": 0.4,
+   "minutes": 10,
+   "source": "vegetarian",
+   "allergens": [
+    "egg"
+   ],
+   "tags": [
+    "b12",
+    "vitD",
+    "lowGI"
+   ],
+   "ingredients": [
+    "2 Eier",
+    "1 Tomate",
+    "Pfeffer"
+   ]
+  },
+  {
+   "id": "kefir-leinsamen",
+   "name": "Kefir mit Leinsamen",
+   "slots": [
+    "snack"
+   ],
+   "kcal": 170.0,
+   "protein": 9.0,
+   "carbs": 13.0,
+   "fat": 9.0,
+   "satFat": 2.5,
+   "fiber": 3.0,
+   "sugar": 12.0,
+   "salt": 0.3,
+   "minutes": 1,
+   "source": "vegetarian",
+   "allergens": [
+    "milk"
+   ],
+   "tags": [
+    "omega3"
+   ],
+   "ingredients": [
+    "250 ml Kefir",
+    "1 EL geschrotete Leinsamen"
+   ]
+  },
+  {
+   "id": "edamame",
+   "name": "Edamame mit etwas Meersalz",
+   "slots": [
+    "snack"
+   ],
+   "kcal": 190.0,
+   "protein": 17.0,
+   "carbs": 9.0,
+   "fat": 9.0,
+   "satFat": 1.0,
+   "fiber": 8.0,
+   "sugar": 3.0,
+   "salt": 0.8,
+   "minutes": 6,
+   "source": "vegan",
+   "allergens": [
+    "soy"
+   ],
+   "tags": [
+    "folate",
+    "lowGI"
+   ],
+   "ingredients": [
+    "150 g Edamame (TK, in Schote)",
+    "Meersalz"
+   ]
+  },
+  {
+   "id": "knaecke-frischkaese",
+   "name": "Vollkorn-Knäckebrot mit Frischkäse und Radieschen",
+   "slots": [
+    "snack"
+   ],
+   "kcal": 200.0,
+   "protein": 9.0,
+   "carbs": 24.0,
+   "fat": 7.0,
+   "satFat": 4.0,
+   "fiber": 5.0,
+   "sugar": 3.0,
+   "salt": 0.9,
+   "minutes": 3,
+   "source": "vegetarian",
+   "allergens": [
+    "gluten",
+    "milk"
+   ],
+   "tags": [
+    "wholeGrain"
+   ],
+   "ingredients": [
+    "2 Scheiben Vollkorn-Knäckebrot",
+    "40 g Frischkäse light",
+    "Radieschen"
+   ]
+  },
+  {
+   "id": "banane-erdnussmus",
+   "name": "Banane mit Erdnussmus",
+   "slots": [
+    "snack"
+   ],
+   "kcal": 230.0,
+   "protein": 6.0,
+   "carbs": 30.0,
+   "fat": 10.0,
+   "satFat": 2.0,
+   "fiber": 4.0,
+   "sugar": 17.0,
+   "salt": 0.0,
+   "minutes": 1,
+   "source": "vegan",
+   "allergens": [
+    "peanut"
+   ],
+   "tags": [
+    "potassium"
+   ],
+   "ingredients": [
+    "1 Banane",
+    "15 g Erdnussmus"
+   ]
+  },
+  {
+   "id": "huettenkaese-gurke",
+   "name": "Hüttenkäse mit Gurke und Pfeffer",
+   "slots": [
+    "snack"
+   ],
+   "kcal": 150.0,
+   "protein": 18.0,
+   "carbs": 6.0,
+   "fat": 5.0,
+   "satFat": 3.0,
+   "fiber": 1.0,
+   "sugar": 5.0,
+   "salt": 0.8,
+   "minutes": 2,
+   "source": "vegetarian",
+   "allergens": [
+    "milk"
+   ],
+   "tags": [
+    "lowGI"
+   ],
+   "ingredients": [
+    "150 g Hüttenkäse",
+    "½ Gurke"
+   ]
+  }
+ ]
+}

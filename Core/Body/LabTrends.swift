@@ -160,14 +160,18 @@ public enum LabTrends {
             if let lo, let hi, hi > lo { return hi - lo }
             return Swift.max(abs(a.value), abs(b.value), 1e-6)
         }()
+        // Liegt mindestens ein Wert außerhalb des Referenzbereichs, zählt der Abstand zur Grenze
+        // (HbA1c 6,0 → 6,2 bei Grenze 5,6 ist „schlechter“, auch wenn die Zahl nur um 3 % steigt).
+        if let da = distanceOutside(a.value, lo, hi), let db = distanceOutside(b.value, lo, hi), da > 0 || db > 0,
+           abs(db - da) >= 0.02 {
+            return LabChange(fromDate: a.date, fromValue: a.value, toValue: b.value, kind: db < da ? .improved : .worsened)
+        }
         let relative = abs(b.value - a.value) / scale
         if relative < stableThreshold {
             return LabChange(fromDate: a.date, fromValue: a.value, toValue: b.value, kind: .stable)
         }
         var kind: LabChangeKind = .unclear
-        if let da = distanceOutside(a.value, lo, hi), let db = distanceOutside(b.value, lo, hi), da != db, da > 0 || db > 0 {
-            kind = db < da ? .improved : .worsened
-        } else {
+        do {
             switch series.better {
             case .lower: kind = b.value < a.value ? .improved : .worsened
             case .higher: kind = b.value > a.value ? .improved : .worsened

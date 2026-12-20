@@ -1,0 +1,97 @@
+# Henda-Profilformat (Version 1)
+
+Gemeinsames Datenformat für eine Person – iPhone-App (ab 0.5) und Web-App.
+Quelle der Wahrheit im Code: `Core/Profiles/PersonProfile.swift`, `Core/Profiles/ProfileStore.swift`
+(`ProfileBundle`), `Core/Body/BodyData.swift` (`LabEntry`, `BodyEntry`, `DNAImport`).
+Nur synthetische Beispiele in diesem Dokument.
+
+## 1. Profil-Datei (Austausch, Export/Import)
+
+```json
+{
+  "format": "henda-profil",
+  "version": 1,
+  "exportedAt": "2026-12-20T10:00:00Z",
+  "app": "Henda",
+  "profile": { … PersonProfile … },
+  "labs": [ … LabEntry … ],
+  "body": [ … BodyEntry … ],
+  "dna": { … DNAImport … },
+  "notes": "Freitext für den Arzt"
+}
+```
+
+- `format` muss `henda-profil` sein; `version` > 1 lehnt die App ab („bitte aktualisieren“).
+- Fehlende Felder sind erlaubt (Standardwerte). Unbekannte Felder werden ignoriert.
+- Datumswerte: Tage als `yyyy-MM-dd`, Zeitpunkte als ISO-8601 (UTC, `Z`).
+- Beim Export wird `isThisDevice` immer `false` und `aiSharing` immer `false` geschrieben.
+- Import: gleiche `profile.id` → dasselbe Profil; sonst gleicher Name (ohne Groß/Klein) → dasselbe Profil;
+  sonst neues Profil. Laborwerte mit gleichem `key` + `date` werden ersetzt, neue angehängt.
+
+## 2. PersonProfile
+
+| Feld | Typ | Bedeutung |
+|---|---|---|
+| `id` | String | stabil. Das Profil „auf diesem Gerät“ heißt beim ersten Anlegen `"ich"` (auch im Web). |
+| `name` | String | |
+| `birthday` | String? | `yyyy-MM-dd` |
+| `ageYears` | Int? | nur wenn kein Geburtsdatum |
+| `sex` | `male` / `female` / `unspecified` | |
+| `heightCm`, `weightKg` | Double? | |
+| `isThisDevice` | Bool | **gerätegebunden, nicht synchronisieren**. Nur hier fließen Apple Health, Google Health, Pulsoid ein. |
+| `goals` | [String] | `loseWeight, buildMuscle, bloodSugar, cholesterol, bloodPressure, liver, kidney, sleep, endurance, longevity, energy` |
+| `goalNote` | String | |
+| `diagnoses`, `medications`, `notes` | String | Freitext |
+| `allergiesNote` | String | Freitext |
+| `avoid` | [String] | `gluten, milk, egg, nuts, peanut, fish, shellfish, soy, celery, mustard, sesame, pork` |
+| `diet` | String | `omnivore, flexitarian, pescetarian, vegetarian, vegan` |
+| `foodLikes`, `foodDislikes` | String | kommagetrennt |
+| `aiSharing` | Bool | Zustimmung, das Profil an Gemini zu senden (synchronisierbar) |
+| `createdAt` | ISO-8601 | |
+
+Unbekannte Werte in `goals`/`avoid` werden beim Lesen übersprungen.
+
+## 3. LabEntry (Laborwert)
+
+| Feld | Typ | Bedeutung |
+|---|---|---|
+| `id` | String | stabil je Person. Im Sync: Datensatz-ID `"<profileId>/<id>"`. |
+| `date` | String | Abnahmetag `yyyy-MM-dd` |
+| `key` | String | Katalog-Schlüssel (`Core/Body/LabCatalog.swift`, z. B. `hba1c`, `ldl`, `alt`), sonst normalisierter Name |
+| `value` | Double | Zahlenwert („< 0,5“ → 0.5) |
+| `name`, `group`, `unit` | String? | wie im Befund |
+| `refMin`, `refMax` | Double? | Referenz des Labors |
+| `refText` | String? | Referenz als Text |
+| `rating` | String? | Bewertung laut Befund („hoch“, „normal“ …) |
+| `lab`, `note` | String? | |
+| `display` | String? | Wert wie geschrieben („< 0,5“) |
+
+Bewertung (`status`): Laborreferenz → feste App-Regel (`LabDefinition`) → `rating`-Text → Katalog-Referenz.
+
+## 4. BodyEntry, DNAImport
+
+- `BodyEntry`: `id, date, weight?, waist?, bodyFat?, systolic?, diastolic?`
+- `DNAImport`: `format, total, importedAt (ISO), genotypes {rsID: "AG"}` – nur die Varianten des Panels.
+
+## 5. CSV für Laborwerte
+
+Kopfzeile (Reihenfolge egal, Pflicht: `datum`, `wert` oder `anzeige`, `key` oder `name`):
+
+```
+id,datum,key,name,gruppe,wert,anzeige,einheit,ref_min,ref_max,referenz,bewertung,labor,hinweis
+```
+
+Trennzeichen `,` `;` oder Tab, Anführungszeichen wie Excel, Zahlen mit Komma oder Punkt,
+Datum `yyyy-MM-dd` oder `TT.MM.JJJJ`. Referenztext „70–99“, „< 5,7“, „> 40“ wird in Grenzen zerlegt.
+
+## 6. Tagesdaten (nur Gerät, für den Sync als Tagessummen)
+
+Schlaf, Puls, HRV, Schritte usw. bleiben in `MetricsStore` (`DayRecord`) des iPhones. Wenn sie
+synchronisiert werden, dann als Tagessumme je Tag `yyyy-MM-dd` mit den `DayRecord`-Feldern
+`hrvRmssd, restingHR, respiratoryRate, spo2Avg, vo2max, steps` sowie `sleepMinutes` (Summe) –
+keine Minutenwerte. Sie gehören immer zum Profil mit `isThisDevice` auf dem Quellgerät.
+
+## 7. Rezepte und Henda-Alter
+
+- Rezepte: `docs/rezepte.json` (aus `Core/Nutrition/Recipes.swift` erzeugt; der Selbsttest prüft Gleichstand).
+- Henda-Alter: Formel, Gewichte und Kalibrierpunkte in `Core/Metrics/HendaAge.swift`.

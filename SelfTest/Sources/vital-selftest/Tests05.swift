@@ -101,6 +101,9 @@ func runTests05() {
     check(ldlS?.changeVsYearsAgo(3) == nil, "Kein Wert um 2021 → kein 3-Jahres-Vergleich")
     check(series.first { $0.key == "hdl" }?.changeVsPrevious?.kind == .worsened, "HDL 48 → 38 (unter 40) = schlechter")
     check(series.first { $0.key == "hb" }?.changeVsPrevious?.kind == .stable, "Hb 14,0 → 14,1 = gleich")
+    let a1cSeries = LabTrends.series([LabEntry(date: "2024-01-01", key: "hba1c", value: 6.0, refMax: 5.6),
+                                      LabEntry(date: "2025-01-01", key: "hba1c", value: 6.2, refMax: 5.6)])
+    check(a1cSeries.first?.changeVsPrevious?.kind == .worsened, "HbA1c 6,0 → 6,2 über der Grenze = schlechter (nicht „gleich“)")
     check(series.map(\.group).first == "Fette", "Gruppen in fester Reihenfolge (Fette vor Blutbild)")
     let headline = LabTrends.headline(series)
     check(headline.improved.count == 1 && headline.worsened.count == 1 && headline.outOfRange.count == 1, "Übersicht: 1 besser, 1 schlechter, 1 außerhalb")
@@ -298,6 +301,18 @@ func runTests05() {
     check(pickyPlan.meals.allSatisfy { !$0.recipe.searchText.contains("linsen") && !$0.recipe.searchText.contains("fisch") }, "Abneigungen werden beachtet")
     let prompt = MealPlanner.aiPrompt(mealPlan, profile: dad)
     check(prompt.contains("Keine Medikamentenänderungen") && prompt.contains("HbA1c"), "KI-Abwandlung: Schwerpunkte und Medikamenten-Regel im Text")
+
+    let jsonURL = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../../../docs/rezepte.json")
+    if let data = try? Data(contentsOf: jsonURL),
+       let root = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
+       let list = root["recipes"] as? [[String: Any]] {
+        let same = list.count == RecipeBook.all.count && zip(list, RecipeBook.all).allSatisfy { json, recipe in
+            (json["id"] as? String) == recipe.id && (json["kcal"] as? Double) == recipe.kcal && (json["protein"] as? Double) == recipe.protein
+        }
+        check(same, "docs/rezepte.json entspricht RecipeBook (für die Web-App)")
+    } else {
+        check(false, "docs/rezepte.json lesbar")
+    }
 
     // MARK: KI-Kontext
     section("0.5 KI-Kontext")

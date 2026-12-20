@@ -31,8 +31,9 @@ extension AppModel {
 
     /// Beim Start: bestehende Daten werden das erste Profil (body.json bleibt, wie sie ist).
     func setupProfiles() {
+        // Feste ID „ich“: dieselbe wie in der Web-App, damit der Sync die Person nicht verdoppelt.
         profileStore.migrateIfNeeded(device: PersonProfile(
-            name: loc("Ich", "Me"), ageYears: age, sex: sex, heightCm: heightCm, weightKg: weightKg, isThisDevice: true
+            id: "ich", name: loc("Ich", "Me"), ageYears: age, sex: sex, heightCm: heightCm, weightKg: weightKg, isThisDevice: true
         ))
         profiles = profileStore.profiles
         activeProfileID = profileStore.active?.id ?? profiles.first?.id ?? ""

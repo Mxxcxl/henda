@@ -423,9 +423,13 @@ private struct NightAxis: ViewModifier {
             .chartScrollPosition(x: $scrollX)
             .chartXSelection(value: $selected)
             .chartXAxis {
-                AxisMarks(values: .stride(by: .hour, count: zoomed && length <= 3 * 3600 ? 1 : 2)) { _ in
+                AxisMarks(values: .stride(by: .hour, count: zoomed && length <= 3 * 3600 ? 1 : 2)) { value in
                     AxisGridLine().foregroundStyle(Theme.stroke)
-                    AxisValueLabel(format: .dateTime.hour(.twoDigits(amPM: .omitted)).minute()).foregroundStyle(Theme.textSecondary)
+                    AxisValueLabel(collisionResolution: .greedy) {
+                        if let date = value.as(Date.self) {
+                            Text(Fmt.clock(date)).font(.caption2).foregroundStyle(Theme.textSecondary)
+                        }
+                    }
                 }
             }
             .chartYAxis {
