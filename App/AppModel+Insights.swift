@@ -77,13 +77,18 @@ extension AppModel {
         inputs.vo2max = mean(records.compactMap(\.vo2max))
         inputs.restingHR = mean(records.compactMap(\.restingHR))
 
-        // Pulszonen nur aus Tagen mit genug Minutenwerten (≥ 10 h).
+        // Pulszonen nur aus Tagen mit ≥ 6 h Tagespuls (6–23 Uhr), mindestens 7 solche Tage – wie die Web-App.
+        // Reine Nachtwerte würden sonst „0 min Training“ vortäuschen.
         let maxHR = maxHROverride > 0 ? maxHROverride : 208 - 0.7 * Double(age)
-        let hrDays = records.filter { $0.hrSamples.count >= 600 }
-        if hrDays.count >= 3 {
+        let calendar = Calendar.current
+        let daySamples: [(record: DayRecord, samples: [HRSample])] = records.map { record in
+            (record, record.hrSamples.filter { (6..<23).contains(calendar.component(.hour, from: $0.t)) })
+        }
+        let hrDays = daySamples.filter { $0.samples.count >= 360 }
+        if hrDays.count >= 7 {
             var z13 = 0.0, z45 = 0.0
-            for record in hrDays {
-                let zones = HendaAge.zoneMinutes(samples: record.hrSamples, restingHR: record.restingHR ?? 60, maxHR: maxHR)
+            for (record, samples) in hrDays {
+                let zones = HendaAge.zoneMinutes(samples: samples, restingHR: record.restingHR ?? 60, maxHR: maxHR)
                 z13 += zones.z13
                 z45 += zones.z45
             }
