@@ -1587,13 +1587,14 @@ function bind() {
 
 /** Das Profil „auf diesem Gerät“ speist weiter die bisherigen Einstellungen (Alter, Geschlecht, Größe, Gewicht). */
 function profileToSettings(p, key) {
-  if (!p.thisDevice) return;
+  if (!p?.isThisDevice) return;
   const patch = {};
   if (key === 'sex') patch.sex = p.sex;
   if (key === 'heightCm' && p.heightCm) patch.heightCm = p.heightCm;
   if (key === 'weightKg' && p.weightKg) patch.weightKg = p.weightKg;
-  if (key === 'birthDate') {
-    const d = /^(\d{4})-(\d{2})-(\d{2})$/.exec(p.birthDate || '');
+  if (key === 'ageYears' && p.ageYears > 0) patch.age = p.ageYears;
+  if (key === 'birthday') {
+    const d = /^(\d{4})-(\d{2})-(\d{2})$/.exec(p.birthday || '');
     if (d) {
       const now = new Date();
       let age = now.getFullYear() - Number(d[1]);

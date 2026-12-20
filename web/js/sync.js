@@ -172,13 +172,12 @@ export const ADAPTERS = [
   { key: 'nutrition', col: 'web.nutrition', shape: 'list', id: (e) => e.id, sort: (a, b) => (a.time || 0) - (b.time || 0) },
   { key: 'training', col: 'web.training', shape: 'object' },
   { key: 'profiles', col: 'profiles', shape: 'list', id: (p) => p.id },
-  { key: 'labs', col: 'labs', shape: 'list', id: (l) => l.id },
-  { key: 'profile.active', col: 'web.profile.active', shape: 'blob', localOnly: true },
+  { key: 'labs', col: 'labs', shape: 'list', id: (l) => `${l.profileId}/${l.id}` },
 ];
 /** Alles andere mit „vc.“ landet als ganzer Wert in dieser Sammlung. */
 export const KV_COL = 'web.kv';
 /** Nie synchronisiert: Sync-Zustand, Anmelde-Tokens, Zwischenspeicher. */
-export const EXCLUDED = [/^sync\./, /^drive\./, /^pulsoid\./, /^google\.token$/, /^weather$/, /^profile\.active$/];
+export const EXCLUDED = [/^sync\./, /^drive\./, /^pulsoid\./, /^google\.token$/, /^weather$/, /^profile\./];
 const excluded = (key) => EXCLUDED.some((re) => re.test(key));
 
 function readKey(storage, key) {
