@@ -204,7 +204,10 @@ public enum LabCSV {
     public static func parseNumber(_ raw: String?) -> Double? {
         guard var s = raw?.trimmingCharacters(in: .whitespaces), !s.isEmpty else { return nil }
         s = s.replacingOccurrences(of: "\u{00A0}", with: "")
-        if s.lowercased().hasPrefix("ca.") { s.removeFirst(3) } else if s.lowercased().hasPrefix("ca ") { s.removeFirst(3) }
+        for word in ["ca.", "ca ", "unter", "über", "ueber", "bis", "kleiner", "größer"] where s.lowercased().hasPrefix(word) {
+            s.removeFirst(word.count)
+            break
+        }
         while let first = s.first, "<>≤≥=~ ".contains(first) { s.removeFirst() }
         s = s.replacingOccurrences(of: " ", with: "")
         // Nur führende Zahl nehmen („5,4 mg/dl“ → 5,4).

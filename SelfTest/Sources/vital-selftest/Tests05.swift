@@ -37,6 +37,7 @@ func runTests05() {
     section("0.5 Labor-CSV")
     check(LabCSV.parseNumber("5,4") == 5.4 && LabCSV.parseNumber("< 0,5") == 0.5 && LabCSV.parseNumber("1.234,5") == 1234.5, "Zahlen: Komma, Kleiner-Zeichen, Tausenderpunkt")
     check(LabCSV.parseNumber("negativ") == nil, "Text ist keine Zahl")
+    check(LabCSV.parseNumber("unter 5") == 5 && LabCSV.parseNumber("über 90") == 90, "„unter 5“ und „über 90“ als Grenzwert lesen")
     check(LabCSV.parseDate("15.03.2024") == "2024-03-15" && LabCSV.parseDate("2024-03-15") == "2024-03-15" && LabCSV.parseDate("1.2.19") == "2019-02-01", "Datumsformate")
     let ref = LabCSV.parseReference("70 - 99")
     check(ref.min == 70 && ref.max == 99, "Referenz „70 - 99“")
