@@ -186,9 +186,37 @@ final class AppModel {
 
     let store: MetricsStore
     let journal: JournalStore
-    /// Blutwerte, Waage, Gene, Arzt-Notizen (body.json). `bodyFile` ist der observable Spiegel.
-    let bodyStore: BodyStore
+    /// Blutwerte, Waage, Gene, Arzt-Notizen der AKTIVEN Person (Gerät: body.json, andere: body-<id>.json).
+    /// `bodyFile` ist der observable Spiegel. Wechselt mit dem Profil (AppModel+Profiles.swift).
+    var bodyStore: BodyStore
     var bodyFile = BodyFile()
+
+    // MARK: - Henda 0.5: Profile, KI fragen, Schlafplaner
+    // (Logik in AppModel+Profiles.swift und AppModel+Insights.swift.)
+
+    /// Personen (profiles.json).
+    let profileStore: ProfileStore
+    /// Observabler Spiegel der Profile.
+    var profiles: [PersonProfile] = []
+    var activeProfileID = ""
+    /// „KI fragen“: Verlauf je Profil (nur im Speicher und in ai-chat-<id>.json).
+    var askMessages: [CoachMessage] = []
+    var askBusy = false
+    var askError: String?
+    /// Antwort von „Mit KI abwandeln“ im Essensplan.
+    var mealAIText: String?
+    var mealAIBusy = false
+    /// Feste Weckzeit für den Schlafplaner (Minuten seit Mitternacht), nil = gewohnte Zeit.
+    var plannerWakeMinutes: Double? {
+        didSet {
+            if let plannerWakeMinutes {
+                defaults.set(plannerWakeMinutes, forKey: "planner.wakeMinutes")
+            } else {
+                defaults.removeObject(forKey: "planner.wakeMinutes")
+            }
+        }
+    }
+    let appDirectory: URL
     let auth = GoogleAuth()
     private(set) var strainResults: [String: StrainResult] = [:]
     private(set) var sleepAnalyses: [String: SleepAnalysis] = [:]
@@ -253,6 +281,8 @@ final class AppModel {
         store = MetricsStore(directory: directory)
         journal = JournalStore(directory: directory)
         bodyStore = BodyStore(directory: directory)
+        profileStore = ProfileStore(directory: directory)
+        appDirectory = directory
         liveStore = LiveStore(directory: directory)
         coachURL = directory.appendingPathComponent("coach-messages.json")
 
@@ -280,6 +310,7 @@ final class AppModel {
         lastAppleSyncAt = (defaults.object(forKey: Keys.lastAppleSync) as? Double).map(Date.init(timeIntervalSince1970:))
         connectedAt = (defaults.object(forKey: Keys.connectedAt) as? Double).map(Date.init(timeIntervalSince1970:))
         coachEngine = defaults.string(forKey: Keys.coachEngine).flatMap(CoachEngine.init(rawValue:)) ?? .automatic
+        plannerWakeMinutes = defaults.object(forKey: "planner.wakeMinutes") as? Double
         selectedDayKey = DayKey.today()
 
         // Modul-Reihenfolge laden; neue Module (künftiger Versionen) hinten anfügen.
@@ -301,6 +332,7 @@ final class AppModel {
 
         liveSessions = liveStore.sessions
         bodyFile = bodyStore.file
+        setupProfiles()
         trainingFile = Self.loadJSON(directory.appendingPathComponent("training.json")) ?? TrainingFile()
         nutritionFile = Self.loadJSON(directory.appendingPathComponent("nutrition.json")) ?? NutritionFile()
         weatherPlace = defaults.data(forKey: "weather.place").flatMap { try? JSONDecoder().decode(WeatherPlace.self, from: $0) }
@@ -574,6 +606,8 @@ final class AppModel {
     /// Übernimmt Profilangaben aus einer Web-Sicherung nur dort, wo in der App noch nichts gespeichert ist.
     func adoptProfile(from content: WebBackupContent) -> [String] {
         var adopted: [String] = []
+        // Profilangaben gehören nur zum Profil auf diesem iPhone.
+        guard isDeviceProfileActive else { return adopted }
         if let value = content.heightCm, (120...230).contains(value), defaults.object(forKey: Keys.heightCm) == nil {
             heightCm = value
             adopted.append(loc("Größe", "height"))
@@ -601,6 +635,11 @@ final class AppModel {
         if !hasBodyData {
             bodyStore.merge(DemoBody.content())
             bodyFile = bodyStore.file
+        }
+        addDemoProfilesIfNeeded()
+        if let wanted = defaults.string(forKey: "hendaProfile"),
+           let profile = profiles.first(where: { $0.id == wanted || $0.name.lowercased().hasPrefix(wanted.lowercased()) }) {
+            switchProfile(to: profile.id)
         }
         defaults.set(DayKey.addDays(DayKey.today(), -1), forKey: "journal.promptedFor")
         journalPromptDay = nil
@@ -778,8 +817,7 @@ final class AppModel {
     func resetAll() {
         store.wipe()
         journal.wipe()
-        bodyStore.reset()
-        bodyFile = bodyStore.file
+        resetProfiles()
         trainingFile = TrainingFile()
         nutritionFile = NutritionFile()
         saveTraining()

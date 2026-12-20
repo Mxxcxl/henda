@@ -1,0 +1,251 @@
+import Foundation
+import SwiftUI
+
+/// Henda 0.5: mehrere Personen. Die aktive Person bestimmt, welche Körper-Datei (`bodyStore`) geladen ist.
+/// Apple Health, Google Health und Pulsoid gehören immer zum Profil „auf diesem iPhone“.
+extension AppModel {
+    // MARK: - Lesen
+
+    var activeProfile: PersonProfile {
+        profiles.first { $0.id == activeProfileID }
+            ?? profiles.first { $0.isThisDevice }
+            ?? PersonProfile(name: loc("Ich", "Me"), isThisDevice: true)
+    }
+
+    var isDeviceProfileActive: Bool { activeProfile.isThisDevice }
+
+    var deviceProfile: PersonProfile? { profiles.first { $0.isThisDevice } }
+
+    /// Name des Geräteprofils für ehrliche Hinweise („Schlaf stammt von …“).
+    var deviceProfileName: String { deviceProfile?.name ?? loc("Ich", "Me") }
+
+    /// Alter, Geschlecht, Größe, Gewicht der AKTIVEN Person. Beim Geräteprofil gelten die App-Einstellungen.
+    var personAge: Int? { isDeviceProfileActive ? age : activeProfile.age() }
+    var personSex: BiologicalSex { isDeviceProfileActive ? sex : activeProfile.sex }
+    var personHeight: Double? { isDeviceProfileActive ? heightCm : activeProfile.heightCm }
+    var personWeight: Double? { latestWeight ?? (isDeviceProfileActive ? weightKg : activeProfile.weightKg) }
+
+    var labSeries: [LabSeries] { LabTrends.series(bodyFile.labs) }
+
+    // MARK: - Start, Migration
+
+    /// Beim Start: bestehende Daten werden das erste Profil (body.json bleibt, wie sie ist).
+    func setupProfiles() {
+        profileStore.migrateIfNeeded(device: PersonProfile(
+            name: loc("Ich", "Me"), ageYears: age, sex: sex, heightCm: heightCm, weightKg: weightKg, isThisDevice: true
+        ))
+        profiles = profileStore.profiles
+        activeProfileID = profileStore.active?.id ?? profiles.first?.id ?? ""
+        loadBodyForActiveProfile()
+    }
+
+    func loadBodyForActiveProfile() {
+        bodyStore = profileStore.bodyStore(for: activeProfile)
+        bodyFile = bodyStore.file
+        askMessages = loadAskMessages(for: activeProfileID)
+        askError = nil
+        mealAIText = nil
+    }
+
+    // MARK: - Ändern
+
+    func switchProfile(to id: String) {
+        guard id != activeProfileID, profiles.contains(where: { $0.id == id }) else { return }
+        profileStore.setActive(id: id)
+        activeProfileID = id
+        loadBodyForActiveProfile()
+        bodyPath = []
+        Haptics.soft()
+    }
+
+    /// Speichert ein Profil. Beim Geräteprofil werden Alter/Geschlecht/Größe/Gewicht auch in die
+    /// App-Einstellungen übernommen (dort rechnen Recovery, Strain und Pulse-Alter).
+    func saveProfile(_ profile: PersonProfile) {
+        var p = profile
+        p.name = p.name.trimmingCharacters(in: .whitespacesAndNewlines)
+        if p.name.isEmpty { p.name = loc("Ohne Namen", "Unnamed") }
+        profileStore.upsert(p)
+        profiles = profileStore.profiles
+        if p.isThisDevice {
+            if let a = p.age(), (10...110).contains(a), a != age { age = a }
+            if p.sex != sex { sex = p.sex }
+            if let h = p.heightCm, (100...250).contains(h) { heightCm = h }
+            if let w = p.weightKg, (25...300).contains(w) { weightKg = w }
+        }
+    }
+
+    @discardableResult
+    func addProfile(name: String) -> PersonProfile {
+        let profile = PersonProfile(name: name)
+        saveProfile(profile)
+        switchProfile(to: profile.id)
+        return profile
+    }
+
+    func deleteProfile(id: String) {
+        try? FileManager.default.removeItem(at: askURL(for: id))
+        guard profileStore.delete(id: id) else { return }
+        profiles = profileStore.profiles
+        if activeProfileID == id || !profiles.contains(where: { $0.id == activeProfileID }) {
+            activeProfileID = profileStore.active?.id ?? deviceProfile?.id ?? ""
+            loadBodyForActiveProfile()
+        }
+    }
+
+    /// „Alles löschen“: andere Profile entfernen, Geräteprofil leeren.
+    func resetProfiles() {
+        for profile in profiles where !profile.isThisDevice { deleteProfile(id: profile.id) }
+        if let device = deviceProfile {
+            profileStore.setActive(id: device.id)
+            activeProfileID = device.id
+        }
+        loadBodyForActiveProfile()
+        bodyStore.reset()
+        bodyFile = bodyStore.file
+        try? FileManager.default.removeItem(at: askURL(for: activeProfileID))
+        askMessages = []
+    }
+
+    // MARK: - Import/Export
+
+    func importProfileBundle(_ bundle: ProfileBundle) -> BodyImportFeedback {
+        let summary = profileStore.importBundle(bundle)
+        profiles = profileStore.profiles
+        if summary.profileID == activeProfileID {
+            loadBodyForActiveProfile()
+        } else {
+            switchProfile(to: summary.profileID)
+        }
+        return BodyImportFeedback(ok: true, message: summary.text + loc(" Aktives Profil: \(activeProfile.name).", " Active profile: \(activeProfile.name)."))
+    }
+
+    func importLabCSV(_ result: LabCSVResult) -> BodyImportFeedback {
+        let counts = bodyStore.upsertLabs(result.entries)
+        bodyFile = bodyStore.file
+        var text = loc("Für \(activeProfile.name): \(counts.added) Laborwerte neu, \(counts.updated) aktualisiert (\(result.markerCount) Marker, \(result.dayCount) Abnahmetage).",
+                       "For \(activeProfile.name): \(counts.added) lab values added, \(counts.updated) updated (\(result.markerCount) markers, \(result.dayCount) draw days).")
+        if !result.skipped.isEmpty {
+            let lines = result.skipped.prefix(5).map { "Z. \($0.line): \($0.reason)" }.joined(separator: "; ")
+            text += loc(" \(result.skipped.count) Zeilen übersprungen (\(lines)).", " \(result.skipped.count) rows skipped (\(lines)).")
+        }
+        return BodyImportFeedback(ok: true, message: text)
+    }
+
+    /// Profil-Datei der aktiven Person (enthält Gesundheitsdaten – nur bewusst teilen).
+    var activeProfileExport: ShareJSON {
+        let bundle = ProfileBundle(profile: activeProfile, labs: bodyFile.labs, body: bodyFile.body, dna: bodyFile.dna,
+                                   notes: bodyFile.notes.isEmpty ? nil : bodyFile.notes)
+        let slug = LabCatalog.normalize(activeProfile.name)
+        return ShareJSON(data: bundle.encoded(), fileName: "henda-profil-\(slug.isEmpty ? "person" : slug)-\(DayKey.today()).json")
+    }
+
+    // MARK: - Demo (nur Bildschirmfotos)
+
+    /// Synthetische zweite Person für Simulator-Bildschirmfotos (keine echten Daten).
+    func addDemoProfilesIfNeeded() {
+        guard !profiles.contains(where: { $0.id == DemoBody.parentProfileID }) else { return }
+        let bundle = DemoBody.parentBundle()
+        let previous = activeProfileID
+        profileStore.upsert(bundle.profile)
+        _ = profileStore.importBundle(bundle)
+        profiles = profileStore.profiles
+        profileStore.setActive(id: previous)
+        activeProfileID = previous
+        loadBodyForActiveProfile()
+    }
+
+    // MARK: - KI fragen (Speicher)
+
+    func askURL(for id: String) -> URL {
+        let safe = String(id.unicodeScalars.filter { CharacterSet.alphanumerics.contains($0) || $0 == "-" })
+        return appDirectory.appendingPathComponent("ai-chat-\(safe).json")
+    }
+
+    func loadAskMessages(for id: String) -> [CoachMessage] {
+        guard let data = try? Data(contentsOf: askURL(for: id)) else { return [] }
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        return (try? decoder.decode([CoachMessage].self, from: data)) ?? []
+    }
+
+    func saveAskMessages() {
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .iso8601
+        guard let data = try? encoder.encode(Array(askMessages.suffix(60))) else { return }
+        try? data.write(to: askURL(for: activeProfileID), options: [.atomic, .completeFileProtection])
+    }
+}
+
+/// Profil-Umschalter oben in der App (Heute, Körper, Coach).
+struct ProfileSwitcherButton: View {
+    @Environment(AppModel.self) private var model
+    @State private var showProfiles = false
+
+    var body: some View {
+        Menu {
+            ForEach(model.profiles) { profile in
+                Button {
+                    model.switchProfile(to: profile.id)
+                } label: {
+                    if profile.id == model.activeProfileID {
+                        Label(profile.name + (profile.isThisDevice ? " · iPhone" : ""), systemImage: "checkmark")
+                    } else {
+                        Text(profile.name + (profile.isThisDevice ? " · iPhone" : ""))
+                    }
+                }
+            }
+            Divider()
+            Button {
+                showProfiles = true
+            } label: {
+                Label(model.loc("Profile verwalten", "Manage profiles"), systemImage: "person.2")
+            }
+        } label: {
+            HStack(spacing: 6) {
+                Text(model.activeProfile.initials)
+                    .font(.system(size: 11, weight: .bold, design: .rounded))
+                    .foregroundStyle(Theme.onAccent)
+                    .frame(width: 24, height: 24)
+                    .background(Circle().fill(Theme.accent))
+                Text(model.activeProfile.name)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Theme.textPrimary)
+                    .lineLimit(1)
+                Image(systemName: "chevron.down")
+                    .font(.caption2.weight(.bold))
+                    .foregroundStyle(Theme.textSecondary)
+            }
+            .padding(.leading, 3)
+            .padding(.trailing, 10)
+            .padding(.vertical, 3)
+            .background(Capsule().fill(Color.white.opacity(0.08)))
+        }
+        .accessibilityLabel(model.loc("Profil: \(model.activeProfile.name). Wechseln", "Profile: \(model.activeProfile.name). Switch"))
+        .sheet(isPresented: $showProfiles) {
+            NavigationStack { ProfilesView(inSheet: true) }
+        }
+    }
+}
+
+/// Ehrlicher Hinweis, wenn eine andere Person als die des iPhones aktiv ist.
+struct OtherProfileBanner: View {
+    @Environment(AppModel.self) private var model
+    var text: String?
+
+    var body: some View {
+        if !model.isDeviceProfileActive {
+            HStack(alignment: .top, spacing: 10) {
+                Image(systemName: "person.crop.circle.badge.exclamationmark")
+                    .foregroundStyle(Theme.yellow)
+                Text(text ?? model.loc("Aktiv: \(model.activeProfile.name). Schlaf, Puls, Schritte und Training kommen von der Uhr dieses iPhones und gehören zu „\(model.deviceProfileName)“ – nicht zu \(model.activeProfile.name).",
+                                       "Active: \(model.activeProfile.name). Sleep, heart rate, steps and training come from this iPhone's watch and belong to “\(model.deviceProfileName)” – not to \(model.activeProfile.name)."))
+                    .font(.footnote)
+                    .foregroundStyle(Theme.textPrimary)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
+            }
+            .padding(12)
+            .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Theme.yellow.opacity(0.10)))
+        }
+    }
+}

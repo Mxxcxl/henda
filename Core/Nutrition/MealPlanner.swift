@@ -75,6 +75,12 @@ public struct MealPlan: Sendable {
     public var totalFiber: Double { meals.reduce(0) { $0 + $1.fiber } }
 }
 
+struct ScoredRecipe {
+    let recipe: Recipe
+    let score: Double
+    let reasons: [String]
+}
+
 /// Personalisierter Tagesplan aus der festen Rezeptliste. Regeln (vereinfachte Ernährungsempfehlungen,
 /// u. a. DGE, ESC/EAS-Leitlinie Fette, ADA, EULAR Gicht) – keine Diät-Therapie.
 public enum MealPlanner {
@@ -243,15 +249,17 @@ public enum MealPlanner {
         let likes = words(ctx.profile.foodLikes)
 
         var excluded = 0
-        let allowed = recipes.filter { recipe in
-            let ok = recipe.fits(ctx.profile.diet)
-                && recipe.allergens.isDisjoint(with: Set(ctx.profile.avoid))
-                && !(ctx.profile.avoid.contains(.pork) && recipe.source == .pork)
-                && !dislikes.contains { recipe.searchText.contains($0) }
-                // Harnsäure erhöht: purinreiche Gerichte ganz weglassen (nicht nur abwerten).
-                && !(kinds.contains(.uricAcid) && recipe.tags.contains(.highPurine))
-            if !ok { excluded += 1 }
-            return ok
+        var allowed: [Recipe] = []
+        let avoidSet = Set(ctx.profile.avoid)
+        let uricHigh = kinds.contains(.uricAcid)
+        for recipe in recipes {
+            var ok = recipe.fits(ctx.profile.diet)
+            if ok && !recipe.allergens.isDisjoint(with: avoidSet) { ok = false }
+            if ok && avoidSet.contains(.pork) && recipe.source == .pork { ok = false }
+            if ok && dislikes.contains(where: { recipe.searchText.contains($0) }) { ok = false }
+            // Harnsäure erhöht: purinreiche Gerichte ganz weglassen (nicht nur abwerten).
+            if ok && uricHigh && recipe.tags.contains(.highPurine) { ok = false }
+            if ok { allowed.append(recipe) } else { excluded += 1 }
         }
 
         let dayIndex = (DayKey.date(from: dayKey).map { Int($0.timeIntervalSince1970 / 86400) } ?? 0)
@@ -259,21 +267,25 @@ public enum MealPlanner {
         var meals: [PlannedMeal] = []
         for (slotIndex, slot) in MealSlot.allCases.enumerated() {
             let slotKcal = target.kcal * slot.share
-            let scored = allowed.filter { $0.slots.contains(slot) && !used.contains($0.id) }
-                .map { recipe -> (Recipe, Double, [String]) in
-                    let s = score(recipe, slot: slot, kinds: kinds, focus: focusList, likes: likes, ctx: ctx)
-                    return (recipe, s.score, s.reasons)
-                }
-                .sorted { $0.1 == $1.1 ? $0.0.id < $1.0.id : $0.1 > $1.1 }
+            var scored: [ScoredRecipe] = []
+            for recipe in allowed where recipe.slots.contains(slot) && !used.contains(recipe.id) {
+                let result = score(recipe, slot: slot, kinds: kinds, focus: focusList, likes: likes, ctx: ctx)
+                scored.append(ScoredRecipe(recipe: recipe, score: result.score, reasons: result.reasons))
+            }
+            scored.sort { a, b in
+                if a.score == b.score { return a.recipe.id < b.recipe.id }
+                return a.score > b.score
+            }
             guard !scored.isEmpty else { continue }
             // Abwechslung: aus den besten (höchstens 1,5 Punkte hinter dem besten) täglich rotieren.
-            let best = scored[0].1
-            let pool = scored.prefix(while: { $0.1 >= best - 1.5 }).prefix(6)
-            let pick = pool[pool.index(pool.startIndex, offsetBy: (dayIndex + slotIndex * 3) % pool.count)]
-            used.insert(pick.0.id)
-            let portion = Stats.clamp(slotKcal / pick.0.kcal, 0.75, 1.5)
+            let best = scored[0].score
+            var pool: [ScoredRecipe] = []
+            for candidate in scored where candidate.score >= best - 1.5 && pool.count < 6 { pool.append(candidate) }
+            let pick = pool[(dayIndex + slotIndex * 3) % pool.count]
+            used.insert(pick.recipe.id)
+            let portion = Stats.clamp(slotKcal / pick.recipe.kcal, 0.75, 1.5)
             let rounded = (portion * 4).rounded() / 4
-            meals.append(PlannedMeal(slot: slot, recipe: pick.0, portion: rounded, reasons: pick.2, score: pick.1))
+            meals.append(PlannedMeal(slot: slot, recipe: pick.recipe, portion: rounded, reasons: pick.reasons, score: pick.score))
         }
         return MealPlan(dayKey: dayKey, targetKcal: target.kcal, kcalNote: target.note, focus: focusList, meals: meals, excludedCount: excluded)
     }
@@ -377,7 +389,9 @@ public enum MealPlanner {
         }
         if kinds.contains(.weightLoss) {
             let density = r.protein / max(r.kcal, 1) * 100 // g Eiweiß je 100 kcal
-            var d = min(density, 9) / 4 + min(r.fiber, 15) / 8
+            let densityPart: Double = min(density, 9) / 4
+            let fiberPart: Double = min(r.fiber, 15) / 8
+            var d = densityPart + fiberPart
             if r.kcal > (main ? 600 : 450) { d -= 0.5 }
             s += d
             if density >= 6 && main { reasons.append("weil \(because(.weightLoss)): \(g(r.protein)) g Eiweiß, \(g(r.fiber)) g Ballaststoffe machen satt") }
@@ -397,7 +411,9 @@ public enum MealPlanner {
             s -= 1
         }
         if let strain = ctx.strainToday, strain >= 14, main {
-            s += min(r.carbs, 80) / 80 * 0.6 + min(r.protein, 40) / 40 * 0.4
+            let carbPart: Double = min(r.carbs, 80) / 80 * 0.6
+            let proteinPart: Double = min(r.protein, 40) / 40 * 0.4
+            s += carbPart + proteinPart
             if r.carbs >= 55 { reasons.append("Trainingstag: \(g(r.carbs)) g Kohlenhydrate zum Auffüllen") }
         }
         if likes.contains(where: { r.searchText.contains($0) }) {
