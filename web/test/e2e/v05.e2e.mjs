@@ -131,7 +131,7 @@ try {
     await page.waitForTimeout(500);
     await page.locator('text=Medikamente').first().scrollIntoViewIfNeeded();
     await page.screenshot({ path: `${out}/profil-vater-${name}.png`, fullPage: name === 'desktop' });
-    assert.match(await page.locator('#main').innerText(), /Testmittel B 20 mg 1-0-0 \(seit\/Stand 2026-10-01, synthetischer Testbrief\)/);
+    assert.match(await page.locator('#main').innerText(), /Testmittel B 20 mg 1-0-0 \(seit 2026-10-01, synthetischer Testbrief\)/);
     await page.goto(`${url}#koerper`);
     await page.waitForTimeout(600);
     await page.screenshot({ path: `${out}/koerper-${name}.png`, fullPage: false });
