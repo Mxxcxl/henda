@@ -6,6 +6,32 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+### iPhone-App 0.5 – Profile, Laborverlauf, Schlaf, Henda-Alter, Essensplan (Branch, ungetestet auf Gerät)
+
+- **Mehrere Personen** (Ich, Vater, Mutter …) mit Name, Geburtsdatum, Geschlecht, Größe/Gewicht,
+  Zielen, Diagnosen, Medikamenten, Allergien und Essensvorlieben. Umschalter oben in Heute und Körper.
+  Bestehende Daten werden ohne Verlust das Profil „auf diesem iPhone“; nur dorthin fließen
+  Apple Health, Google Health und Pulsoid (in der App so beschriftet).
+- **Import**: Profil-Datei (`henda-profil`, Version 1, JSON) und Labor-CSV
+  (`id,datum,key,name,gruppe,wert,anzeige,einheit,ref_min,ref_max,referenz,bewertung,labor,hinweis`;
+  Komma/Semikolon, deutsche Zahlen, Datum ISO oder TT.MM.JJJJ). Export der Profil-Datei.
+- **Laborverlauf**: Katalog mit ~70 Markern in Gruppen (Zucker, Fette, Leber, Niere, Blutbild …),
+  besser/schlechter gegen vorher sowie vor 1/3/5 Jahren, Diagramm je Marker mit Referenzband,
+  farbigen Punkten und Fadenkreuz (Wert, Datum, Labor).
+- **Schlaf im Detail**: Hypnogramm, Puls und HRV der Nacht mit gemeinsamem Pinch-Zoom, Scrollen
+  und Fadenkreuz; Einschlafdauer, Aufwachen (≥ 3 min), Effizienz, Phasenanteile, Vergleich mit
+  7/30 Tagen, Nickerchen-Regel (unter 1 h immer Nickerchen, ab 1 h nach Tageszeit).
+- **Schlafplaner**: Bedarf (Basis + Schlafschuld + Belastung − Nickerchen), Zubettgeh- und
+  Aufwachfenster, feste Weckzeit, Regelmäßigkeit (Näherung an den SRI), Erinnerung.
+- **Henda-Alter (Schätzung)** aus 9 Lebensstil-Werten nach Gompertz plus Alterungstempo;
+  an 4 Bezugspunkten kalibriert (Abweichung ≤ 0,2 Jahre). Schritte vorsichtiger als in der Vorlage
+  (−12 % statt −23 % je 1.000). Das bisherige Pulse-Alter bleibt daneben.
+- **Essensplan** pro Person aus 71 deutschen Rezepten mit Nährwerten, gewichtet nach Laborwerten
+  (Zucker, LDL, Triglyceride, Harnsäure, Leber, Niere, Eisen, Vitamin D, B12, Folat, Blutdruck),
+  Genen, Zielen, Kalorienbedarf und Training – jede Empfehlung mit „weil …“. Optional mit Gemini abwandeln.
+- **KI fragen**: Gemini-Chat mit dem Profil als Kontext, erst nach Zustimmung; „Was wird gesendet?“ zeigt alles.
+- **Gesundheitsbericht (PDF)** je Person mit Laborverlauf, Diagnosen/Medikamenten/Allergien und Henda-Alter.
+
 ### Web-App 1.5.1 und Apple Watch live in der iPhone-App
 
 - **Web-App im Schwarz-Weiß-Design** wie die iPhone-App 0.4, mit sanften Animationen
