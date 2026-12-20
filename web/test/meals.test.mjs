@@ -70,7 +70,7 @@ test('Erkrankungen als feste Felder (wie Tests05.swift)', async () => {
   }
   const withFree = { ...reflux, medications: 'Freitext-Hinweis' };
   const t = P.medicationsText(withFree);
-  assert.ok(t.includes('Testmittel 40 mg 1-0-0 (seit/Stand 2026-10-26, Testbrief)') && t.includes('Freitext-Hinweis'));
+  assert.ok(t.includes('Testmittel 40 mg 1-0-0 (seit 2026-10-26, Testbrief)') && t.includes('Freitext-Hinweis'));
   const back = normalizeProfile(JSON.parse(JSON.stringify(reflux)));
   assert.deepEqual(back.conditions, reflux.conditions);
   assert.deepEqual(back.restrictions, ['shoulder']);
@@ -80,4 +80,9 @@ test('Erkrankungen als feste Felder (wie Tests05.swift)', async () => {
   assert.deepEqual(old.medicationList, []);
   assert.equal(P.normalizeBody({ id: 'b', date: '2026-08-21', weight: 70, bodyFat: 24.6, visceralFat: 6, muscleKg: 50.2, source: 'Waage' }).visceralFat, 6);
   assert.ok(M.aiPrompt(M.plan(ctx, '2026-03-14'), reflux).includes('Erkrankungen: Reflux'));
+});
+
+test('Erhöhtes Cholesterin als Erkrankung → LDL-Schwerpunkt, auch ohne Laborwert', () => {
+  const p = normalizeProfile({ name: 'Testperson C', conditions: ['hypercholesterolemia'] });
+  assert.ok(M.focus({ profile: p, labs: {}, pal: 1.55 }).some((f) => f.kind === 'ldl' && f.because === 'Erhöhtes Cholesterin'));
 });

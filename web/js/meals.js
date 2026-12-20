@@ -103,6 +103,7 @@ const ALLERGEN_LABEL = {
 const CONDITION_LABEL = {
   reflux: 'Reflux (Sodbrennen)', gastritis: 'Gastritis', diverticulosis: 'Divertikulose', fattyLiver: 'Fettleber', sleepApnea: 'Schlafapnoe',
   atrialFibrillation: 'Vorhofflimmern', hypertension: 'Bluthochdruck', gout: 'Gicht', kidneyDisease: 'Nierenerkrankung', diabetes: 'Diabetes',
+  hypercholesterolemia: 'Erhöhtes Cholesterin',
 };
 const DIET_LABEL = { omnivore: 'Alles', flexitarian: 'Wenig Fleisch', pescetarian: 'Fisch, kein Fleisch', vegetarian: 'Vegetarisch', vegan: 'Vegan' };
 
@@ -222,6 +223,7 @@ export function focus(ctx) {
   if (c.has('gout') && !has.has('uricAcid')) add('uricAcid', CONDITION_LABEL.gout, 'Keine purinreichen Gerichte, keine Süßgetränke, wenig Alkohol.');
   if (c.has('kidneyDisease') && !has.has('kidney')) add('kidney', CONDITION_LABEL.kidneyDisease, 'Wenig Salz, keine Eiweiß-Extras.', 'Ernährung bei Nierenerkrankung mit Arzt/Ernährungsberatung abstimmen (Kalium, Phosphat).');
   if (c.has('diabetes') && !has.has('sugar')) add('sugar', CONDITION_LABEL.diabetes, 'Wenig Zucker und Weißmehl, viele Ballaststoffe.', 'Bei Diabetes-Medikamenten (v. a. Insulin, Sulfonylharnstoffe) Kohlenhydrat-Änderungen mit dem Arzt abstimmen.');
+  if (c.has('hypercholesterolemia') && !has.has('ldl')) add('ldl', CONDITION_LABEL.hypercholesterolemia, 'Wenig gesättigte Fette (Butter, Wurst, Käse), mehr Hafer, Hülsenfrüchte, Nüsse, Fisch – auch wenn das LDL unter Medikamenten schon gut ist.');
   if (c.has('atrialFibrillation')) add('atrialFibrillation', CONDITION_LABEL.atrialFibrillation, 'Alkohol meiden, Koffein mäßig. Bei Gerinnungshemmern (z. B. Marcumar) Vitamin-K-Menge gleichmäßig halten.');
   if (c.has('sleepApnea')) add('sleepApnea', CONDITION_LABEL.sleepApnea, 'Abends leicht und ohne Alkohol; Gewicht senken wirkt auf die Atemaussetzer.', 'Therapie (z. B. CPAP, Schiene, Seitenlage) mit der Schlafmedizin besprechen.');
   return out;

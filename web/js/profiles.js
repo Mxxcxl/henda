@@ -29,6 +29,7 @@ export const ALLERGENS = {
 export const CONDITIONS = {
   reflux: 'Reflux (Sodbrennen)', gastritis: 'Gastritis', diverticulosis: 'Divertikulose', fattyLiver: 'Fettleber', sleepApnea: 'Schlafapnoe',
   atrialFibrillation: 'Vorhofflimmern', hypertension: 'Bluthochdruck', gout: 'Gicht', kidneyDisease: 'Nierenerkrankung', diabetes: 'Diabetes',
+  hypercholesterolemia: 'Erhöhtes Cholesterin',
 };
 export const RESTRICTIONS = { shoulder: 'Schulter', knee: 'Knie', back: 'Rücken', hip: 'Hüfte', wrist: 'Handgelenk' };
 /** Was beim Training zu meiden ist (allgemein, ersetzt keine ärztliche Freigabe) – wie BodyRestriction.avoidText. */
@@ -51,7 +52,7 @@ export function normalizeMedication(m = {}) {
 export function medicationText(m) {
   let t = [m.name, m.dose, m.schedule].filter(Boolean).join(' ');
   const extra = [];
-  if (m.since) extra.push(`seit/Stand ${m.since}`);
+  if (m.since) extra.push(`seit ${m.since}`);
   if (m.source) extra.push(m.source);
   if (!m.active) extra.push('abgesetzt');
   if (extra.length) t += ` (${extra.join(', ')})`;
