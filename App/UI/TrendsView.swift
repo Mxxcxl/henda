@@ -22,7 +22,7 @@ struct TrendsView: View {
             ZStack {
                 Theme.bg.ignoresSafeArea()
                 ScrollView {
-                    VStack(spacing: 14) {
+                    LazyVStack(spacing: 14) {
                         Picker("Zeitraum", selection: $range) {
                             Text(model.loc("7 Tage", "7 days")).tag(7)
                             Text(model.loc("30 Tage", "30 days")).tag(30)

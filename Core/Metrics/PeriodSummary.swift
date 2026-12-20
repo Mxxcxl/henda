@@ -9,13 +9,9 @@ public struct SummaryWindow: Sendable {
     public let start: Date
     public let end: Date // exklusiv
     public let calendar: Calendar
-    private func key(_ date: Date) -> String {
-        let parts = calendar.dateComponents([.year, .month, .day], from: date)
-        return String(format: "%04d-%02d-%02d", parts.year!, parts.month!, parts.day!)
-    }
-    public var firstKey: String { key(start) }
-    public var lastKey: String { key(end.addingTimeInterval(-1)) }
-    public var days: Int { calendar.dateComponents([.day], from: start, to: end).day ?? 0 }
+    public let firstKey: String
+    public let lastKey: String
+    public let days: Int
     public init(period: SummaryPeriod, anchor: Date, calendar: Calendar = .current) {
         var cal = calendar
         cal.firstWeekday = 2
@@ -25,6 +21,13 @@ public struct SummaryWindow: Sendable {
         self.start = interval.start
         self.end = interval.end
         self.calendar = cal
+        func key(_ date: Date) -> String {
+            let parts = cal.dateComponents([.year, .month, .day], from: date)
+            return String(format: "%04d-%02d-%02d", parts.year!, parts.month!, parts.day!)
+        }
+        firstKey = key(interval.start)
+        lastKey = key(interval.end.addingTimeInterval(-1))
+        days = cal.dateComponents([.day], from: interval.start, to: interval.end).day ?? 0
     }
     public var previous: SummaryWindow {
         SummaryWindow(period: period, anchor: start.addingTimeInterval(-1), calendar: calendar)
@@ -76,7 +79,8 @@ public struct PeriodMetricSummary: Sendable, Identifiable {
 public enum PeriodSummaries {
     public static func summarize(_ metric: SummaryMetric, in window: SummaryWindow) -> PeriodMetricSummary {
         let current = metric.samples.filter { window.contains($0.day) }.sorted { $0.day < $1.day }
-        let previous = metric.samples.filter { window.previous.contains($0.day) }.map(\.value)
+        let previousWindow = window.previous
+        let previous = metric.samples.filter { previousWindow.contains($0.day) }.map(\.value)
         // Die Vergleichsbasis endet VOR dem Berichtszeitraum; fehlende Tage sind keine Nullwerte.
         let baselineStart = DayKey.addDays(window.firstKey, -30)
         let historical = metric.samples.filter { $0.day >= baselineStart && $0.day < window.firstKey }.map(\.value)

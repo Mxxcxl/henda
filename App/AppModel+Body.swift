@@ -15,12 +15,11 @@ extension AppModel {
 
     /// Neueste Werte je Marker in Katalog-Einheiten (für Regeln; Befunde in SI-Einheiten werden umgerechnet).
     var latestLabs: [String: LabEntry] {
-        LabUnits.latestCanonical(bodyFile.labs)
+        bodyPresentation.latestLabs
     }
 
     var dnaFindings: [DNAFinding] {
-        guard let dna = bodyFile.dna else { return [] }
-        return DNAPanel.interpret(dna.genotypes)
+        bodyPresentation.dnaFindings
     }
 
     var latestWeight: Double? {
@@ -243,6 +242,19 @@ extension AppModel {
         let debt = sleepAnalyses[recovery.dateKey]?.debtAfterMinutes ?? 0
         return TodayPlan.make(recovery: recovery, isToday: isToday, warning: healthAlert != nil,
                               loadRatio: ratio, sleepDebtMinutes: debt, bedtime: bedtimeTonight)
+    }
+}
+
+/// Profil-Daten werden erst beim tatsächlichen Teilen serialisiert.
+struct ShareProfile: Transferable {
+    let profile: PersonProfile
+    let body: BodyFile
+    let fileName: String
+    static var transferRepresentation: some TransferRepresentation {
+        DataRepresentation(exportedContentType: .json) { item in
+            ProfileBundle(profile: item.profile, labs: item.body.labs, body: item.body.body,
+                          dna: item.body.dna, notes: item.body.notes.isEmpty ? nil : item.body.notes).encoded()
+        }.suggestedFileName { $0.fileName }
     }
 }
 

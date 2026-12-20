@@ -4,7 +4,8 @@ import Foundation
 /// Wird von der App auf dem MainActor verwendet; die Sync-Engine liefert
 /// fertige DayRecords, die hier zusammengeführt werden.
 public final class MetricsStore {
-    public private(set) var days: [String: DayRecord] = [:]
+    public private(set) var days: [String: DayRecord] = [:] { didSet { revision &+= 1 } }
+    public private(set) var revision: UInt64 = 0
     public let fileURL: URL
 
     /// Intraday-HR wird nur für die letzten N Tage aufbewahrt, um die Datei klein zu halten.

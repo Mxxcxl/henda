@@ -58,7 +58,7 @@ struct LabTrendsView: View {
         ZStack {
             Theme.bg.ignoresSafeArea()
             ScrollView {
-                VStack(spacing: 14) {
+                LazyVStack(spacing: 14) {
                     if series.isEmpty {
                         EmptyDataHint(text: model.loc("Für \(model.activeProfile.name) sind noch keine Laborwerte gespeichert. Im Körper-Tab über + → „Datei einlesen“ eine CSV oder Profil-Datei laden.", "No lab values for \(model.activeProfile.name) yet. In the Body tab use + → Import file to load a CSV or profile file."))
                     } else {

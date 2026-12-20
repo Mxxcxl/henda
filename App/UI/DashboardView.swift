@@ -79,7 +79,7 @@ struct DashboardView: View {
 
     private var content: some View {
         ScrollView {
-            VStack(spacing: 14) {
+            LazyVStack(spacing: 14) {
                 OtherProfileBanner()
                 HomeWeekSummaryCard()
                 DayChips()

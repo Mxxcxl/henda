@@ -106,7 +106,7 @@ say "Erzeuge das Xcode-Projekt …"
 BUILD_DIR="${HENDA_DERIVED_DATA:-$HOME/Library/Developer/Xcode/DerivedData/Henda-iphone}"
 SOURCE_DIR="$BUILD_DIR/Source"
 mkdir -p "$SOURCE_DIR"
-for source in App Core Shared VitalWidget UITests; do
+for source in App Core Shared VitalWidget UITests ModelTests; do
   if [ -d "$source" ]; then
     mkdir -p "$SOURCE_DIR/$source"
     rsync -a --delete --exclude '.build/' --exclude '.DS_Store' "$source/" "$SOURCE_DIR/$source/"

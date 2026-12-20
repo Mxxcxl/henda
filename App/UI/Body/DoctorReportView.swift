@@ -196,7 +196,7 @@ struct DoctorReportView: View {
     var body: some View {
         let report = model.doctorReportData()
         ScrollView {
-            VStack(spacing: 14) {
+            LazyVStack(spacing: 14) {
                 Text("Selbst zusammengestellt aus eigenen Messungen (Tracker, Waage) und abgetippten Laborwerten. Originalbefunde mitbringen. Gentest = Verbraucherchip, nicht klinisch validiert.")
                     .font(.footnote)
                     .foregroundStyle(Theme.textSecondary)

@@ -7,7 +7,7 @@ struct ProfileHomeView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(spacing: 14) {
+                LazyVStack(spacing: 14) {
                     HomeWeekSummaryCard()
                     SectionCard(model.loc("Alle Daten von \(model.activeProfile.name)", "All data for \(model.activeProfile.name)")) {
                         HStack {
@@ -23,7 +23,7 @@ struct ProfileHomeView: View {
                     }
                     SectionCard(model.loc("Daten und Funktionen", "Data and features")) {
                         ForEach(BodyRoute.simple.filter { $0 != .share && $0 != .weather }, id: \.self) { route in
-                            NavigationLink { route.destination } label: {
+                            NavigationLink(value: route) {
                                 Text(title(route)).frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 8)
                             }
                         }
@@ -31,6 +31,7 @@ struct ProfileHomeView: View {
                 }.padding(16)
             }
             .background(Theme.bg)
+            .navigationDestination(for: BodyRoute.self) { $0.destination }
             .navigationTitle(model.activeProfile.name)
             .toolbar { ToolbarItem(placement: .topBarLeading) { ProfileSwitcherButton() } }
         }
@@ -62,16 +63,12 @@ struct ProfileHomeView: View {
 
 struct HomeWeekSummaryCard: View {
     @Environment(AppModel.self) private var model
-    private var anchor: Date { model.summaryAnchor }
-    private var window: SummaryWindow { SummaryWindow(period: .week, anchor: anchor) }
-    private var reports: [PeriodMetricSummary] {
-        model.periodMetrics.map { PeriodSummaries.summarize($0, in: window) }.filter { !$0.samples.isEmpty }
-    }
-    private var primary: PeriodMetricSummary? {
-        reports.first { $0.id == "sleep" } ?? reports.first { $0.id == "weight" } ?? reports.first
-    }
     var body: some View {
-        SectionCard(model.loc("Wochenansicht", "Weekly view")) {
+        let anchor = model.summaryAnchor
+        let window = SummaryWindow(period: .week, anchor: anchor)
+        let reports = model.periodMetrics.map { PeriodSummaries.summarize($0, in: window) }.filter { !$0.samples.isEmpty }
+        let primary = reports.first { $0.id == "sleep" } ?? reports.first { $0.id == "weight" } ?? reports.first
+        return SectionCard(model.loc("Wochenansicht", "Weekly view")) {
             Text(window.firstKey + " – " + window.lastKey).font(.headline)
             if DayKey.string(from: anchor) < DayKey.today() {
                 Label(model.loc("Historischer Rückblick · letzte eigene Messwerte \(DayKey.string(from: anchor))", "Historical review · last personal measurements \(DayKey.string(from: anchor))"), systemImage: "clock")

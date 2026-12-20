@@ -27,6 +27,7 @@ struct VitalCockpitApp: App {
                 .onChange(of: scenePhase) { _, phase in
                     switch phase {
                     case .background:
+                        model.profileStore.flushPendingSaves()
                         model.persistLiveData()
                         model.scheduleBackgroundRefresh()
                     case .active:

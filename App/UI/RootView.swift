@@ -8,7 +8,6 @@ struct RootView: View {
         Group {
             if model.onboarded {
                 MainTabs()
-                    .id(model.activeProfileID)
             } else {
                 OnboardingView()
             }
@@ -46,12 +45,15 @@ struct MainTabs: View {
                 if model.isDeviceProfileActive { DashboardView() }
                 else { ProfileHomeView() }
             }
+                .id(model.activeProfileID)
                 .tabItem { Label(model.loc("Heute", "Today"), systemImage: "gauge.with.needle") }
                 .tag(AppTab.today)
             DeviceProfileGate { LiveView() }
+                .id(model.activeProfileID)
                 .tabItem { Label("Live", systemImage: "heart.circle.fill") }
                 .tag(AppTab.live)
             BodyView()
+                .id(model.activeProfileID)
                 .tabItem { Label(model.loc("Körper", "Body"), systemImage: "figure.stand") }
                 .tag(AppTab.body)
             Group {
@@ -64,9 +66,11 @@ struct MainTabs: View {
                     }
                 }
             }
+                .id(model.activeProfileID)
                 .tabItem { Label("Coach", systemImage: "bubble.left.and.text.bubble.right.fill") }
                 .tag(AppTab.coach)
             SettingsView()
+                .id(model.activeProfileID)
                 .tabItem { Label(model.loc("Mehr", "More"), systemImage: "gearshape.fill") }
                 .tag(AppTab.more)
         }

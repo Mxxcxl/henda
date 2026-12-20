@@ -47,7 +47,8 @@ public struct BodyMergeSummary: Sendable, Equatable {
 
 /// JSON-Speicher für Körper-Daten (Application Support/…/body.json).
 public final class BodyStore {
-    public private(set) var file = BodyFile()
+    public private(set) var file = BodyFile() { didSet { revision &+= 1 } }
+    public private(set) var revision: UInt64 = 0
     public let fileURL: URL
 
     public init(directory: URL, filename: String = "body.json") {

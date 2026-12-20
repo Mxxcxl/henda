@@ -7,6 +7,8 @@ public final class ProfileStore {
     public private(set) var file = ProfilesFile()
     public let directory: URL
     public let fileURL: URL
+    private let writeQueue = DispatchQueue(label: "de.vitalcockpit.profiles.persistence", qos: .utility)
+    private var bodyStores: [String: BodyStore] = [:]
 
     public init(directory: URL, filename: String = "profiles.json") {
         try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
@@ -18,7 +20,8 @@ public final class ProfileStore {
     public var exists: Bool { FileManager.default.fileExists(atPath: fileURL.path) }
 
     public func load() {
-        guard let data = try? Data(contentsOf: fileURL) else { return }
+        bodyStores.removeAll()
+        guard let data = writeQueue.sync(execute: { try? Data(contentsOf: fileURL) }) else { return }
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601
         if let decoded = try? decoder.decode(ProfilesFile.self, from: data) {
@@ -32,8 +35,21 @@ public final class ProfileStore {
         encoder.dateEncodingStrategy = .iso8601
         encoder.outputFormatting = [.sortedKeys, .prettyPrinted]
         guard let data = try? encoder.encode(file) else { return false }
-        return (try? data.write(to: fileURL, options: .atomic)) != nil
+        return writeQueue.sync { (try? data.write(to: fileURL, options: .atomic)) != nil }
     }
+
+    /// Auswahl darf die Oberfläche nicht auf eine synchrone Dateischreiboperation warten lassen.
+    /// Alle Schreibwege benutzen dieselbe Queue: ein späteres Profil-Edit bleibt immer neuer.
+    private func saveDeferred() {
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .iso8601
+        encoder.outputFormatting = [.sortedKeys, .prettyPrinted]
+        guard let data = try? encoder.encode(file) else { return }
+        let url = fileURL
+        writeQueue.async { try? data.write(to: url, options: .atomic) }
+    }
+
+    public func flushPendingSaves() { writeQueue.sync {} }
 
     public static func bodyFileName(for profile: PersonProfile) -> String {
         if profile.isThisDevice { return "body.json" }
@@ -81,6 +97,7 @@ public final class ProfileStore {
     @discardableResult
     public func delete(id: String) -> Bool {
         guard let profile = file.profiles.first(where: { $0.id == id }), !profile.isThisDevice else { return false }
+        bodyStores.removeValue(forKey: Self.bodyFileName(for: profile))
         file.profiles.removeAll { $0.id == id }
         try? FileManager.default.removeItem(at: directory.appendingPathComponent(Self.bodyFileName(for: profile)))
         if file.activeID == id { file.activeID = deviceProfile?.id ?? file.profiles.first?.id }
@@ -88,14 +105,18 @@ public final class ProfileStore {
         return true
     }
 
-    public func setActive(id: String) {
+    public func setActive(id: String, persistImmediately: Bool = true) {
         guard file.profiles.contains(where: { $0.id == id }) else { return }
         file.activeID = id
-        save()
+        if persistImmediately { save() } else { saveDeferred() }
     }
 
     public func bodyStore(for profile: PersonProfile) -> BodyStore {
-        BodyStore(directory: directory, filename: Self.bodyFileName(for: profile))
+        let filename = Self.bodyFileName(for: profile)
+        if let cached = bodyStores[filename] { return cached }
+        let store = BodyStore(directory: directory, filename: filename)
+        bodyStores[filename] = store
+        return store
     }
 
     /// Profil zu einem importierten Bündel finden: gleiche ID, sonst gleicher Name.

@@ -6,6 +6,19 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+### iPhone 0.5.2: flüssigere Profilwechsel und Ansichten
+
+- Bereits geladene Körperdaten, Laborverläufe, Dokumentlisten und Ernährungs-/Trainingsdateien
+  bleiben pro Profil im Speicher. Änderungen und Löschungen invalidieren den passenden Cache.
+- Wochenstatistiken werden pro Datenstand wiederverwendet; Kalendergrenzen werden einmal
+  statt für jeden einzelnen Messpunkt berechnet.
+- Der Profilwechsel erhält den Tab-Controller, setzt persönliche Ansichten aber weiterhin zurück.
+  Die Auswahl wird in einer geordneten Hintergrund-Queue gespeichert.
+- Lange Seiten erstellen zunächst ihre sichtbaren Karten. Profil-Exporte werden erst beim
+  tatsächlichen Teilen serialisiert.
+- Neue Modell- und Oberflächentests prüfen wiederholte Wechsel, Datenänderungen und Trennung.
+
+
 ### iPhone 0.5.1: persönliche Daten und lesbare Rückblicke
 
 - Alle gespeicherten Befunde und Funktionen bleiben auch in Familienprofilen erreichbar.

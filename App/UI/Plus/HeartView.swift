@@ -12,7 +12,7 @@ struct HeartView: View {
         ZStack {
             Theme.bg.ignoresSafeArea()
             ScrollView {
-                VStack(spacing: 14) {
+                LazyVStack(spacing: 14) {
                     header(report)
                     ForEach(report.alerts, id: \.self) { alert in alertCard(alert) }
                     metricsGrid(report)

@@ -31,7 +31,7 @@ extension AppModel {
     var personHeight: Double? { isDeviceProfileActive ? heightCm : activeProfile.heightCm }
     var personWeight: Double? { latestWeight ?? (isDeviceProfileActive ? weightKg : activeProfile.weightKg) }
 
-    var labSeries: [LabSeries] { LabTrends.series(bodyFile.labs) }
+    var labSeries: [LabSeries] { bodyPresentation.series }
 
     private func profileArchiveURL(_ name: String) -> URL {
         let safe = activeProfileID.addingPercentEncoding(withAllowedCharacters: CharacterSet.alphanumerics.union(CharacterSet(charactersIn: "-"))) ?? activeProfileID
@@ -42,11 +42,17 @@ extension AppModel {
         get {
             if isDeviceProfileActive { return trainingFile }
             _ = profileArchiveRevision
-            return Self.loadJSON(profileArchiveURL("training")) ?? TrainingFile()
+            if let cached = performanceCache.training[activeProfileID] { return cached }
+            let loaded: TrainingFile = Self.loadJSON(profileArchiveURL("training")) ?? TrainingFile()
+            performanceCache.training[activeProfileID] = loaded
+            return loaded
         }
         set {
             if isDeviceProfileActive { trainingFile = newValue; saveTraining() }
-            else { Self.saveJSON(newValue, to: profileArchiveURL("training")); profileArchiveRevision += 1 }
+            else {
+                performanceCache.training[activeProfileID] = newValue
+                Self.saveJSON(newValue, to: profileArchiveURL("training")); profileArchiveRevision += 1
+            }
         }
     }
 
@@ -54,11 +60,18 @@ extension AppModel {
         get {
             if isDeviceProfileActive { return nutritionFile }
             _ = profileArchiveRevision
-            return Self.loadJSON(profileArchiveURL("nutrition")) ?? NutritionFile()
+            if let cached = performanceCache.nutrition[activeProfileID] { return cached }
+            let loaded: NutritionFile = Self.loadJSON(profileArchiveURL("nutrition")) ?? NutritionFile()
+            performanceCache.nutrition[activeProfileID] = loaded
+            return loaded
         }
         set {
             if isDeviceProfileActive { nutritionFile = newValue; saveNutrition() }
-            else { Self.saveJSON(newValue, to: profileArchiveURL("nutrition")); profileArchiveRevision += 1 }
+            else {
+                performanceCache.nutrition[activeProfileID] = newValue
+                performanceCache.nutritionRevisions[activeProfileID, default: 0] &+= 1
+                Self.saveJSON(newValue, to: profileArchiveURL("nutrition")); profileArchiveRevision += 1
+            }
         }
     }
 
@@ -89,7 +102,7 @@ extension AppModel {
 
     func switchProfile(to id: String) {
         guard id != activeProfileID, profiles.contains(where: { $0.id == id }) else { return }
-        profileStore.setActive(id: id)
+        profileStore.setActive(id: id, persistImmediately: false)
         activeProfileID = id
         loadBodyForActiveProfile()
         bodyPath = []
@@ -123,6 +136,7 @@ extension AppModel {
     func deleteProfile(id: String) {
         try? FileManager.default.removeItem(at: askURL(for: id))
         guard profileStore.delete(id: id) else { return }
+        performanceCache.removeProfile(id)
         profiles = profileStore.profiles
         if activeProfileID == id || !profiles.contains(where: { $0.id == activeProfileID }) {
             activeProfileID = profileStore.active?.id ?? deviceProfile?.id ?? ""
@@ -170,11 +184,9 @@ extension AppModel {
     }
 
     /// Profil-Datei der aktiven Person (enthält Gesundheitsdaten – nur bewusst teilen).
-    var activeProfileExport: ShareJSON {
-        let bundle = ProfileBundle(profile: activeProfile, labs: bodyFile.labs, body: bodyFile.body, dna: bodyFile.dna,
-                                   notes: bodyFile.notes.isEmpty ? nil : bodyFile.notes)
+    var activeProfileExport: ShareProfile {
         let slug = LabCatalog.normalize(activeProfile.name)
-        return ShareJSON(data: bundle.encoded(), fileName: "henda-profil-\(slug.isEmpty ? "person" : slug)-\(DayKey.today()).json")
+        return ShareProfile(profile: activeProfile, body: bodyFile, fileName: "henda-profil-\(slug.isEmpty ? "person" : slug)-\(DayKey.today()).json")
     }
 
     /// Datei, die iOS an Henda übergibt (Dateien, AirDrop, Mail): einlesen, Ergebnis anzeigen, zum Körper-Tab.
@@ -286,6 +298,7 @@ struct ProfileSwitcherButton: View {
             .padding(.vertical, 3)
             .background(Capsule().fill(Color.white.opacity(0.08)))
         }
+        .accessibilityIdentifier("profile-switcher")
         .accessibilityLabel(model.loc("Profil: \(model.activeProfile.name). Wechseln", "Profile: \(model.activeProfile.name). Switch"))
         .sheet(isPresented: $showProfiles) {
             NavigationStack { ProfilesView(inSheet: true) }

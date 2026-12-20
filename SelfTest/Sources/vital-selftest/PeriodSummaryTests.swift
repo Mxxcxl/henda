@@ -58,4 +58,26 @@ func runPeriodSummaryTests() {
     let labSeries = LabTrends.series(store.file.labs)
     check(labSeries.count == 1 && labSeries[0].points.count == 2 && abs(labSeries[0].points[0].value - 25) < 0.01 && abs(labSeries[0].points[0].refMin! - 20) < 0.01, "Laborverlauf erhält alle Befunde und rechnet Einheit und Referenz zusammen um")
     try? FileManager.default.removeItem(at: folder)
+    let profileDirectory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    let profiles = ProfileStore(directory: profileDirectory)
+    let first = PersonProfile(id: "cache-a", name: "Synthetic A")
+    let second = PersonProfile(id: "cache-b", name: "Synthetic B")
+    profiles.upsert(first); profiles.upsert(second)
+    let firstStore = profiles.bodyStore(for: first)
+    let revisionBefore = firstStore.revision
+    firstStore.addLab(LabEntry(id: "cached-reading", date: "2026-03-01", key: "ldl", value: 100))
+    check(profiles.bodyStore(for: first) === firstStore, "Profilwechsel verwendet denselben geladenen BodyStore statt erneut JSON zu lesen")
+    check(firstStore.revision > revisionBefore && profiles.bodyStore(for: first).file.labs.count == 1, "Neue Messungen verändern den Cache-Datenstand sofort")
+    check(profiles.bodyStore(for: second) !== firstStore && profiles.bodyStore(for: second).file.labs.isEmpty, "Profil-Caches bleiben vollständig voneinander getrennt")
+    profiles.setActive(id: first.id, persistImmediately: false)
+    profiles.setActive(id: second.id, persistImmediately: false)
+    var edited = second; edited.notes = "Synthetic edit after selection"
+    profiles.upsert(edited)
+    profiles.flushPendingSaves()
+    let reopened = ProfileStore(directory: profileDirectory)
+    check(reopened.active?.id == second.id && reopened.active?.notes == edited.notes, "Asynchrones Speichern der Auswahl überschreibt spätere Profiländerungen nicht")
+    _ = profiles.delete(id: first.id); profiles.upsert(first)
+    check(profiles.bodyStore(for: first) !== firstStore && profiles.bodyStore(for: first).file.labs.isEmpty, "Gelöschte Profile behalten keine alten Messungen im Cache")
+    try? FileManager.default.removeItem(at: profileDirectory)
+
 }

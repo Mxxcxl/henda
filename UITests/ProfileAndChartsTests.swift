@@ -70,8 +70,25 @@ final class ProfileAndChartsTests: XCTestCase {
     func testWeeklyViewOnMainScreen() {
         let app = open("heute", parent: true)
         XCTAssertTrue(app.staticTexts["WOCHENANSICHT"].waitForExistence(timeout: 20))
+        for _ in 0..<3 where !app.staticTexts["DATEN UND FUNKTIONEN"].isHittable { app.swipeUp() }
         XCTAssertTrue(app.staticTexts["DATEN UND FUNKTIONEN"].exists)
         XCTAssertFalse(app.staticTexts["stat-Recovery"].exists)
+    }
+
+    func testRepeatedProfileSwitchesRemainResponsiveAndIsolated() {
+        let app = open("heute")
+        let switcher = app.buttons["profile-switcher"].firstMatch
+        XCTAssertTrue(switcher.waitForExistence(timeout: 20))
+        for _ in 0..<3 {
+            switcher.tap()
+            app.buttons["Papa (Demo)"].tap()
+            XCTAssertTrue(app.navigationBars["Papa (Demo)"].waitForExistence(timeout: 3))
+            XCTAssertFalse(app.descendants(matching: .any)["stat-Recovery"].exists)
+            switcher.tap()
+            app.buttons.matching(NSPredicate(format: "label ENDSWITH %@", " · iPhone")).firstMatch.tap()
+            XCTAssertTrue(app.staticTexts["WOCHENANSICHT"].waitForExistence(timeout: 3))
+            XCTAssertFalse(app.navigationBars["Papa (Demo)"].exists)
+        }
     }
 
     func testLongDoctorTextIsReadable() {

@@ -200,6 +200,9 @@ final class AppModel {
     var profiles: [PersonProfile] = []
     var activeProfileID = ""
     var profileArchiveRevision = 0
+    var summaryCalculationRevision: UInt64 = 0
+    var nutritionRevision: UInt64 = 0
+    @ObservationIgnored var performanceCache = AppPerformanceCache()
     /// „KI fragen“: Verlauf je Profil (nur im Speicher und in ai-chat-<id>.json).
     var askMessages: [CoachMessage] = []
     var askBusy = false
@@ -223,9 +226,9 @@ final class AppModel {
     /// Deep-Link mit „#gross“: die Zielansicht öffnet ihr Diagramm direkt im Vollbild.
     var expandOnOpen = false
     let auth = GoogleAuth()
-    private(set) var strainResults: [String: StrainResult] = [:]
-    private(set) var sleepAnalyses: [String: SleepAnalysis] = [:]
-    private(set) var recoveryResults: [String: RecoveryResult] = [:]
+    private(set) var strainResults: [String: StrainResult] = [:] { didSet { summaryCalculationRevision &+= 1 } }
+    private(set) var sleepAnalyses: [String: SleepAnalysis] = [:] { didSet { summaryCalculationRevision &+= 1 } }
+    private(set) var recoveryResults: [String: RecoveryResult] = [:] { didSet { summaryCalculationRevision &+= 1 } }
     private(set) var ageResults: [String: AgeResult] = [:]
     private(set) var journalInsights: [FactorInsight] = []
     /// Observabler Spiegel der Journal-Einträge. JournalStore ist eine normale
@@ -268,7 +271,7 @@ final class AppModel {
     /// Trainingsziel, Kraft-Routinen und Protokolle (training.json).
     var trainingFile = TrainingFile()
     /// Ernährungs-Einträge (nutrition.json).
-    var nutritionFile = NutritionFile()
+    var nutritionFile = NutritionFile() { didSet { nutritionRevision &+= 1 } }
     /// Gewählter Ort fürs Wetter (nil = noch keiner).
     var weatherPlace: WeatherPlace?
     var weather: WeatherReport?

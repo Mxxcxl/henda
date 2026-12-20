@@ -102,7 +102,7 @@ struct BodyView: View {
                 Theme.bg.ignoresSafeArea()
                 ScrollViewReader { proxy in
                     ScrollView {
-                        VStack(spacing: 14) {
+                        LazyVStack(spacing: 14) {
                             OtherProfileBanner()
                             quickLinks
                             if importing { importingBanner }

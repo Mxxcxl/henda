@@ -14,7 +14,10 @@ extension AppModel {
     }
     var profileDocuments: [ProfileDocument] {
         let manifest = profileDocumentsDirectory.appendingPathComponent("index.json")
-        return (Self.loadJSON(manifest) as [ProfileDocument]?) ?? []
+        if let cached = performanceCache.documents[activeProfileID] { return cached }
+        let loaded = (Self.loadJSON(manifest) as [ProfileDocument]?) ?? []
+        performanceCache.documents[activeProfileID] = loaded
+        return loaded
     }
     func documentURL(_ document: ProfileDocument) -> URL? {
         let root = profileDocumentsDirectory.resolvingSymlinksInPath()
