@@ -141,6 +141,12 @@ function ring(fraction, { size = 120, stroke = 10, label = '', sub = '', color =
 
 export function hub() {
   const tiles = [
+    ['labor', 'Laborwerte', 'Verlauf & Vergleich', 'pulse'],
+    ['alter', 'Henda-Alter', '9 Werte, Tempo', 'trophy'],
+    ['schlafdetail', 'Schlaf im Detail', 'Phasen, Puls, Zoom', 'moon'],
+    ['schlafplan', 'Schlafplaner', 'Bedarf & Bettzeit', 'moon'],
+    ['essen', 'Essensplan', 'Nach Laborwerten', 'fork'],
+    ['ki', 'KI fragen', 'Gemini mit Profil', 'pulse'],
     ['training', 'Training', 'Plan & Intervalle', 'run'],
     ['ernaehrung', 'Ernährung', 'Essen & Ziele', 'fork'],
     ['schlaf', 'Schlafwert', 'Nacht & Bedarf', 'moon'],

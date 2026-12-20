@@ -14,6 +14,12 @@ import * as A from './apple.js';
 import { CONFIG } from './config.js';
 import { authorizeUrl as pulsoidAuthorizeUrl, tokenFromRedirect } from './pulsoid.js';
 import * as PV from './plusview.js';
+import * as SU from './syncui.js';
+import * as PF from './profilview.js';
+import * as CH from './chart.js';
+import * as V5 from './v05.js';
+import { interpretDNA } from './health.js';
+import * as PR from './profiles.js';
 
 // ---------- Hilfen ----------
 
@@ -1024,6 +1030,8 @@ function viewMehr() {
       </details>
     </section>
 
+    ${SU.card()}
+
     <section class="card stack" style="gap:10px">
       <h2 class="sec" style="margin:0">Daten</h2>
       <div class="small muted">Alles liegt nur in diesem Browser auf diesem Gerät: ${store.minutes.keys().length} Tage Puls, ${store.sessions.all().length} Sitzungen. Löschst du die Browserdaten (oder die Home-Bildschirm-App), ist es weg – vorher „Als Datei sichern“.</div>
@@ -1037,10 +1045,10 @@ function viewMehr() {
 }
 
 const VIEWS = {
-  heute: () => Hx.viewHeute(S.settings, profile()),
+  heute: () => SU.statusChip() + Hx.viewHeute(S.settings, profile()),
   live: viewLive,
   stress: viewStress,
-  koerper: () => K.view(S.settings, PV.hub()),
+  koerper: () => K.view(S.settings, PF.chips() + PV.hub()),
   coach: viewCoach,
   mehr: viewMehr,
   // Unterseiten ohne eigenen Tab
@@ -1055,10 +1063,18 @@ const VIEWS = {
   wetter: PV.viewWetter,
   erfolge: PV.viewErfolge,
   schlaf: PV.viewSchlaf,
+  profil: PF.viewProfil,
+  labor: PF.viewLabor,
+  marker: PF.viewMarker,
+  alter: V5.viewAlter,
+  schlafdetail: V5.viewSchlafDetail,
+  schlafplan: V5.viewSchlafplan,
+  essen: V5.viewEssen,
+  ki: V5.viewKI,
 };
 const TAB_IDS = TABS.map((t) => t[0]);
-const PARENT = { atmen: 'stress', laufband: 'live', trends: 'heute', bericht: 'heute', training: 'koerper', player: 'koerper', kraft: 'koerper', ernaehrung: 'koerper', wetter: 'koerper', erfolge: 'koerper', schlaf: 'koerper' };
-const TAB_LABEL = Object.fromEntries(TABS.map((t) => [t[0], t[1]]));
+const PARENT = { ...PF.PARENTS, ...V5.PARENTS, atmen: 'stress', laufband: 'live', trends: 'heute', bericht: 'heute', training: 'koerper', player: 'koerper', kraft: 'koerper', ernaehrung: 'koerper', wetter: 'koerper', erfolge: 'koerper', schlaf: 'koerper' };
+const TAB_LABEL = { ...Object.fromEntries(TABS.map((t) => [t[0], t[1]])), labor: 'Laborwerte', profil: 'Profile' };
 
 /** Feld im Hauptbereich, in dem gerade getippt wird (Text, Zahl, Auswahl), sonst null. */
 function focusedField() {
@@ -1088,7 +1104,8 @@ function render() {
   const main = $('#main');
   const keep = focusedField();
   const sub = !TAB_IDS.includes(S.view);
-  const backTo = sub ? (S.prevView && S.prevView !== S.view ? S.prevView : PARENT[S.view]) : null;
+  const up = PARENT[S.view];
+  const backTo = sub ? (up && !TAB_IDS.includes(up) ? up : S.prevView && S.prevView !== S.view ? S.prevView : up) : null;
   // Animation nur beim ersten Zeichnen nach einem Seitenwechsel (das Neuzeichnen direkt danach zählt mit).
   main.classList.toggle('enter', Date.now() - (S.enterAt || 0) < 120);
   main.innerHTML = (sub ? Hx.backButton(backTo, TAB_LABEL[backTo] || 'Zurück') : '') + VIEWS[S.view]();
@@ -1106,7 +1123,8 @@ function render() {
     }
   }
   $('#alert').innerHTML = S.alert ? `<div class="banner err" role="alert">${esc(S.alert)} <button class="btn" style="min-height:32px;margin-left:8px" data-act="alert-close">OK</button></div>` : '';
-  const active = sub ? PARENT[S.view] : S.view;
+  let active = S.view;
+  while (!TAB_IDS.includes(active) && PARENT[active]) active = PARENT[active];
   document.querySelectorAll('nav.tabs button').forEach((b) => b.setAttribute('aria-current', b.dataset.view === active ? 'page' : 'false'));
   if (S.view === 'coach') {
     const chat = $('#chat');
@@ -1400,7 +1418,7 @@ const actions = {
     setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   },
   wipe: () => {
-    if (!confirm('Wirklich alle Daten dieser Web-App auf diesem Gerät löschen? Das lässt sich nicht rückgängig machen.')) return;
+    if (!confirm('Wirklich alle Daten dieser Web-App auf diesem Gerät löschen? Das lässt sich nicht rückgängig machen. Der Sync wird dabei ausgeschaltet; was in Google Drive liegt, bleibt dort (unter „Sync & Backup“ löschbar, solange Sync an ist).')) return;
     store.wipeAll();
     S.settings = store.settings.get();
     S.coach.messages = [];
@@ -1449,6 +1467,9 @@ const actions = {
   ...K.actions,
   ...Hx.actions,
   ...PV.actions,
+  ...SU.actions,
+  ...PF.actions,
+  ...V5.actions,
 };
 
 function bind() {
@@ -1463,6 +1484,12 @@ function bind() {
     render();
   });
   document.body.addEventListener('change', (ev) => {
+    const pf = ev.target.closest('[data-pf]');
+    if (pf) {
+      PF.onChange(pf);
+      if (pf.type === 'checkbox' || pf.tagName === 'SELECT' || pf.type === 'date') render();
+      return;
+    }
     const el = ev.target.closest('[data-set]');
     if (!el) return;
     const key = el.dataset.set;
@@ -1488,6 +1515,14 @@ function bind() {
       render();
       return;
     }
+    if (el.dataset.import === 'labcsv' || el.dataset.import === 'profilefile') {
+      await PF.importFile(el.dataset.import, files[0]);
+      return;
+    }
+    if (el.dataset.import === 'syncfile') {
+      await SU.importFile(files[0]);
+      return;
+    }
     if (el.dataset.import === 'backup') {
       await restoreBackup(files[0]);
       render();
@@ -1504,15 +1539,29 @@ function bind() {
     (ev) => {
       K.rememberOpen(ev.target);
       Hx.rememberOpen(ev.target);
+      SU.rememberOpen(ev.target);
+      PF.rememberOpen(ev.target);
     },
     true,
   );
   document.body.addEventListener('input', (ev) => {
     if (ev.target.dataset?.set === 'pulsoidToken') S.settings = store.settings.set({ pulsoidToken: cleanToken(ev.target.value) });
     if (ev.target.id === 'coach-input') S.coach.draft = ev.target.value;
+    V5.onInput(ev.target);
     if (ev.target.id === 'doctor-notes') store.notes.set(ev.target.value);
   });
-  document.body.addEventListener('submit', (ev) => {
+  document.body.addEventListener('submit', async (ev) => {
+    if (/^sync-/.test(ev.target.dataset.form || '')) {
+      ev.preventDefault();
+      await SU.submit(ev.target);
+      render();
+      return;
+    }
+    if (ev.target.dataset.form === 'ki') {
+      ev.preventDefault();
+      V5.askKI(document.getElementById('ki-input')?.value || '');
+      return;
+    }
     if (ev.target.dataset.form !== 'coach') return;
     ev.preventDefault();
     sendCoach($('#coach-input').value);
@@ -1552,6 +1601,47 @@ function bind() {
   }
 }
 
+/** Das Profil „auf diesem Gerät“ speist weiter die bisherigen Einstellungen (Alter, Geschlecht, Größe, Gewicht). */
+function profileToSettings(p, key) {
+  if (!p?.isThisDevice) return;
+  const patch = {};
+  if (key === 'sex') patch.sex = p.sex;
+  if (key === 'heightCm' && p.heightCm) patch.heightCm = p.heightCm;
+  if (key === 'weightKg' && p.weightKg) patch.weightKg = p.weightKg;
+  if (key === 'ageYears' && p.ageYears > 0) patch.age = p.ageYears;
+  if (key === 'birthday') {
+    const d = /^(\d{4})-(\d{2})-(\d{2})$/.exec(p.birthday || '');
+    if (d) {
+      const now = new Date();
+      let age = now.getFullYear() - Number(d[1]);
+      if (now.getMonth() + 1 < Number(d[2]) || (now.getMonth() + 1 === Number(d[2]) && now.getDate() < Number(d[3]))) age -= 1;
+      if (age > 0 && age < 120) patch.age = age;
+    }
+  }
+  if (Object.keys(patch).length) {
+    S.settings = store.settings.set(patch);
+    S.refCache = null;
+    S.restCache = null;
+  }
+}
+
+/** Neu zeichnen, sobald niemand tippt oder tippt (für Ergebnisse, die später ankommen). */
+let renderTimer = null;
+function renderSoon() {
+  clearTimeout(renderTimer);
+  if (userBusy()) renderTimer = setTimeout(renderSoon, 500);
+  else render();
+}
+
+/** Nach einem Sync, der lokale Daten geändert hat: Zwischenstände neu laden. */
+function reloadFromStorage() {
+  S.settings = store.settings.get();
+  S.coach.messages = store.coach.all();
+  S.refCache = null;
+  S.restCache = null;
+  renderSoon();
+}
+
 function init() {
   $('#tabs').innerHTML = TABS.map(([v, label, icon]) => `<button data-view="${v}" aria-current="false">${icon}${label}</button>`).join('');
   const v = location.hash.slice(1);
@@ -1566,6 +1656,40 @@ function init() {
     settings: () => S.settings,
     log: (t) => log(t, '#F2F2F2'),
   });
+  PF.setup({ render, go, onProfileChange: profileToSettings, onSwitch: () => (S.refCache = null) });
+  CH.bind(document);
+  V5.setup({
+    render: renderSoon,
+    go,
+    chips: () => PF.chips(),
+    days: () => In.mergeDays(store.health.data().days, googleDays(), store.apple.days()),
+    google: googleDays,
+    hrDay: (key) => dayMinutes(key),
+    hrBetween: (a, b) => {
+      const keys = new Set([C.dayKey(a), C.dayKey(b)]);
+      return [...keys].flatMap((k) => dayMinutes(k)).filter((x) => x.t >= a && x.t <= b).sort((x, y) => x.t - y.t);
+    },
+    settings: () => S.settings,
+    workouts: () => store.health.data().workouts || [],
+    body: () => store.health.body(),
+    treadmill: () => store.treadmill.all(),
+    strainToday: () => {
+      const list = dayMinutesWithPending(C.dayKey(Date.now()));
+      if (list.length < 30) return null;
+      const acc = C.newAccumulator();
+      const p = profile();
+      list.forEach((s) => C.accumulate(acc, s.bpm, s.t, p));
+      return C.accStrain(acc);
+    },
+    dnaFindings: (pid) => {
+      const dna = PR.dnaOf(localStorage, pid);
+      return dna?.genotypes ? interpretDNA(dna.genotypes) : [];
+    },
+    restingHR: () => restingInfo().value,
+    maxHR: () => profile().maxHR,
+    defaultModel: CONFIG.geminiModel,
+  });
+  SU.setup({ render: renderSoon, onData: reloadFromStorage, clientId: googleClientId });
   bind();
   PV.bind();
   S.enterAt = Date.now();

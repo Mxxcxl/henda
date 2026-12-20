@@ -171,14 +171,19 @@ export async function askClaude(key, history, ctx) {
  * Ehrlich: Außerhalb von EWR/Schweiz/UK darf Google Gratis-Anfragen zum Training nutzen.
  */
 export async function askGemini(key, model, history, ctx) {
+  return askGeminiWith(key, model, history, `${SYSTEM}\n\nDeine Werte (Stand ${new Date().toLocaleString('de-DE')}):\n${facts(ctx)}`);
+}
+
+/** Gemini mit eigener Systemanweisung (auch für „KI fragen“ mit Profilkontext). */
+export async function askGeminiWith(key, model, history, systemText, fetchFn = (...a) => fetch(...a)) {
   const m = String(model || 'gemini-3.8-flash').trim().replace(/^models\//, '');
   let res;
   try {
-    res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m)}:generateContent`, {
+    res = await fetchFn(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m)}:generateContent`, {
       method: 'POST',
       headers: { 'x-goog-api-key': key.trim(), 'content-type': 'application/json' },
       body: JSON.stringify({
-        systemInstruction: { parts: [{ text: `${SYSTEM}\n\nDeine Werte (Stand ${new Date().toLocaleString('de-DE')}):\n${facts(ctx)}` }] },
+        systemInstruction: { parts: [{ text: systemText }] },
         contents: alternating(history).map((x) => ({ role: x.role === 'assistant' ? 'model' : 'user', parts: [{ text: x.text }] })),
         generationConfig: { maxOutputTokens: 8192 },
       }),

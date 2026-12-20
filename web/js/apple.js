@@ -104,6 +104,7 @@ export function parseAppleText(text) {
   const per = {}; // key → {rhr:[], hrv:[], …}
   const sums = {}; // key → type → source → sum
   const sleep = {}; // key → source → [{start,end,stage}]
+  const naps = {}; // key → source → [{start,end,stage}]
   const hrMin = {}; // minute → [bpm]
   let used = 0;
   let skipped = 0;
@@ -125,6 +126,12 @@ export function parseAppleText(text) {
     if (type === 'sleep') {
       const stage = sleepStage(parts[2]);
       const key = nightKey(end);
+      if (stage && !key && end > start) {
+        // Nickerchen (Ende 12–18 Uhr): nur für die Schlaf-Detailseite merken (Web 1.6).
+        ((naps[dayKey(end)] ||= {})[source] ||= []).push({ start, end, stage });
+        used++;
+        continue;
+      }
       if (!stage || !key || end <= start) {
         skipped++;
         continue;
@@ -200,6 +207,16 @@ export function parseAppleText(text) {
     }
     d.onsetMin = minutesOfDay(best.asleep[0].start);
     d.wakeMin = minutesOfDay(Math.max(...best.asleep.map((s) => s.end)));
+    // Web 1.6: Phasen der Nacht kompakt [Startminute, Endminute, Code] für Hypnogramm/Schlafdetail.
+    d.sleepSegs = segCodes(best.segs);
+  }
+  for (const [k, bySource] of Object.entries(naps)) {
+    let best = null;
+    for (const segs of Object.values(bySource)) {
+      const total = segs.filter((s) => ASLEEP.has(s.stage)).reduce((a, s) => a + (s.end - s.start), 0);
+      if (!best || total > best.total) best = { total, segs };
+    }
+    if (best && best.total >= 10 * 60000) day(k).napSegs = segCodes(best.segs);
   }
   const minutes = {};
   for (const [m, list] of Object.entries(hrMin)) {
@@ -208,6 +225,15 @@ export function parseAppleText(text) {
   }
   for (const list of Object.values(minutes)) list.sort((a, b) => a[0] - b[0]);
   return { days, minutes, lines: lines.length, used, skipped, from: fin(from) ? from : null, to: fin(to) ? to : null };
+}
+
+const SEG_CODE = { deep: 'd', rem: 'r', core: 'l', asleep: 's', awake: 'w', inbed: 'b' };
+function segCodes(segs) {
+  return segs
+    .slice()
+    .sort((a, b) => a.start - b.start)
+    .map((s) => [Math.floor(s.start / 60000), Math.ceil(s.end / 60000), SEG_CODE[s.stage]])
+    .filter((s) => s[2] && s[1] > s[0]);
 }
 
 /** Neue Apple-Tage in vorhandene einfügen (neuere Werte gewinnen je Feld). */

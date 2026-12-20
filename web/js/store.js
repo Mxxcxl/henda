@@ -13,9 +13,15 @@ function read(key, fallback) {
   }
 }
 
+/** Meldet Änderungen (für den automatischen Sync, entprellt in syncui.js). */
+function changed(key) {
+  if (typeof window !== 'undefined' && typeof CustomEvent === 'function') window.dispatchEvent(new CustomEvent('vc-changed', { detail: key }));
+}
+
 function write(key, value) {
   try {
     localStorage.setItem(PREFIX + key, JSON.stringify(value));
+    changed(key);
     return true;
   } catch {
     return false; // Speicher voll oder privat-Modus
@@ -148,6 +154,7 @@ export const apple = {
   },
   clear() {
     ['apple.days', 'apple.meta', 'apple.minutes'].forEach((k) => localStorage.removeItem(PREFIX + k));
+    changed('apple');
   },
 };
 
@@ -179,6 +186,7 @@ export const health = {
   },
   clear() {
     ['health.data', 'health.dna', 'health.labs', 'health.body'].forEach((k) => localStorage.removeItem(PREFIX + k));
+    changed('health');
   },
 };
 
@@ -224,11 +232,14 @@ export const notes = {
 /** Zugangsdaten, die nie in eine Sicherungsdatei geschrieben werden. */
 export const SECRET_KEYS = ['claudeKey', 'geminiKey', 'pulsoidToken'];
 
+/** Gerätegebunden (Sync-Schlüssel, Drive-Token, Sync-Zustand): nie in eine Sicherungsdatei. */
+const deviceOnly = (k) => /^vc\.(sync|drive)\./.test(k) || k === 'vc.pulsoid.state';
+
 export function exportAll() {
   const out = { _app: 'Henda', _exported: new Date().toISOString() };
   for (let i = 0; i < localStorage.length; i++) {
     const k = localStorage.key(i);
-    if (k && k.startsWith(PREFIX) && k !== PREFIX + 'settings') out[k] = read(k.slice(PREFIX.length), null);
+    if (k && k.startsWith(PREFIX) && k !== PREFIX + 'settings' && !deviceOnly(k)) out[k] = read(k.slice(PREFIX.length), null);
   }
   const s = settings.get();
   const clean = { ...s };
@@ -245,7 +256,7 @@ export function exportAll() {
  */
 export function importAll(data) {
   if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error('Keine gültige Sicherungsdatei.');
-  const entries = Object.entries(data).filter(([k]) => typeof k === 'string' && k.startsWith(PREFIX) && k.length > PREFIX.length);
+  const entries = Object.entries(data).filter(([k]) => typeof k === 'string' && k.startsWith(PREFIX) && k.length > PREFIX.length && !deviceOnly(k));
   if (!entries.length) throw new Error('In der Datei stehen keine Daten dieser App.');
   const cur = settings.get();
   const keep = Object.fromEntries(SECRET_KEYS.map((k) => [k, cur[k] || '']));
