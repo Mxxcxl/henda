@@ -364,7 +364,7 @@ struct LabMarkerView: View {
                     RuleMark(x: .value("Auswahl", selected.day))
                         .foregroundStyle(Theme.textPrimary.opacity(0.35))
                         .lineStyle(StrokeStyle(lineWidth: 1, dash: [3, 3]))
-                        .annotation(position: .top, spacing: 4, overflowResolution: .init(x: .fit(to: .chart), y: .disabled)) {
+                        .annotation(position: .top, spacing: 4, overflowResolution: .init(x: .fit(to: .chart), y: .fit(to: .chart))) {
                             Text("\(selected.valueText) · \(Fmt.dayShort(selected.date))")
                                 .font(.caption2.weight(.semibold))
                                 .foregroundStyle(Theme.onAccent)

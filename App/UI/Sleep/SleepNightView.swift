@@ -303,6 +303,7 @@ struct SleepNightView: View {
             selectionRule()
         }
         .chartYScale(domain: lo...hi)
+        .padding(.top, 16)
         .overlay(alignment: .topLeading) {
             Text(d.heartRate.isEmpty ? model.loc("Kein Puls in dieser Zeit", "No heart rate in this period") : model.loc("Puls (bpm)", "Heart rate (bpm)"))
                 .font(.caption2).foregroundStyle(Theme.textSecondary)
@@ -322,6 +323,7 @@ struct SleepNightView: View {
             selectionRule()
         }
         .chartYScale(domain: .automatic(includesZero: false))
+        .padding(.top, 16)
         .overlay(alignment: .topLeading) {
             Text(model.loc("HRV (ms, Einzelmessungen der Uhr)", "HRV (ms, watch readings)")).font(.caption2).foregroundStyle(Theme.textSecondary)
         }
