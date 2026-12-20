@@ -192,8 +192,8 @@ Kurzfassung (Details in [`SETUP.md`](SETUP.md)):
 
 1. **Google Cloud:** eigenes Projekt, Google Health API aktivieren, OAuth-Client
    vom Typ iOS mit der Bundle-ID `de.vitalcockpit.app` (oder deiner eigenen).
-2. **Bauen:** `brew install xcodegen && xcodegen generate`, dann
-   `VitalCockpit.xcodeproj` in Xcode öffnen, Team wählen, auf dem iPhone starten.
+2. **Bauen mit Xcode (kostenlos):** `Tools/xcode.sh DEINE-TEAM-ID` → iPhone anschließen → ▶︎
+   (Details und 7-Tage-Grenze in [`SETUP.md`](SETUP.md)).
    Ohne Mac: IPA aus der CI per Sideloading installieren
    ([`SIDELOADING.md`](SIDELOADING.md)).
 3. **Live-Puls:** In der Google-Health-App beim Air „Herzfrequenz teilen“

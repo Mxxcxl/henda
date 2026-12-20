@@ -45,15 +45,34 @@ gemeinsamen Schlüssel.
 
 ## Teil 2: App bauen und installieren
 
+**Kurzweg (empfohlen):**
+
 ```bash
-brew install xcodegen
-xcodegen generate          # erzeugt VitalCockpit.xcodeproj aus project.yml
-open VitalCockpit.xcodeproj
+Tools/xcode.sh              # installiert xcodegen bei Bedarf, erzeugt und öffnet das Projekt
+Tools/xcode.sh ABCDE12345   # einmalig: deine Team-ID merken, dann musst du sie nie wieder wählen
 ```
 
-In Xcode: Schema **VitalCockpit** wählen → beim Ziel **VitalCockpit** und
-**VitalWidget** unter *Signing & Capabilities* dein Team wählen (kostenlose Apple-ID
-reicht) → iPhone anschließen → ▶︎.
+Team-ID finden: Xcode → *Einstellungen → Accounts* → deine Apple-ID hinzufügen →
+„Personal Team“ (kostenlos). Die ID steht nach einmaligem Wählen unter *Signing &
+Capabilities*. Sie landet nur in der Datei `.henda-team` (nicht im Repository).
+
+Dann: iPhone per Kabel anschließen → oben als Ziel wählen → ▶︎. Beim ersten Mal auf
+dem iPhone *Einstellungen → Allgemein → VPN & Geräteverwaltung* → deinem
+Entwicklerprofil vertrauen und *Datenschutz & Sicherheit → Entwicklermodus* einschalten.
+
+**Kostenlos heißt (ehrlich):**
+- Die App läuft nach **7 Tagen** ab. Dann iPhone anschließen und in Xcode erneut ▶︎ –
+  deine Daten bleiben erhalten. Kein Sideloadly mehr nötig.
+- Höchstens 3 eigene Apps gleichzeitig, 10 neue App-IDs pro Woche.
+- **Apple Health:** Unter *Signing & Capabilities* → *+ Capability* → **HealthKit**
+  hinzufügen. Soweit bekannt geht HealthKit auch mit kostenloser Apple-ID; meldet
+  Xcode einen Fehler, ohne HealthKit bauen (alles andere läuft). Nach `Tools/xcode.sh`
+  musst du die Capability neu hinzufügen.
+- Dauerhaft (1 Jahr) nur mit dem Apple Developer Program (99 €/Jahr).
+
+Manuell geht es weiter so: `brew install xcodegen && xcodegen generate &&
+open VitalCockpit.xcodeproj`, dann bei **VitalCockpit** und **VitalWidget** unter
+*Signing & Capabilities* dein Team wählen.
 
 > Mit kostenloser Apple-ID läuft die installierte App nach **7 Tagen** ab und muss neu
 > aus Xcode installiert werden. Ein bezahlter Developer-Account verlängert das auf ein

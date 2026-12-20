@@ -1,0 +1,31 @@
+# Henda – Kurzüberblick für Claude
+
+Gesundheits-App (WHOOP-/Bevel-ähnlich) in zwei Teilen. Sprache: Deutsch, ehrlich, keine Beschönigung.
+
+- **iPhone-App** (SwiftUI, iOS 17+): `App/` (UI, Live, Auth, Health), `Core/` (plattformneutrale Logik,
+  auch als Paket `VitalCore`), `VitalWidget/`, `Shared/`. Projekt aus `project.yml` (xcodegen).
+- **Web-App** (PWA, Vanilla-ES-Module): `web/` → GitHub Pages `https://mxxcxl.github.io/henda/`.
+
+## Bauen und testen
+- Swift-Selbsttests: `cd SelfTest && swift run vital-selftest` (macOS). In CI: `.github/workflows/tests.yml`.
+- Xcode lokal: `Tools/xcode.sh [TEAM-ID]` (erzeugt Projekt, merkt Team in `.henda-team`).
+- IPA unsigniert: `.github/workflows/ipa.yml` (zwei IPAs, eine mit HealthKit).
+- Web-Tests: `node --test web/test/*.test.mjs`. Deploy: Push auf `main` → `web.yml` → `gh-pages`.
+- Web-Version erhöhen: `VC_VERSION` in `web/index.html` **und** `VERSION` in `web/sw.js`, neue Dateien in `sw.js` FILES.
+
+## Feste Regeln
+- Keine Geheimnisse ins Repo (öffentlich!): Client-Secrets, API-Schlüssel, Tokens nie. Öffentliche Client-IDs nur in
+  `web/js/config.js` (Web) bzw. `Core/Live/Pulsoid.swift` (Pulsoid). Schlüssel nur auf dem Gerät (Keychain/localStorage).
+- Keine persönlichen Gesundheitsdaten (DNA, Laborwerte, Namen) im Repo, in Tests oder externen Anfragen – nur synthetische Daten.
+- Nicht umbenennen: Bundle-IDs `de.vitalcockpit.app(.widget)`, App-Group `group.de.vitalcockpit.app`,
+  Ordner/Ziel `VitalCockpit`, localStorage-Präfix `vc.`, URL-Schema `henda`.
+- Keine Modellnamen in Commits/Code. Kein Medizinprodukt – Werte als Schätzung kennzeichnen.
+- Vor der Arbeit `git fetch` und mit `main` abgleichen: Es haben schon parallele Sitzungen dieselben Dateien geändert.
+
+## Wo was steht
+- Pulsoid (Live-Puls Apple Watch): Web `web/js/pulsoid.js`; App `Core/Live/Pulsoid.swift`, `App/Live/PulsoidLink.swift`.
+  Web reicht `state=app.…` an `henda://pulsoid` weiter (`web/index.html`).
+- Apple Health: App `App/Health/`, Web per Kurzbefehl `web/js/apple.js` (`docs/APPLE-HEALTH-KURZBEFEHL.md`).
+- Coach: Gemini/Claude/Offline – App `Core/Coach/`, Web `web/js/coach.js`.
+- Neue 0.4-Seiten Web: Logik `web/js/plus.js`, Ansichten `web/js/plusview.js`.
+- Doku für Nutzer: `README.md`, `SETUP.md` (Xcode), `SIDELOADING.md`, `WEBAPP.md`, `CHANGELOG.md`.

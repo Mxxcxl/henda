@@ -12,3 +12,6 @@ xcuserdata/
 
 # xcodegen-Projekt wird lokal bzw. in CI erzeugt
 # (VitalCockpit.xcodeproj ist eingecheckt, sobald es generiert wurde)
+
+# Eigene Apple-Team-ID (Tools/xcode.sh)
+.henda-team
