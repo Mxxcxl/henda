@@ -105,10 +105,13 @@ struct ArcGauge<Center: View>: View {
 // MARK: - Kleinteile
 
 struct StatCell: View {
+    @Environment(AppModel.self) private var model
+    @State private var showDetails = false
     let label: String
     let value: String
     var sub: String? = nil
     var color: Color = Theme.textPrimary
+    var detail: String? = nil
 
     var body: some View {
         VStack(alignment: .leading, spacing: 3) {
@@ -125,6 +128,65 @@ struct StatCell: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        .contentShape(Rectangle())
+        .onTapGesture { showDetails = true }
+        .onChange(of: model.activeProfileID) { _, _ in showDetails = false }
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("stat-" + label)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityHint(model.loc("Bedeutung und Details anzeigen", "Show meaning and details"))
+        .fullScreenCover(isPresented: $showDetails) {
+            ExpandedPanel(title: label) {
+                Text(value).font(.system(size: 42, weight: .bold, design: .rounded)).foregroundStyle(color)
+                    .textSelection(.enabled)
+                if let sub { Text(sub).foregroundStyle(Theme.textSecondary).textSelection(.enabled) }
+                Text(detail ?? MetricExplanation.text(label, language: model.language))
+                    .font(.body).foregroundStyle(Theme.textPrimary).textSelection(.enabled)
+                Text(model.loc("Profil: \(model.activeProfile.name). Der Wert gehört zum Zeitraum dieser Ansicht. „–“ bedeutet, dass dafür kein Messwert vorliegt.", "Profile: \(model.activeProfile.name). The value belongs to the period shown on this screen. “–” means no measurement is available."))
+                    .font(.caption).foregroundStyle(Theme.textSecondary)
+            }
+        }
+    }
+}
+
+enum MetricExplanation {
+    static func text(_ label: String, language: PulseLanguage) -> String {
+        let key = label.lowercased()
+        let de = language == .de
+        if key.contains("hrv") {
+            return de ? "Herzratenvariabilität beschreibt Unterschiede zwischen aufeinanderfolgenden Herzschlägen in Millisekunden. Apple Watch liefert SDNN, Fitbit meist RMSSD. Diese Messmethoden werden getrennt mit der eigenen Historie verglichen; ein einzelner Wert ist keine Diagnose." : "Heart rate variability describes differences between consecutive heartbeats in milliseconds. Apple Watch reports SDNN; Fitbit usually reports RMSSD. Methods are compared separately with your own history. A single value is not a diagnosis."
+        }
+        if key.contains("recovery") || key.contains("erholung") {
+            return de ? "Recovery ist Hendas geschätzte Erholung. Der Score berücksichtigt HRV, Ruhepuls, Schlaf und vorhandene Atemwerte im Vergleich zur eigenen Vorgeschichte. Grün beginnt bei 67, Gelb bei 34 Punkten. Fehlende Daten und die anfängliche Kalibrierung begrenzen die Aussagekraft." : "Recovery estimates readiness from HRV, resting heart rate, sleep and available breathing data against your own history. Green starts at 67; yellow at 34. Missing data and initial calibration limit confidence."
+        }
+        if key.contains("strain") || key.contains("belastung") {
+            return de ? "Belastung wird aus Dauer und Intensität des aufgezeichneten Pulses geschätzt. Die Strain-Skala reicht von 0 bis 21 und ist nicht linear. Fehlende Aufzeichnungszeit kann zu einem zu niedrigen Wert führen. Im kombinierten Diagramm wird die Linie nur für die Zeichnung auf 100 skaliert; die Ablesung zeigt den echten Strain-Wert." : "Strain estimates load from recorded heart rate intensity and duration on a non-linear 0–21 scale. Missing recording time can lower the estimate. Combined charts scale the line to 100 for display; the readout shows actual strain."
+        }
+        if key.contains("schlafschuld") || key.contains("debt") {
+            return de ? "Schlafschuld ist Hendas geschätzter angesammelter Abstand zwischen Schlafdauer und errechnetem Schlafbedarf. Sie ist eine Planungshilfe, keine medizinische Messgröße. Im Schlafverlauf siehst du die zugrunde liegenden Nächte." : "Sleep debt estimates accumulated shortfall against calculated sleep need. It is a planning aid rather than a medical measurement. Open sleep history to see the underlying nights."
+        }
+        if key.contains("schlaf") || key.contains("sleep") || key.contains("bedarf") {
+            return de ? "Diese Angabe beschreibt die aufgezeichnete Schlafzeit beziehungsweise den geschätzten Bedarf. Schlafphasen und Wachzeiten sind Schätzungen des Trackers. Antippen oder Ziehen im Schlafdiagramm zeigt Zeitpunkt, Phase und verfügbare Puls-/HRV-Werte; fehlende Nächte werden nicht als null Stunden gezählt." : "This is recorded sleep or estimated sleep need. Stages and waking periods are tracker estimates. Tap or drag in the sleep chart for timing, stages and available HR/HRV. Missing nights are not counted as zero hours."
+        }
+        if key.contains("alter") || key.contains("age") || key.contains("tempo") || key.contains("pace") {
+            return de ? "Kalenderalter stammt aus dem Geburtsdatum. Henda-/Vital-Alter und Alterungstempo sind davon getrennte Modellschätzungen aus den eigenen Messdaten. Sie sind kein tatsächliches Lebensalter und keine Diagnose. Ohne eigene ausreichende Daten gibt es für diese Person keine Schätzung." : "Calendar age comes from the birthday. Henda/vital age and pace are separate model estimates from the person's own measurements, not actual age or a diagnosis. No estimate is shown without sufficient personal data."
+        }
+        if key.contains("puls") || key.contains("hr") || key.contains("bpm") {
+            return de ? "Puls wird in Schlägen pro Minute angegeben. Ruhe-, Durchschnitts- und Maximalpuls beschreiben unterschiedliche Messsituationen. Der persönliche Normalbereich stammt aus der eigenen Vorgeschichte; ein hoher Einzelwert allein erklärt seine Ursache nicht." : "Heart rate is measured in beats per minute. Resting, average and maximum HR describe different situations. Personal ranges come from your own history; a high individual reading does not identify its cause."
+        }
+        if key.contains("bmi") {
+            return de ? "BMI = Gewicht in Kilogramm geteilt durch Körpergröße in Metern zum Quadrat. Er unterscheidet nicht zwischen Muskeln und Fett. Henda verwendet nur Gewicht und Größe dieses Profils; fehlen Angaben, bleibt der Wert leer." : "BMI is weight in kilograms divided by squared height in metres. It does not distinguish muscle from fat. Only this profile's weight and height are used; missing inputs leave it blank."
+        }
+        if key.contains("körperfett") || key.contains("body fat") {
+            return de ? "Körperfett ist der geschätzte Anteil des Körpergewichts in Prozent. Waagenmessungen schwanken unter anderem mit dem Wasserhaushalt; die Angaben stammen ausschließlich aus diesem Profil." : "Body fat is the estimated percentage of body weight. Scale estimates vary with hydration; these readings come only from this profile."
+        }
+        if key.contains("kcal") || key.contains("protein") || key.contains("eiweiß") || key.contains("fett") || key.contains("kohlen") || key.contains("salz") || key.contains("zucker") || key.contains("fibre") || key.contains("ballast") {
+            return de ? "Nährwerte beziehen sich auf die angezeigte Mahlzeit, Portion oder Tagesmenge. kcal beschreibt Energie, Gramm die jeweilige Nährstoffmenge. Rezept- und Lebensmitteldaten sind Schätzungen; Mengenangaben und dokumentierte Portionen bestimmen das Ergebnis." : "Nutrition values refer to the displayed meal, serving or daily total. kcal measures energy; grams measure nutrient amounts. Recipe and food data are estimates based on recorded portions."
+        }
+        if key.contains("gewicht") || key.contains("weight") || key.contains("taille") || key.contains("waist") {
+            return de ? "Der Wert stammt aus einer Messung oder einer Angabe dieses Profils. Einzelne Messungen schwanken; der Verlauf über mehrere Tage ist aussagekräftiger. Im Diagramm kannst du Datum und Messwert genau ablesen." : "The value comes from this profile's measurement or entered information. Single readings vary; trends over several days are more useful. The chart provides exact dates and readings."
+        }
+        return de ? "Hier siehst du den angezeigten Messwert oder die Zusammenfassung dieser Ansicht. Ø steht für den Mittelwert vorhandener Messungen; Minimum und Maximum sind die kleinste und größte vorhandene Beobachtung. Einheit, Zeitraum und Zusatzhinweis stehen bei der Zahl. Fehlende Werte werden nicht durch Daten einer anderen Person ersetzt." : "This is the measurement or summary for this screen. Average uses recorded measurements; minimum and maximum are the lowest and highest observations. Check its unit, period and note. Missing values are never filled with another person's data."
     }
 }
 

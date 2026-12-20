@@ -10,6 +10,22 @@
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
 	<string>Henda</string>
+	<key>CFBundleDocumentTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeName</key>
+			<string>Henda-Gesundheitsdaten</string>
+			<key>LSHandlerRank</key>
+			<string>Alternate</string>
+			<key>LSItemContentTypes</key>
+			<array>
+				<string>public.json</string>
+				<string>public.comma-separated-values-text</string>
+				<string>public.plain-text</string>
+				<string>public.zip-archive</string>
+			</array>
+		</dict>
+	</array>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -20,6 +36,8 @@
 	<string>$(PRODUCT_NAME)</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>$(MARKETING_VERSION)</string>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>
@@ -31,18 +49,18 @@
 			</array>
 		</dict>
 	</array>
-	<key>CFBundleShortVersionString</key>
-	<string>$(MARKETING_VERSION)</string>
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
+	<key>LSSupportsOpeningDocumentsInPlace</key>
+	<false/>
 	<key>NSBluetoothAlwaysUsageDescription</key>
 	<string>Henda verbindet sich per Bluetooth mit deinem Fitbit Air oder Brustgurt, um deine Herzfrequenz live anzuzeigen.</string>
-	<key>NSHealthShareUsageDescription</key>
-	<string>Henda liest Schlaf, Puls, HRV, EKG-Ergebnisse, Trainings und weitere Werte deiner Apple Watch aus Apple Health, um Recovery, Schlafwert und Herz-Cockpit zu berechnen. Die Daten bleiben auf deinem iPhone.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>Henda nutzt die Kamera nur zum Scannen von Barcodes auf Lebensmitteln.</string>
+	<key>NSHealthShareUsageDescription</key>
+	<string>Henda liest Schlaf, Puls, HRV, EKG-Ergebnisse, Trainings und weitere Werte deiner Apple Watch aus Apple Health, um Recovery, Schlafwert und Herz-Cockpit zu berechnen. Die Daten bleiben auf deinem iPhone.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Henda nutzt deinen ungefähren Ort nur für Wetter, UV-Index und Pollen. Der Ort wird nicht gespeichert oder weitergegeben.</string>
 	<key>NSMotionUsageDescription</key>

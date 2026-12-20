@@ -23,7 +23,8 @@ const today = () => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 };
 
-const UI = { night: null, needPart: null, ageOpen: null, mealOpen: null, macro: null, ki: { busy: false, error: '', draft: '' } };
+const UI = { night: null, needPart: null, ageOpen: null, mealOpen: null, macro: null, kiProfiles: {} };
+const kiUI = () => (UI.kiProfiles[P.activeId(localStorage)] ||= { busy: false, error: '', draft: '' });
 let APP = {
   render: () => {}, go: () => {}, chips: () => '', days: () => ({}), google: () => ({}), hrBetween: () => [], settings: () => ({}),
   workouts: () => [], body: () => [], treadmill: () => [], strainToday: () => null, dnaFindings: () => [], restingHR: () => 60, maxHR: () => 190,
@@ -111,7 +112,7 @@ export function hendaAge() {
   const p = profile();
   const chrono = P.exactAge(p);
   if (chrono === null) return null;
-  if (!p.isThisDevice) return { result: H.compute(chrono, p.sex, {}), pace: null, info: null, chrono };
+  if (!p.isThisDevice) return null;
   const six = ageInputs(182);
   const recent = ageInputs(30);
   return { result: H.compute(chrono, p.sex, six.inputs), pace: H.pace(chrono, p.sex, six.inputs, recent.inputs), info: six.info, chrono };
@@ -137,6 +138,7 @@ export function ageHistory() {
 export function viewAlter() {
   const p = profile();
   const r = hendaAge();
+  if (!p.isThisDevice) return `<div class="title-row"><h1>Henda-Alter</h1></div>${APP.chips()}<section class="card small muted">Für ${esc(p.name)} fehlen ausreichende eigene Uhrdaten für eine Henda-/Vital-Alter-Schätzung. Eigene Befunde und Messungen bleiben unter Körper und Laborwerte sichtbar.</section>`;
   if (!r) return `<div class="title-row"><h1>Henda-Alter</h1></div>${APP.chips()}<section class="card small muted">Für ${esc(p.name)} fehlt Geburtsdatum oder Alter (unter „Profile …“ eintragen).</section>`;
   const res = r.result;
   const delta = res.deltaYears;
@@ -538,11 +540,11 @@ export function viewKI() {
       <details><summary class="tiny muted">Was wird gesendet? (${secs.length} Abschnitte)</summary><div class="stack" style="gap:8px;margin-top:8px">${secs.map((x) => `<div><b class="tiny">${esc(x.title)}</b><pre class="tiny" style="white-space:pre-wrap;margin:2px 0 0;font:11px/1.4 ui-monospace,monospace;color:var(--muted)">${esc(x.text)}</pre></div>`).join('')}</div></details>
     </section>
     <div class="stack" id="ki-chat" style="gap:8px">${msgs.map((m) => `<div class="card small" style="white-space:pre-wrap;${m.role === 'user' ? 'background:var(--card2);margin-left:28px' : 'margin-right:12px'}">${esc(m.text)}</div>`).join('')}
-      ${UI.ki.busy ? '<div class="small muted">Gemini antwortet …</div>' : ''}
-      ${UI.ki.error ? `<div class="small" style="color:var(--red)">${esc(UI.ki.error)}</div>` : ''}</div>
+      ${kiUI().busy ? '<div class="small muted">Gemini antwortet …</div>' : ''}
+      ${kiUI().error ? `<div class="small" style="color:var(--red)">${esc(kiUI().error)}</div>` : ''}</div>
     <form class="stack" data-form="ki" style="gap:8px">
-      <textarea id="ki-input" rows="3" placeholder="z. B. Wie hat sich der Zucker von ${esc(p.name)} in den letzten Jahren entwickelt?" style="width:100%;background:var(--card2);color:inherit;border:1px solid var(--stroke);border-radius:12px;padding:10px">${esc(UI.ki.draft)}</textarea>
-      <div class="grid2"><button class="btn primary" type="submit" ${s.geminiKey && !UI.ki.busy ? '' : 'disabled'}>Fragen</button><button class="btn" type="button" data-act="ki-clear" ${msgs.length ? '' : 'disabled'}>Verlauf löschen</button></div>
+      <textarea id="ki-input" rows="3" placeholder="z. B. Wie hat sich der Zucker von ${esc(p.name)} in den letzten Jahren entwickelt?" style="width:100%;background:var(--card2);color:inherit;border:1px solid var(--stroke);border-radius:12px;padding:10px">${esc(kiUI().draft)}</textarea>
+      <div class="grid2"><button class="btn primary" type="submit" ${s.geminiKey && !kiUI().busy ? '' : 'disabled'}>Fragen</button><button class="btn" type="button" data-act="ki-clear" ${msgs.length ? '' : 'disabled'}>Verlauf löschen</button></div>
     </form>
     <div class="tiny muted">Gemini kann sich irren. Keine Diagnose, keine Medikamentenänderungen – das steht auch in der Anweisung an die KI. Laut Google-Bedingungen nicht für medizinische Beratung. Der Verlauf liegt je Profil auf dem Gerät (und im Sync).</div>
   </div>`;
@@ -550,26 +552,32 @@ export function viewKI() {
 
 export async function askKI(question) {
   const q = String(question || '').trim();
-  if (!q || UI.ki.busy) return;
+  if (!q || kiUI().busy) return;
   const p = profile();
   const s = APP.settings();
   const all = kiStore();
   const msgs = all[p.id] || [];
-  msgs.push({ role: 'user', text: q, t: Date.now() });
+  const questionMessage = { role: 'user', text: q, t: Date.now(), id: P.uuid() };
+  msgs.push(questionMessage);
   all[p.id] = msgs.slice(-60);
   kiSave(all);
-  UI.ki = { busy: true, error: '', draft: '' };
+  const state = kiUI();
+  Object.assign(state, { busy: true, error: '', draft: '' });
   APP.render();
   try {
     const system = p.aiSharing ? K.systemPrompt(kiInput()) : K.systemPromptWithoutData(today());
     const answer = await askGeminiWith(s.geminiKey, s.geminiModel || APP.defaultModel, msgs.slice(-12), system);
-    msgs.push({ role: 'assistant', text: answer, t: Date.now() });
+    const latest = kiStore();
+    const history = latest[p.id] || [];
+    if (history.some((m) => m.id === questionMessage.id)) {
+      history.push({ role: 'assistant', text: answer, t: Date.now() });
+      latest[p.id] = history.slice(-60);
+      kiSave(latest);
+    }
   } catch (e) {
-    UI.ki.error = e.message;
+    state.error = e.message;
   }
-  all[p.id] = msgs.slice(-60);
-  kiSave(all);
-  UI.ki.busy = false;
+  state.busy = false;
   APP.render();
 }
 
@@ -596,7 +604,7 @@ export const actions = {
   'meal-ai': () => {
     const p = profile();
     if (!p.aiSharing && !confirm(`Der Essensplan nennt Laborwerte von ${p.name}. Diese Angaben an Google (Gemini) schicken?`)) return;
-    UI.ki.draft = M.aiPrompt(M.plan(mealContext(), today()), p);
+    kiUI().draft = M.aiPrompt(M.plan(mealContext(), today()), p);
     APP.go('ki');
   },
   'ki-share': () => {
@@ -608,12 +616,12 @@ export const actions = {
     const all = kiStore();
     delete all[profile().id];
     kiSave(all);
-    UI.ki.error = '';
+    kiUI().error = '';
   },
 };
 
 export function onInput(el) {
-  if (el.id === 'ki-input') UI.ki.draft = el.value;
+  if (el.id === 'ki-input') kiUI().draft = el.value;
 }
 
 export const PARENTS = { alter: 'koerper', schlafdetail: 'koerper', schlafplan: 'koerper', essen: 'koerper', ki: 'koerper' };

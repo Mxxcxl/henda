@@ -84,12 +84,12 @@ struct LiveHRChart: View {
                         AxisValueLabel().foregroundStyle(Theme.textSecondary)
                     }
                 }
-                .frame(height: height)
+                .interactiveChart("Live-Puls", readings: samples.map { ChartReading(date: $0.t, label: "Puls", value: decimal($0.bpm, 0) + " bpm") }, height: height, intraday: true)
         } else {
             chart(points)
                 .chartXAxis(.hidden)
                 .chartYAxis(.hidden)
-                .frame(height: height)
+                .interactiveChart("Live-Puls", readings: samples.map { ChartReading(date: $0.t, label: "Puls", value: decimal($0.bpm, 0) + " bpm") }, height: height, intraday: true)
         }
     }
 

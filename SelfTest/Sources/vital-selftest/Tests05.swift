@@ -168,6 +168,16 @@ func runTests05() {
     case .profile(let b): check(b.profile.name == "Testperson B", "Datei-Import erkennt Profil-Datei")
     default: check(false, "Datei-Import erkennt Profil-Datei")
     }
+    let measurements = (0..<100).map { i in
+        BodyEntry(id: "synthetic-\(i)", date: DayKey.addDays("2025-01-01", i), weight: 70 + Double(i) / 100)
+    }
+    let largeBundle = ProfileBundle(profile: PersonProfile(id: "synthetic-large", name: "Testperson L"), labs: [], body: measurements)
+    switch BodyImport.parse(largeBundle.encoded()) {
+    case .profile(let b): check(b.body == measurements, "Große Profil-Datei mit Körperverlauf vor der Formatkennung vollständig importiert")
+    default: check(false, "Große Profil-Datei mit Körperverlauf vor der Formatkennung vollständig importiert")
+    }
+    check(!ProfileBundle.looksLikeBundle(Data("{\"notes\":\"henda-profil\"}".utf8)), "Formatname in Notizen macht keine Profil-Datei")
+    check(!ProfileBundle.looksLikeBundle(Data("{\"nested\":{\"format\":\"henda-profil\"}}".utf8)), "Formatkennung muss zur ganzen Datei gehören")
     check(store.delete(id: parent.id) && store.profiles.count == 1, "Profil löschen")
     if let me = store.deviceProfile { check(!store.delete(id: me.id), "Profil „auf diesem iPhone“ ist nicht löschbar") }
     let tooNew = String(decoding: encoded, as: UTF8.self).replacingOccurrences(of: "\"version\" : 1", with: "\"version\" : 99")

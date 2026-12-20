@@ -1,53 +1,59 @@
-# Henda aufs iPhone – in 5 Minuten
+# Henda aufs iPhone
 
-Kostenlos mit deiner Apple-ID. Du brauchst einen Mac mit Xcode und ein USB-Kabel.
+## Auf diesem Mac: per Doppelklick aktualisieren
 
-## Einmalig (ca. 10 Minuten)
+1. iPhone anschließen und entsperren.
+2. **Henda aktualisieren.command** im Henda-Ordner doppelt anklicken.
+3. Nach der Installation: Henda → **Mehr → Mit Apple Health verbinden**. Im Apple-Dialog
+   die gewünschten Lesekategorien erlauben.
 
-1. **Xcode** aus dem App Store installieren und einmal öffnen.
-2. Xcode → **Einstellungen → Accounts** → **+** → deine Apple-ID anmelden.
-   Dort beim Team die **Team-ID** ablesen (10 Zeichen, z. B. `ABCDE12345`).
-3. **Homebrew** installieren (https://brew.sh), falls noch nicht da.
-4. Terminal öffnen und Henda holen:
-   ```
-   git clone https://github.com/Mxxcxl/henda.git
-   cd henda
-   ```
-5. iPhone per Kabel anschließen, entsperren, **„Diesem Computer vertrauen“**.
-   Auf dem iPhone: **Einstellungen → Datenschutz & Sicherheit → Entwicklermodus** einschalten
-   (iPhone startet neu).
+Das Skript sichert die vorhandenen App-Daten, baut Henda mit Apple Health und prüft vor der
+Installation die HealthKit-Berechtigung in der signierten App **und** im Apple-Provisionierungsprofil.
+Fehlt eine der Berechtigungen, wird die Installation angehalten. Es wird nicht automatisch
+auf eine Version ohne Apple Health gewechselt.
 
-## Installieren – ein Befehl
+## Einmalig einrichten
 
-```
-Tools/iphone.sh DEINE-TEAM-ID
-```
+- Xcode installieren und unter **Xcode → Einstellungen → Accounts / Apple Accounts**
+  dieselbe Apple-ID wie bei der bisherigen Henda-Installation anmelden.
+- iPhone per Kabel anschließen, entsperren und dem Computer vertrauen.
+- Auf dem iPhone **Einstellungen → Datenschutz & Sicherheit → Entwicklermodus** aktivieren.
+- XcodeGen installieren (`brew install xcodegen`), falls es noch fehlt.
+- Beim ersten Start die Team-ID aus Xcode eingeben. Sie wird lokal in `.henda-team` gemerkt.
+  Auf einem bereits eingerichteten Mac wird sie nicht erneut abgefragt.
 
-Das Skript holt den neuesten Stand, baut Henda **mit Apple Health**, installiert es auf dem
-angeschlossenen iPhone und startet es. Beim allerersten Mal auf dem iPhone:
-**Einstellungen → Allgemein → VPN & Geräteverwaltung** → deinem Entwicklerprofil vertrauen.
+Im Terminal geht dasselbe mit `Tools/iphone.sh DEINE-TEAM-ID`, später mit `Tools/iphone.sh`.
 
-Ab dem zweiten Mal reicht `Tools/iphone.sh` (die Team-ID ist gemerkt).
+## Vorhandene Daten behalten
 
-## Profile mit deinen Daten laden
+Die bisherige Henda-App installiert lassen und dieselbe Apple-ID verwenden. Das Skript
+übernimmt die Bundle-ID der vorhandenen App, auch wenn sie zuvor mit Sideloadly installiert wurde.
+Die Sicherungen liegen lokal unter `build/backups/`; sie enthalten Gesundheitsdaten und gehören
+nicht ins öffentliche Repository.
 
-Die Profil-Dateien (Papa, Mama, Ich) auf das iPhone bringen – per **AirDrop**, Mail oder die
-**Dateien-App** – und antippen → **Henda** wählen. Henda liest sie ein und zeigt das Ergebnis.
-Mehrere Dateien auf einmal: Henda → Körper → Profil oben → **Profile verwalten** →
-**Dateien einlesen**.
+Falls Henda bisher in Sideloadlys automatischer Auffrischung eingetragen ist, diesen Eintrag
+nach dem Wechsel zu Xcode deaktivieren. Sonst kann Sideloadly die Xcode-Installation später
+wieder durch seine gespeicherte Version ersetzen.
 
-Das Profil **„Ich“** verbindet sich mit dem iPhone-Profil (gleiche ID), Papa und Mama werden
-neue Personen. Ein zweiter Import derselben Datei verdoppelt nichts.
+## Apple Health und Signierung
 
-## Gut zu wissen (ehrlich)
+Eine Datei namens `VitalCockpit-AppleHealth.ipa` garantiert allein keinen Health-Zugriff:
+Ein Sideloading-Werkzeug kann Berechtigungen beim erneuten Signieren ändern. Deshalb verwendet
+der Doppelklick-Starter Xcodes automatische Signierung und prüft das fertige Ergebnis.
+Apple führt HealthKit auch für kostenlose Entwicklerkonten auf:
+[Unterstützte iOS-Funktionen](https://developer.apple.com/help/account/reference/supported-capabilities-ios/).
 
-- **7 Tage:** Mit kostenloser Apple-ID läuft die App nach 7 Tagen ab. Dann iPhone anschließen
-  und `Tools/iphone.sh` erneut starten – deine Daten bleiben erhalten.
-  Dauerhaft (1 Jahr) nur mit dem Apple Developer Program (99 €/Jahr).
-- **Apple Health:** Lehnt Xcode HealthKit für die kostenlose Apple-ID ab, baut das Skript
-  automatisch ohne Apple Health und sagt das. Alles andere läuft trotzdem.
-- **Ohne Mac:** Die fertigen IPAs liegen in GitHub unter **Actions → ipa → Artefakt
-  `VitalCockpit-ipa`**; installieren dann mit Sideloadly oder AltStore (siehe `SIDELOADING.md`).
-- Das Skript wurde nicht auf einem echten Mac getestet (nur geschrieben und geprüft) – wenn
-  etwas hakt, schick mir die letzten Zeilen aus dem Terminal oder `build/iphone.log`.
-- Kein Medizinprodukt; alle Werte sind Schätzungen.
+Mit kostenloser Apple-ID muss die App nach Ablauf der Signierung (üblicherweise 7 Tage)
+neu installiert werden. Dafür denselben Starter verwenden; die Daten bleiben bei einem
+Update mit gleicher App-Kennung und Apple-ID erhalten.
+
+Eine Version ausdrücklich ohne Apple Health lässt sich mit `HENDA_HEALTH=0 Tools/iphone.sh`
+bauen. Das ist eine bewusste Auswahl und keine automatische Fehlerbehandlung.
+
+## Persönliche Profile importieren
+
+Profil-Dateien in der Dateien-App oder per AirDrop antippen und mit Henda öffnen.
+Mehrere Dateien: **Körper → Profile verwalten → Dateien einlesen**.
+Das Profil „Ich“ gehört zum iPhone; andere Personen bekommen eigene Profile.
+
+Kein Medizinprodukt; berechnete Gesundheitswerte sind Schätzungen.

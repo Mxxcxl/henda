@@ -41,7 +41,7 @@ extension AppModel {
     }
 
     var bmi: Double? {
-        BodyMath.bmi(weightKg: effectiveWeight, heightCm: personHeight)
+        BodyMath.bmi(weightKg: personWeight, heightCm: personHeight)
     }
 
     var weightTrend: WeightTrend? {
@@ -49,12 +49,13 @@ extension AppModel {
     }
 
     var energyEstimate: EnergyEstimate? {
-        guard let height = personHeight, let years = personAge else { return nil }
-        return BodyMath.energy(weightKg: effectiveWeight, heightCm: height, age: years, sex: personSex, pal: bodyFile.pal)
+        guard let weight = personWeight, let height = personHeight, let years = personAge else { return nil }
+        return BodyMath.energy(weightKg: weight, heightCm: height, age: years, sex: personSex, pal: bodyFile.pal)
     }
 
     /// Jüngstes Vital-Alter-Ergebnis mit VO₂max (für die Fitness-Karte).
     var latestFitness: AgeResult? {
+        guard isDeviceProfileActive else { return nil }
         for key in store.sortedKeys.reversed() {
             if let result = ageResults[key], result.vo2max != nil { return result }
         }
@@ -63,6 +64,7 @@ extension AppModel {
 
     /// Akute (7 Tage) zu chronischer (28 Tage) Last aus der Tagesbelastung. nil ohne 3 Wochen Verlauf.
     var trainingLoad: TrainingAnalytics.Load? {
+        guard isDeviceProfileActive else { return nil }
         let items: [(date: Date, trimp: Double)] = strainResults.compactMap { key, result in
             guard result.rawLoad > 0, let date = DayKey.date(from: key) else { return nil }
             return (date, result.rawLoad)
@@ -73,6 +75,7 @@ extension AppModel {
 
     /// Harte Einheiten (Belastung ≥ 10) mit Ende nach 22 Uhr in den letzten 28 Tagen.
     var lateHardWorkoutCount: Int {
+        guard isDeviceProfileActive else { return 0 }
         let start = DayKey.addDays(DayKey.today(), -27)
         let calendar = Calendar.current
         var count = 0
@@ -87,6 +90,7 @@ extension AppModel {
 
     /// Mittlere Einschlafzeit der letzten 28 Nächte, Minuten relativ zu Mitternacht (23:30 = −30).
     var sleepOnsetMedian: Double? {
+        guard isDeviceProfileActive else { return nil }
         let start = DayKey.addDays(DayKey.today(), -27)
         let calendar = Calendar.current
         let values: [Double] = sleepAnalyses.compactMap { key, analysis in
@@ -100,6 +104,7 @@ extension AppModel {
     }
 
     var sleepConsistencyMedian: Double? {
+        guard isDeviceProfileActive else { return nil }
         let start = DayKey.addDays(DayKey.today(), -27)
         let values = sleepAnalyses.compactMap { key, analysis in key >= start ? analysis.consistency : nil }
         guard values.count >= 3 else { return nil }
@@ -113,7 +118,7 @@ extension AppModel {
             labs: latestLabs,
             dna: dnaFindings,
             body: bodyFile.body,
-            heightCm: personHeight ?? heightCm,
+            heightCm: personHeight,
             sleepOnsetMedian: device ? sleepOnsetMedian : nil,
             sleepConsistency: device ? sleepConsistencyMedian : nil,
             loadRatio: device ? trainingLoad?.ratio : nil,
@@ -173,6 +178,7 @@ extension AppModel {
 
     /// Liest eine Datei aus der Dateien-App: Web-Sicherung (JSON) oder DNA-Rohdaten (Text/ZIP).
     func importBodyFile(at url: URL) async -> BodyImportFeedback {
+        let targetProfileID = activeProfileID
         let access = url.startAccessingSecurityScopedResource()
         let data: Data
         do {
@@ -187,8 +193,15 @@ extension AppModel {
             BodyImport.parse(data)
         }.value
 
+        guard activeProfileID == targetProfileID else {
+            return BodyImportFeedback(ok: false, message: loc("Profil während des Einlesens gewechselt. Die Datei wurde keiner anderen Person zugeordnet; bitte im gewünschten Profil erneut öffnen.", "The profile changed during import. The file was not assigned to another person; open it again in the intended profile."))
+        }
+
         switch outcome {
         case .backup(let content):
+            guard isDeviceProfileActive else {
+                return BodyImportFeedback(ok: false, message: loc("Eine Web-Gerätesicherung hat keine eindeutige Personenzuordnung. Für dieses Profil bitte eine Henda-Profil-Datei verwenden.", "A web device backup has no unambiguous person identity. Use a Henda profile file for this person."))
+            }
             let summary = bodyStore.merge(content)
             bodyFile = bodyStore.file
             var text = summary.text

@@ -8,6 +8,7 @@ struct RootView: View {
         Group {
             if model.onboarded {
                 MainTabs()
+                    .id(model.activeProfileID)
             } else {
                 OnboardingView()
             }
@@ -25,7 +26,7 @@ struct RootView: View {
             Text(model.openFileFeedback?.message ?? "")
         }
         .sheet(isPresented: Binding(
-            get: { model.journalPromptDay != nil },
+            get: { model.isDeviceProfileActive && model.journalPromptDay != nil },
             set: { if !$0 { model.journalPromptDay = nil } }
         )) {
             if let dayKey = model.journalPromptDay {
@@ -41,16 +42,28 @@ struct MainTabs: View {
     var body: some View {
         @Bindable var model = model
         TabView(selection: $model.selectedTab) {
-            DashboardView()
+            Group {
+                if model.isDeviceProfileActive { DashboardView() }
+                else { ProfileHomeView() }
+            }
                 .tabItem { Label(model.loc("Heute", "Today"), systemImage: "gauge.with.needle") }
                 .tag(AppTab.today)
-            LiveView()
+            DeviceProfileGate { LiveView() }
                 .tabItem { Label("Live", systemImage: "heart.circle.fill") }
                 .tag(AppTab.live)
             BodyView()
                 .tabItem { Label(model.loc("Körper", "Body"), systemImage: "figure.stand") }
                 .tag(AppTab.body)
-            CoachView()
+            Group {
+                if model.isDeviceProfileActive {
+                    CoachView()
+                } else {
+                    NavigationStack {
+                        AskAIView()
+                            .toolbar { ToolbarItem(placement: .topBarLeading) { ProfileSwitcherButton() } }
+                    }
+                }
+            }
                 .tabItem { Label("Coach", systemImage: "bubble.left.and.text.bubble.right.fill") }
                 .tag(AppTab.coach)
             SettingsView()

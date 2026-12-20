@@ -11,7 +11,9 @@ struct TrainingMonitorView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var confirmDiscard = false
 
-    var body: some View {
+    var body: some View { DeviceProfileGate { deviceContent } }
+
+    @ViewBuilder private var deviceContent: some View {
         let live = model.live
         ZStack {
             Theme.bg.ignoresSafeArea()
@@ -384,7 +386,7 @@ struct TrainingReportCard: View {
 
     var body: some View {
         let report = TrainingAnalytics.report(session)
-        let form = TrainingAnalytics.formCheck(session, history: model.liveSessions)
+        let form = TrainingAnalytics.formCheck(session, history: model.profileLiveSessions)
         SectionCard(model.loc("Herz-Analyse", "Heart analysis")) {
             VStack(alignment: .leading, spacing: 14) {
                 if showHeader {

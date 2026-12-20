@@ -9,7 +9,9 @@ struct TrendsView: View {
     private var today: String { DayKey.today() }
 
     var body: some View {
-        if embedded {
+        if !model.isDeviceProfileActive {
+            PeriodSummaryView()
+        } else if embedded {
             content
         } else {
             NavigationStack { content }
@@ -49,7 +51,7 @@ struct TrendsView: View {
     private var journalInsightsCard: some View {
         SectionCard(model.loc("Journal-Korrelationen", "Journal correlations")) {
             let ready = model.recoveryDayCount >= JournalEngine.assessmentMinRecoveryDays
-            if model.journalInsights.isEmpty {
+            if model.profileJournalInsights.isEmpty {
                 VStack(alignment: .leading, spacing: 10) {
                     EmptyDataHint(text: model.loc("Hake im Tab Heute deine Faktoren ab. Ein Zusammenhang erscheint, sobald ein Faktor an mind. 5 Tagen an- UND 5 Tagen abgehakt war.", "Check off factors in the Today tab. A correlation appears once a factor was checked on at least 5 days AND unchecked on 5 days."))
                     if !ready {
@@ -58,7 +60,7 @@ struct TrendsView: View {
                 }
             } else {
                 VStack(spacing: 12) {
-                    ForEach(model.journalInsights) { insight in
+                    ForEach(model.profileJournalInsights) { insight in
                         VStack(alignment: .leading, spacing: 3) {
                             HStack(spacing: 6) {
                                 Label(insight.factor.label(model.language), systemImage: insight.factor.symbol)
@@ -137,7 +139,9 @@ struct TrendsView: View {
     }
 
     private var rawHrv: [(key: String, value: Double)] {
-        model.trend(range, endingAt: today) { $0.hrvRmssd }
+        model.trend(range, endingAt: today) { record in
+            (record.hrvIsSDNN == true) == model.currentHRVIsSDNN ? record.hrvRmssd : nil
+        }
     }
 
     private var recoveryPoints: [TrendPoint] { adaptive(rawRecovery) }
@@ -256,6 +260,8 @@ struct TrendsView: View {
                     points: hrvPoints,
                     baseline: model.recovery(for: latestRecoveryKey)?.hrvBaseline,
                     color: Theme.teal,
+                    label: model.currentHRVIsSDNN ? "HRV (SDNN)" : "HRV (RMSSD)",
+                    unit: "ms",
                     isLogBaseline: true
                 )
                 weeklyNote
@@ -271,7 +277,9 @@ struct TrendsView: View {
                 BaselineLineChart(
                     points: rhrPoints,
                     baseline: model.recovery(for: latestRecoveryKey)?.rhrBaseline,
-                    color: Theme.red
+                    color: Theme.red,
+                    label: model.loc("Ruhepuls", "Resting HR"),
+                    unit: "bpm"
                 )
                 weeklyNote
             } else {

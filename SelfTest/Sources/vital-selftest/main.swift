@@ -1608,6 +1608,7 @@ check(Pulsoid.realtimeURL(token: "   ") == nil, "Ohne Token keine Verbindung")
 // MARK: Henda 0.5
 
 runTests05()
+runPeriodSummaryTests()
 
 // MARK: Ergebnis
 

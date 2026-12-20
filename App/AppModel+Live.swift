@@ -71,7 +71,7 @@ extension AppModel {
     // MARK: - Stress-Monitor
 
     func stressDay(for key: String) -> StressDay? {
-        stressDays[key]
+        isDeviceProfileActive ? stressDays[key] : nil
     }
 
     /// Typische Minuten je Stressbereich am gleichen Wochentag (1–8 Wochen zurück).

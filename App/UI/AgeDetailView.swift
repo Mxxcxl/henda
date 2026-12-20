@@ -234,7 +234,7 @@ struct PaceOfAgingCard: View {
                                     .foregroundStyle(Theme.textSecondary)
                             }
                         }
-                        .frame(height: 120)
+                        .interactiveChart("Vital-Alter im Verlauf", readings: pace.weekly.map { ChartReading(date: DayKey.date(from: $0.weekEnd) ?? Date(), label: "Vital-Alter", value: decimal($0.age, 1) + " Jahre") }, height: 150)
                     }
                     Text(model.loc(
                         "Über \(pace.weeks) Wochen hat sich dein Vital-Alter um \(signed(pace.changeYears)) Jahre verändert. Wird wöchentlich (Sonntag) neu berechnet.",

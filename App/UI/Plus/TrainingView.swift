@@ -81,7 +81,7 @@ struct TrainingView: View {
                     }
                     .buttonStyle(PillButtonStyle())
                 } else if day.kind.isStrength {
-                    let routine = model.trainingFile.routines.first { $0.id == (day.kind == .strengthA ? "full-a" : "full-b") } ?? model.trainingFile.routines.first
+                    let routine = model.profileTrainingFile.routines.first { $0.id == (day.kind == .strengthA ? "full-a" : "full-b") } ?? model.profileTrainingFile.routines.first
                     if let routine {
                         Button { strength = routine } label: {
                             Label(model.loc("\(routine.name) eintragen", "Log \(routine.name)"), systemImage: "dumbbell.fill").frame(maxWidth: .infinity)
@@ -97,7 +97,7 @@ struct TrainingView: View {
         SectionCard(model.loc("Dein Ziel", "Your goal")) {
             VStack(spacing: 14) {
                 PillPicker(options: TrainingGoal.allCases.map { (value: $0, label: $0.label(model.language)) },
-                           selection: Binding(get: { model.trainingFile.goal }, set: { model.setTrainingGoal($0) }))
+                           selection: Binding(get: { model.profileTrainingFile.goal }, set: { model.setTrainingGoal($0) }))
                     .frame(maxWidth: .infinity)
                 HStack {
                     Text(model.loc("Trainingstage pro Woche", "Training days per week"))
@@ -105,13 +105,13 @@ struct TrainingView: View {
                         .foregroundStyle(Theme.textPrimary)
                     Spacer()
                     HStack(spacing: 14) {
-                        stepButton("minus", enabled: model.trainingFile.daysPerWeek > 2) { model.setTrainingDays(model.trainingFile.daysPerWeek - 1) }
-                        Text("\(model.trainingFile.daysPerWeek)")
+                        stepButton("minus", enabled: model.profileTrainingFile.daysPerWeek > 2) { model.setTrainingDays(model.profileTrainingFile.daysPerWeek - 1) }
+                        Text("\(model.profileTrainingFile.daysPerWeek)")
                             .font(.system(.title3, design: .rounded).weight(.bold).monospacedDigit())
                             .foregroundStyle(Theme.textPrimary)
-                            .contentTransition(.numericText(value: Double(model.trainingFile.daysPerWeek)))
+                            .contentTransition(.numericText(value: Double(model.profileTrainingFile.daysPerWeek)))
                             .frame(minWidth: 22)
-                        stepButton("plus", enabled: model.trainingFile.daysPerWeek < 6) { model.setTrainingDays(model.trainingFile.daysPerWeek + 1) }
+                        stepButton("plus", enabled: model.profileTrainingFile.daysPerWeek < 6) { model.setTrainingDays(model.profileTrainingFile.daysPerWeek + 1) }
                     }
                 }
             }
@@ -225,7 +225,7 @@ struct TrainingView: View {
     private var strengthCard: some View {
         SectionCard(model.loc("Krafttraining", "Strength")) {
             VStack(spacing: 10) {
-                ForEach(model.trainingFile.routines) { routine in
+                ForEach(model.profileTrainingFile.routines) { routine in
                     Button { strength = routine } label: {
                         HStack(spacing: 12) {
                             Image(systemName: "dumbbell.fill")
@@ -255,8 +255,8 @@ struct TrainingView: View {
 
     @ViewBuilder
     private var historyCard: some View {
-        let cardio = model.trainingFile.cardio.sorted { $0.date > $1.date }.prefix(5)
-        let sessions = model.trainingFile.sessions.sorted { $0.date > $1.date }.prefix(5)
+        let cardio = model.profileTrainingFile.cardio.sorted { $0.date > $1.date }.prefix(5)
+        let sessions = model.profileTrainingFile.sessions.sorted { $0.date > $1.date }.prefix(5)
         if !cardio.isEmpty || !sessions.isEmpty {
             SectionCard(model.loc("Zuletzt", "Recent")) {
                 VStack(spacing: 10) {

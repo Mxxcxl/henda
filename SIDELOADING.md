@@ -27,10 +27,17 @@ Die Pipeline ([`ipa.yml`](.github/workflows/ipa.yml)) baut zwei unsignierte Date
 | `VitalCockpit-AppleHealth.ipa` | Apple Watch / Apple Health. Enthält die HealthKit-Berechtigung. |
 | `VitalCockpit.ipa` | Nur Fitbit (Google Health) und Bluetooth-Puls. Ohne HealthKit. |
 
-> **Ungeprüft:** Ob dein Sideloading-Werkzeug die HealthKit-Berechtigung mit einer
-> kostenlosen Apple-ID übernimmt, konnte ich ohne echtes Gerät nicht testen. Startet
-> „Mit Apple Health verbinden“ mit einer Fehlermeldung zur Berechtigung, nimm die
-> normale IPA (dann ohne Apple Health) – oder ein bezahltes Entwicklerkonto.
+**Apple Health:** Der Dateiname und die Berechtigungen der unsignierten IPA reichen
+nicht aus. Ein Sideloading-Werkzeug kann HealthKit beim erneuten Signieren entfernen.
+Für Apple Health verwende deshalb den Doppelklick-Starter `Henda aktualisieren.command`
+oder `Tools/iphone.sh`: Xcode signiert die App, anschließend werden die Berechtigungen
+von App und Provisionierungsprofil vor der Installation geprüft.
+
+Apple führt HealthKit auch für kostenlose Entwicklerkonten auf
+([unterstützte iOS-Funktionen](https://developer.apple.com/help/account/reference/supported-capabilities-ios/)).
+Ein Bezahlkonto ist deshalb keine pauschale Voraussetzung für den lokalen HealthKit-Build.
+Wenn du von Sideloadly zu Xcode wechselst, Henda aus Sideloadlys automatischer
+Auffrischung nehmen, damit die gespeicherte IPA das Update nicht wieder ersetzt.
 
 ## Weg 1 (kostenlos, empfohlen): SideStore
 

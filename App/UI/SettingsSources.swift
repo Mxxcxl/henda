@@ -51,8 +51,8 @@ struct AppleHealthSection: View {
             Text("Apple Health · Apple Watch")
         } footer: {
             Text(model.loc(
-                "Liest Schlafphasen, Puls (minütlich), HRV, Ruhe- und Gehpuls, Pulserholung, VO₂max, SpO₂, Atemfrequenz, Handgelenkstemperatur, Atemaussetzer, EKG-Ergebnisse, Herz-Meldungen, Vorhofflimmern-Last und Trainings. Henda schreibt nichts in Apple Health. Hinweis: Die Apple Watch misst HRV als SDNN – Henda vergleicht das nur mit deiner eigenen Apple-Basis, nie mit RMSSD-Werten. Braucht die Variante „VitalCockpit-AppleHealth.ipa“.",
-                "Reads sleep stages, heart rate (per minute), HRV, resting and walking HR, HR recovery, VO₂max, SpO₂, respiratory rate, wrist temperature, breathing disturbances, ECG results, heart notifications, AFib burden and workouts. Henda writes nothing to Apple Health. Apple Watch measures HRV as SDNN – Henda compares it only with your own Apple baseline. Requires the “VitalCockpit-AppleHealth.ipa” build."))
+                "Liest Schlafphasen, Puls (minütlich), HRV, Ruhe- und Gehpuls, Pulserholung, VO₂max, SpO₂, Atemfrequenz, Handgelenkstemperatur, Atemaussetzer, EKG-Ergebnisse, Herz-Meldungen, Vorhofflimmern-Last und Trainings. Henda schreibt nichts in Apple Health. Hinweis: Die Apple Watch misst HRV als SDNN – Henda vergleicht das nur mit deiner eigenen Apple-Basis, nie mit RMSSD-Werten.",
+                "Reads sleep stages, heart rate (per minute), HRV, resting and walking HR, HR recovery, VO₂max, SpO₂, respiratory rate, wrist temperature, breathing disturbances, ECG results, heart notifications, AFib burden and workouts. Henda writes nothing to Apple Health. Apple Watch measures HRV as SDNN – Henda compares it only with your own Apple baseline."))
         }
     }
 }

@@ -14,7 +14,13 @@ extension AppModel {
 
     var isDeviceProfileActive: Bool { activeProfile.isThisDevice }
 
+    var profileJournalInsights: [FactorInsight] { isDeviceProfileActive ? journalInsights : [] }
+
     var deviceProfile: PersonProfile? { profiles.first { $0.isThisDevice } }
+
+    var currentHRVIsSDNN: Bool {
+        store.sortedKeys.reversed().compactMap { store.days[$0] }.first { $0.hrvRmssd != nil }?.hrvIsSDNN == true
+    }
 
     /// Name des Geräteprofils für ehrliche Hinweise („Schlaf stammt von …“).
     var deviceProfileName: String { deviceProfile?.name ?? loc("Ich", "Me") }
@@ -26,6 +32,37 @@ extension AppModel {
     var personWeight: Double? { latestWeight ?? (isDeviceProfileActive ? weightKg : activeProfile.weightKg) }
 
     var labSeries: [LabSeries] { LabTrends.series(bodyFile.labs) }
+
+    private func profileArchiveURL(_ name: String) -> URL {
+        let safe = activeProfileID.addingPercentEncoding(withAllowedCharacters: CharacterSet.alphanumerics.union(CharacterSet(charactersIn: "-"))) ?? activeProfileID
+        return store.fileURL.deletingLastPathComponent().appendingPathComponent(name + "-" + safe + ".json")
+    }
+
+    var profileTrainingFile: TrainingFile {
+        get {
+            if isDeviceProfileActive { return trainingFile }
+            _ = profileArchiveRevision
+            return Self.loadJSON(profileArchiveURL("training")) ?? TrainingFile()
+        }
+        set {
+            if isDeviceProfileActive { trainingFile = newValue; saveTraining() }
+            else { Self.saveJSON(newValue, to: profileArchiveURL("training")); profileArchiveRevision += 1 }
+        }
+    }
+
+    var profileNutritionFile: NutritionFile {
+        get {
+            if isDeviceProfileActive { return nutritionFile }
+            _ = profileArchiveRevision
+            return Self.loadJSON(profileArchiveURL("nutrition")) ?? NutritionFile()
+        }
+        set {
+            if isDeviceProfileActive { nutritionFile = newValue; saveNutrition() }
+            else { Self.saveJSON(newValue, to: profileArchiveURL("nutrition")); profileArchiveRevision += 1 }
+        }
+    }
+
+    var profileLiveSessions: [LiveSession] { isDeviceProfileActive ? liveSessions : [] }
 
     // MARK: - Start, Migration
 
@@ -154,9 +191,13 @@ extension AppModel {
 
     /// Mehrere Dateien nacheinander einlesen (z. B. alle Profil-Dateien auf einmal).
     func importFiles(_ urls: [URL]) async -> BodyImportFeedback {
+        let targetProfileID = activeProfileID
         var messages: [String] = []
         var allOK = true
         for url in urls {
+            // Profil-Dateien haben eine eigene ID; rohe CSV-/DNA-Dateien gehören
+            // weiterhin zur Person, für die der Dateidialog geöffnet wurde.
+            switchProfile(to: targetProfileID)
             let result = await importBodyFile(at: url)
             allOK = allOK && result.ok
             messages.append(urls.count > 1 ? "\(url.lastPathComponent): \(result.message)" : result.message)
@@ -182,7 +223,7 @@ extension AppModel {
     // MARK: - KI fragen (Speicher)
 
     func askURL(for id: String) -> URL {
-        let safe = String(id.unicodeScalars.filter { CharacterSet.alphanumerics.contains($0) || $0 == "-" })
+        let safe = id.addingPercentEncoding(withAllowedCharacters: CharacterSet.alphanumerics.union(CharacterSet(charactersIn: "-"))) ?? id
         return appDirectory.appendingPathComponent("ai-chat-\(safe).json")
     }
 
@@ -262,8 +303,8 @@ struct OtherProfileBanner: View {
             HStack(alignment: .top, spacing: 10) {
                 Image(systemName: "person.crop.circle.badge.exclamationmark")
                     .foregroundStyle(Theme.yellow)
-                Text(text ?? model.loc("Aktiv: \(model.activeProfile.name). Schlaf, Puls, Schritte und Training kommen von der Uhr dieses iPhones und gehören zu „\(model.deviceProfileName)“ – nicht zu \(model.activeProfile.name).",
-                                       "Active: \(model.activeProfile.name). Sleep, heart rate, steps and training come from this iPhone's watch and belong to “\(model.deviceProfileName)” – not to \(model.activeProfile.name)."))
+                Text(text ?? model.loc("Aktiv: \(model.activeProfile.name). Angezeigt werden nur die Daten dieser Person. Uhr- und Live-Daten dieses iPhones werden ausgeblendet.",
+                                       "Active: \(model.activeProfile.name). Only this person's data is shown. This iPhone's watch and live data are hidden."))
                     .font(.footnote)
                     .foregroundStyle(Theme.textPrimary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -271,6 +312,38 @@ struct OtherProfileBanner: View {
             }
             .padding(12)
             .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Theme.yellow.opacity(0.10)))
+        }
+    }
+}
+
+/// Gerätedaten dürfen auch über direkte Links nicht im Profil einer anderen Person erscheinen.
+struct DeviceProfileGate<Content: View>: View {
+    @Environment(AppModel.self) private var model
+    var required = true
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        if !required || model.isDeviceProfileActive {
+            content
+        } else {
+            VStack(spacing: 18) {
+                ProfileSwitcherButton()
+                Image(systemName: "person.crop.circle.badge.clock")
+                    .font(.largeTitle).foregroundStyle(Theme.textSecondary)
+                Text(model.loc("Keine Uhr-Daten für \(model.activeProfile.name)", "No watch data for \(model.activeProfile.name)"))
+                    .font(.headline)
+                Text(model.loc("Dieses Profil hat auf diesem iPhone keine eigene Fitbit-, Apple-Health- oder Live-Verbindung. Daten anderer Personen werden hier nicht angezeigt oder für Auswertungen verwendet.",
+                               "This profile has no Fitbit, Apple Health or live connection on this iPhone. Other people's data is neither shown nor used for calculations here."))
+                    .font(.subheadline).foregroundStyle(Theme.textSecondary)
+                    .multilineTextAlignment(.center)
+                Button(model.loc("Persönliche Daten anzeigen", "Show personal data")) {
+                    model.selectedTab = .body
+                    model.bodyPath = []
+                }
+            }
+            .padding(24)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(Theme.bg)
         }
     }
 }
@@ -283,7 +356,7 @@ struct ProfileHealthNotice: View {
 
     var body: some View {
         // Schlafdaten gehören zum Profil auf diesem iPhone, Training zur aktiven Person.
-        let p = topic == .sleep ? (model.deviceProfile ?? model.activeProfile) : model.activeProfile
+        let p = model.activeProfile
         let lines: [String] = {
             switch topic {
             case .training:

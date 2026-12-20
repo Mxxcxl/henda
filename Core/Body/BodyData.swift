@@ -224,6 +224,7 @@ public struct LabEntry: Codable, Identifiable, Sendable, Equatable {
     /// Wirksamer Referenzbereich (Befund, sonst Katalog).
     public var effectiveRange: (min: Double?, max: Double?) {
         if refMin != nil || refMax != nil { return (refMin, refMax) }
+        guard LabUnits.canonicalValue(self) != nil else { return (nil, nil) }
         if let marker = LabCatalog.marker(for: key) { return (marker.refMin, marker.refMax) }
         return (nil, nil)
     }

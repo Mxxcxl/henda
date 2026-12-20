@@ -109,7 +109,7 @@ private struct StressHeroCard: View {
     var body: some View {
         let isToday = dayKey == DayKey.today()
         let live = model.live
-        let liveValue = isToday && live.hasSignal ? live.stressValue : nil
+        let liveValue = model.isDeviceProfileActive && isToday && live.hasSignal ? live.stressValue : nil
         let value = liveValue ?? (isToday ? day?.current?.value : day?.average)
         SectionCard {
             VStack(spacing: 4) {
@@ -238,7 +238,7 @@ struct StressTimelineChart: View {
                     .foregroundStyle(Theme.textSecondary)
             }
         }
-        .frame(height: height)
+        .interactiveChart("Stress im Tagesverlauf", readings: day.points.map { ChartReading(date: $0.t, label: $0.state.rawValue, value: $0.value.map { decimal($0, 2) + " / 3" } ?? "keine Stressmessung") }, height: height, intraday: true)
     }
 
     /// Zusammenhängende Schlaf- bzw. Aktivitätsblöcke.
@@ -375,7 +375,7 @@ struct StressDashboardCard: View {
         let key = model.selectedDayKey
         let day = model.stressDay(for: key)
         let isToday = key == DayKey.today()
-        let liveValue = isToday && model.live.hasSignal ? model.live.stressValue : nil
+        let liveValue = model.isDeviceProfileActive && isToday && model.live.hasSignal ? model.live.stressValue : nil
         let value = liveValue ?? (isToday ? day?.current?.value : day?.average)
         NavigationLink {
             StressMonitorView(dayKey: key)

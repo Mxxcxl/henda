@@ -6,13 +6,13 @@ extension AppModel {
 
     /// Schlaf-Sessions eines Tages, Hauptschlaf zuerst (Nickerchen-Regel aus SleepNight).
     func sleepSessions(for dayKey: String) -> [SleepSession] {
-        guard let record = store.days[dayKey] else { return [] }
+        guard isDeviceProfileActive, let record = store.days[dayKey] else { return [] }
         let classified = SleepNight.classify(record.sleepSessions)
         return (classified.main.map { [$0] } ?? []) + classified.naps
     }
 
     func nightDetail(for dayKey: String, sessionID: String? = nil) -> NightDetail? {
-        guard let record = store.days[dayKey] else { return nil }
+        guard isDeviceProfileActive, let record = store.days[dayKey] else { return nil }
         let classified = SleepNight.classify(record.sleepSessions)
         let session = sessionID.flatMap { id in record.sleepSessions.first { $0.id == id } } ?? classified.main
         guard let session else { return nil }
@@ -21,10 +21,12 @@ extension AppModel {
     }
 
     func sleepComparison(days: Int, before dayKey: String) -> SleepComparison? {
-        SleepNight.comparison(days: days, before: dayKey, records: store.days)
+        guard isDeviceProfileActive else { return nil }
+        return SleepNight.comparison(days: days, before: dayKey, records: store.days)
     }
 
     var sleepRegularity: Double? {
+        guard isDeviceProfileActive else { return nil }
         let end = store.days[DayKey.today()] != nil ? DayKey.today() : (store.sortedKeys.last ?? DayKey.today())
         return SleepNight.regularity(records: store.days, endingAt: end)
     }
@@ -32,7 +34,7 @@ extension AppModel {
     // MARK: - Schlafplaner
 
     var sleepPlan: SleepPlan? {
-        guard hasData else { return nil }
+        guard isDeviceProfileActive, hasData else { return nil }
         let today = DayKey.today()
         let debt = sleepAnalyses[today]?.debtAfterMinutes
             ?? store.sortedKeys.last.flatMap { sleepAnalyses[$0]?.debtAfterMinutes } ?? 0
@@ -66,6 +68,7 @@ extension AppModel {
 
     /// Durchschnitte der letzten `days` Tage bis `endKey`.
     func hendaAgeInputs(days: Int, endingAt endKey: String) -> HendaAgeInputs {
+        guard isDeviceProfileActive else { return HendaAgeInputs() }
         let records = store.chronological(upTo: endKey, count: days)
         var inputs = HendaAgeInputs()
         guard !records.isEmpty else { return inputs }
@@ -117,7 +120,7 @@ extension AppModel {
     }
 
     var hendaAgeResult: HendaAgeResult? {
-        guard hasData, let end = store.sortedKeys.last else { return nil }
+        guard isDeviceProfileActive, hasData, let end = store.sortedKeys.last else { return nil }
         let years = deviceProfile?.exactAge(on: DayKey.date(from: end) ?? Date()) ?? Double(age)
         let inputs = hendaAgeInputs(days: 182, endingAt: end)
         let result = HendaAge.compute(chronoAge: years, sex: sex, inputs: inputs)
@@ -125,7 +128,7 @@ extension AppModel {
     }
 
     var hendaPace: Double? {
-        guard hasData, let end = store.sortedKeys.last else { return nil }
+        guard isDeviceProfileActive, hasData, let end = store.sortedKeys.last else { return nil }
         let years = deviceProfile?.exactAge(on: DayKey.date(from: end) ?? Date()) ?? Double(age)
         let current = hendaAgeInputs(days: 182, endingAt: end)
         let recent = hendaAgeInputs(days: 30, endingAt: end)
@@ -135,7 +138,7 @@ extension AppModel {
 
     /// Henda-Alter am Ende der letzten Monate (je 30-Tage-Fenster) für den Verlauf.
     var hendaAgeHistory: [(key: String, age: Double)] {
-        guard let end = store.sortedKeys.last, let first = store.sortedKeys.first else { return [] }
+        guard isDeviceProfileActive, let end = store.sortedKeys.last, let first = store.sortedKeys.first else { return [] }
         var out: [(String, Double)] = []
         for month in (0..<6).reversed() {
             let key = DayKey.addDays(end, -30 * month)
@@ -232,7 +235,9 @@ extension AppModel {
             return
         }
         askError = nil
-        askMessages.append(CoachMessage(role: .user, text: trimmed))
+        let targetProfileID = activeProfileID
+        let question = CoachMessage(role: .user, text: trimmed)
+        askMessages.append(question)
         saveAskMessages()
         askBusy = true
         defer { askBusy = false }
@@ -240,10 +245,16 @@ extension AppModel {
         let history = CoachClient.alternating(Array(askMessages.suffix(16)))
         do {
             let reply = try await GeminiClient(apiKey: key, model: geminiModelName).chat(system: system, messages: history)
-            askMessages.append(CoachMessage(role: .assistant, text: reply, engine: CoachEngine.gemini.rawValue))
-            saveAskMessages()
+            guard profiles.contains(where: { $0.id == targetProfileID }) else { return }
+            var messages = loadAskMessages(for: targetProfileID)
+            guard messages.contains(where: { $0.id == question.id }) else { return }
+            messages.append(CoachMessage(role: .assistant, text: reply, engine: CoachEngine.gemini.rawValue))
+            Self.saveJSON(Array(messages.suffix(60)), to: askURL(for: targetProfileID))
+            if activeProfileID == targetProfileID { askMessages = messages }
         } catch {
-            askError = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+            if activeProfileID == targetProfileID {
+                askError = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+            }
         }
     }
 
@@ -264,13 +275,17 @@ extension AppModel {
             return
         }
         mealAIBusy = true
+        let targetProfileID = activeProfileID
         defer { mealAIBusy = false }
         let system = "Du bist Ernährungsberater in der App Henda. Antworte auf Deutsch, knapp, mit Mengen. Kein Medizinprodukt; keine Medikamentenänderungen."
         do {
-            mealAIText = try await GeminiClient(apiKey: key, model: geminiModelName)
+            let reply = try await GeminiClient(apiKey: key, model: geminiModelName)
                 .chat(system: system, messages: [CoachMessage(role: .user, text: MealPlanner.aiPrompt(plan, profile: activeProfile))])
+            if activeProfileID == targetProfileID { mealAIText = reply }
         } catch {
-            mealAIText = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+            if activeProfileID == targetProfileID {
+                mealAIText = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+            }
         }
     }
 }

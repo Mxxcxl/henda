@@ -280,7 +280,7 @@ export function referenceText(e) {
 }
 export function effectiveRange(e) {
   if (fin(e.refMin) || fin(e.refMax)) return { min: fin(e.refMin) ? e.refMin : null, max: fin(e.refMax) ? e.refMax : null };
-  const m = marker(e.key);
+  const m = canonicalValue(e) === null ? null : marker(e.key);
   return m ? { min: m.refMin, max: m.refMax } : { min: null, max: null };
 }
 
@@ -531,20 +531,22 @@ export function exportCSV(entries) {
   return `${[CSV_HEADER, ...lines].join('\n')}\n`;
 }
 
-/** Wie BodyStore.upsertLabs: gleicher Schlüssel + Datum wird ersetzt (alte id bleibt), neue angehängt. */
+/** Stabile Befund-IDs aktualisieren; getrennte Beobachtungen am selben Tag bleiben erhalten. */
 export function upsert(existing, incoming) {
   const labs = existing.slice();
   let added = 0;
   let updated = 0;
   for (const e of incoming) {
     if (!fin(e.value)) continue;
-    const i = labs.findIndex((x) => x.key === e.key && x.date === e.date);
+    const collision = labs.some((x) => x.id === e.id && (x.key !== e.key || x.date !== e.date));
+    const id = collision ? `${e.id}@${e.date}@${e.key}` : e.id;
+    const i = labs.findIndex((x) => x.id === id && x.key === e.key && x.date === e.date);
     if (i >= 0) {
-      const replacement = { ...e, id: labs[i].id };
+      const replacement = { ...e, id };
       if (JSON.stringify(clean(labs[i])) !== JSON.stringify(clean(replacement))) updated++;
       labs[i] = replacement;
     } else {
-      labs.push(e);
+      labs.push({ ...e, id });
       added++;
     }
   }
@@ -624,12 +626,23 @@ export function decimals(v) {
 /** Alle Marker mit Punkten, sortiert nach Gruppenreihenfolge und Name. */
 export function series(entries) {
   const byKey = new Map();
-  for (const e of entries) if (fin(e.value)) (byKey.get(e.key) || byKey.set(e.key, []).get(e.key)).push(e);
+  for (const original of entries) if (fin(original.value)) {
+    let e = canonical(original);
+    const key = e ? original.key : `${original.key}@${normUnit(original.unit || '')}`;
+    if (e) {
+      e = { ...e, unit: marker(original.key)?.unit || e.unit };
+      if (e.value !== original.value || displayUnit(e) !== displayUnit(original)) {
+        e.note = [original.note, `Befund: ${original.display || compact(original.value)} ${displayUnit(original)}`].filter(Boolean).join(' · ');
+        const prefix = String(original.display || '').match(/^([<>])/);
+        if (prefix) e.display = prefix[1] + ' ' + compact(e.value);
+        delete e.refText;
+      }
+    } else e = original;
+    (byKey.get(key) || byKey.set(key, []).get(key)).push(e);
+  }
   const out = [];
   for (const [key, list] of byKey) {
-    const perDay = new Map();
-    for (const e of list) perDay.set(e.date, e);
-    const sorted = [...perDay.values()].sort((a, b) => (a.date < b.date ? -1 : 1));
+    const sorted = list.slice().sort((a, b) => a.date.localeCompare(b.date));
     const last = sorted.at(-1);
     if (!last) continue;
     const m = marker(key);

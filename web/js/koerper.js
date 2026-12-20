@@ -2,6 +2,7 @@
 // Gewohnheits-Check, Blutwerte, Körperwerte und Gen-Profil. Alles bleibt auf dem Gerät.
 
 import * as store from './store.js';
+import * as P from './profiles.js';
 import * as H from './health.js';
 import * as I from './insights.js';
 import { defaultMaxHR, dayKey } from './core.js';
@@ -26,15 +27,17 @@ const PRIO = { 1: '#EF5350', 2: '#F5C542', 3: '#4A9DFF' };
 const FLAG = { gut: 'var(--green)', neutral: 'var(--muted)', achtung: '#F5C542', unbekannt: 'var(--muted)', hoch: '#EF5350', niedrig: '#F5C542', grenzwertig: '#F5C542', ok: 'var(--green)' };
 const badge = (t, style) => `<span class="pill" style="${style};font-size:10px;padding:2px 8px">${esc(t)}</span>`;
 
-function context(settings) {
-  const data = store.health.data();
-  const dna = store.health.dna();
-  const labEntries = store.health.labs();
-  const body = store.health.body();
+export function context(settings) {
+  const profile = P.active(localStorage);
+  const isDevice = profile.isThisDevice;
+  const data = isDevice ? store.health.data() : { days: {}, workouts: [], journal: [] };
+  const dna = P.dnaOf(localStorage, profile.id);
+  const labEntries = P.labsOf(localStorage, profile.id);
+  const body = P.bodyOf(localStorage, profile.id);
   const labs = H.latestLabs(labEntries);
-  // Google-Tage ergänzen Ruhepuls/HRV/Schlaf, wo kein WHOOP-Wert existiert.
-  const days = I.mergeDays(data.days, store.google.days(), store.apple.days());
-  return { data, dna, labEntries, labs, body, days, settings };
+  const days = isDevice ? I.mergeDays(data.days, store.google.days(), store.apple.days()) : {};
+  const scopedSettings = isDevice ? settings : { ...settings, age: P.age(profile), sex: profile.sex, heightCm: profile.heightCm, weightKg: profile.weightKg, restingHR: null, maxHR: null, pal: 1.55 };
+  return { data, dna, labEntries, labs, body, days, settings: scopedSettings, profile, isDevice };
 }
 
 // ---------- Abschnitte ----------
@@ -256,16 +259,16 @@ export function view(settings, top = '') {
   ${top}
   <div class="stack">
     ${cardRecs(ctx)}
-    ${cardWarning(ctx)}
-    ${cardSleep(ctx)}
-    ${cardLoad(ctx)}
-    ${cardFitness(ctx)}
-    ${cardHabits(ctx)}
+    ${ctx.isDevice ? cardWarning(ctx) : ''}
+    ${ctx.isDevice ? cardSleep(ctx) : ''}
+    ${ctx.isDevice ? cardLoad(ctx) : ''}
+    ${ctx.isDevice ? cardFitness(ctx) : ''}
+    ${ctx.isDevice ? cardHabits(ctx) : ''}
     ${cardLabs(ctx)}
     ${cardBody(ctx)}
-    ${cardEnergy(ctx)}
+    ${ctx.isDevice ? cardEnergy(ctx) : ''}
     ${cardDNA(ctx)}
-    ${cardImport(ctx)}
+    ${ctx.isDevice ? cardImport(ctx) : ''}
     <section class="card stack" style="gap:8px"><div class="tiny muted">Hinweise und Rechnungen sind keine Diagnose und ersetzen keinen Arzt. Alles liegt nur in diesem Browser.</div><button class="btn danger" data-act="health-clear">Körper-Daten löschen</button></section>
   </div>`;
 }
@@ -283,22 +286,23 @@ export const actions = {
     const date = document.getElementById('lab-date')?.value || today();
     const add = [...document.querySelectorAll('[data-lab]')].map((el) => ({ id: id(), date, key: el.dataset.lab, value: num(el.value) })).filter((e) => e.value !== null);
     if (!add.length) return;
-    const list = store.health.labs().filter((e) => !(e.date === date && add.some((a) => a.key === e.key)));
-    store.health.saveLabs([...list, ...add]);
+    P.upsertLabs(localStorage, P.activeId(localStorage), add);
     UI.open.labs = false;
   },
-  'lab-del': (el) => store.health.saveLabs(store.health.labs().filter((e) => e.id !== el.dataset.id)),
+  'lab-del': (el) => P.removeLab(localStorage, P.activeId(localStorage), el.dataset.id),
   'body-save': () => {
     const date = document.getElementById('body-date')?.value || today();
     const e = { id: id(), date, weight: num(document.getElementById('body-weight')?.value), waist: num(document.getElementById('body-waist')?.value), bodyFat: num(document.getElementById('body-fat')?.value) };
     if (e.weight === null && e.waist === null && e.bodyFat === null) return;
-    store.health.saveBody([...store.health.body().filter((b) => b.date !== date), e]);
+    P.addBody(localStorage, P.activeId(localStorage), [e]);
     UI.open.body = false;
   },
-  'body-del': (el) => store.health.saveBody(store.health.body().filter((b) => b.id !== el.dataset.id)),
+  'body-del': (el) => P.removeBody(localStorage, P.activeId(localStorage), el.dataset.id),
   'health-clear': () => {
-    if (!confirm('Alle Körper-Daten (Importe, DNA, Blut- und Körperwerte) auf diesem Gerät löschen?')) return;
-    store.health.clear();
+    const p = P.active(localStorage);
+    if (!confirm(`Körper-Daten nur von ${p.name} löschen?`)) return;
+    if (p.isThisDevice) store.health.clear();
+    P.clearPersonData(localStorage, p.id);
     UI.log = [];
   },
 };
@@ -327,6 +331,12 @@ async function importText(name, text, acc) {
 
 /** Datei-Auswahl verarbeiten; rerender wird während und nach dem Lesen aufgerufen. */
 export async function importFiles(files, rerender) {
+  const targetProfile = P.active(localStorage);
+  if (!targetProfile.isThisDevice) {
+    UI.log = [{ ok: false, text: 'Für andere Personen bitte unter Profile eine Profil-Datei oder Labor-CSV importieren.' }];
+    rerender();
+    return;
+  }
   UI.busy = true;
   UI.log = [];
   rerender();
@@ -345,6 +355,12 @@ export async function importFiles(files, rerender) {
     } catch (err) {
       UI.log.push({ ok: false, text: `${f.name}: ${err?.message || err}` });
     }
+  }
+  if (P.activeId(localStorage) !== targetProfile.id) {
+    UI.log = [{ ok: false, text: 'Profil während des Imports gewechselt. Es wurden keine Daten einer anderen Person zugeordnet.' }];
+    UI.busy = false;
+    rerender();
+    return;
   }
   const saved = store.health.saveData(acc.data);
   if (acc.dna) store.health.saveDna(acc.dna);

@@ -14,8 +14,8 @@ settings:
     CODE_SIGN_STYLE: Automatic
     # Team aus Tools/xcode.sh (Datei .henda-team, nicht im Repo). In CI leer.
     DEVELOPMENT_TEAM: ${HENDA_TEAM_ID}
-    CURRENT_PROJECT_VERSION: 1
-    MARKETING_VERSION: "0.5.0"
+    CURRENT_PROJECT_VERSION: 3
+    MARKETING_VERSION: "0.5.1"
     ENABLE_USER_SCRIPT_SANDBOXING: YES
 
 targets:
@@ -24,12 +24,15 @@ targets:
     platform: iOS
     deploymentTarget: "17.0"
     scheme:
-      testTargets: []
+      testTargets:
+        - VitalCockpitUITests
     dependencies:
       - target: VitalWidget
     entitlements:
-      path: App/VitalCockpit.entitlements
+      path: App/VitalCockpit-Health.entitlements
       properties:
+        com.apple.developer.healthkit: true
+        com.apple.developer.healthkit.access: []
         com.apple.security.application-groups:
           - group.de.vitalcockpit.app
     sources:
@@ -108,3 +111,17 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: de.vitalcockpit.app.widget
         TARGETED_DEVICE_FAMILY: "1"
         INFOPLIST_KEY_CFBundleDisplayName: Henda
+
+  VitalCockpitUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources:
+      - path: UITests
+    dependencies:
+      - target: VitalCockpit
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: de.vitalcockpit.tests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: VitalCockpit

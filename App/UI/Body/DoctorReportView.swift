@@ -103,8 +103,11 @@ extension AppModel {
         if let s = stat(records.compactMap(\.restingHR)) {
             vitals.append(DoctorReportVital(label: "Ruhepuls", value: "Median \(BodyFormat.de(s.median, 0)) bpm (\(BodyFormat.de(s.min, 0))–\(BodyFormat.de(s.max, 0)), \(s.count) Nächte)"))
         }
-        if let s = stat(records.compactMap(\.hrvRmssd)) {
-            vitals.append(DoctorReportVital(label: "HRV (RMSSD)", value: "Median \(BodyFormat.de(s.median, 0)) ms (\(BodyFormat.de(s.min, 0))–\(BodyFormat.de(s.max, 0)))"))
+        for sdnn in [false, true] {
+            let values = records.filter { ($0.hrvIsSDNN == true) == sdnn }.compactMap(\.hrvRmssd)
+            if let s = stat(values) {
+                vitals.append(DoctorReportVital(label: sdnn ? "HRV (SDNN)" : "HRV (RMSSD)", value: "Median \(BodyFormat.de(s.median, 0)) ms (\(BodyFormat.de(s.min, 0))–\(BodyFormat.de(s.max, 0)))"))
+            }
         }
         let sleepMinutes = records.compactMap { record -> Double? in
             let minutes = record.mainSleep?.minutesAsleep ?? 0
@@ -184,7 +187,9 @@ struct DoctorReportView: View {
     @Environment(AppModel.self) private var model
     @State private var notes = ""
     @State private var loadedNotes = false
+    @State private var notesProfileID: String?
     @State private var shareItem: ShareFile?
+    @State private var selectedVital: DoctorReportVital?
     @State private var pdfError: String?
     @FocusState private var notesFocused: Bool
 
@@ -331,6 +336,7 @@ struct DoctorReportView: View {
         .onAppear {
             if !loadedNotes {
                 notes = model.bodyFile.notes
+                notesProfileID = model.activeProfileID
                 loadedNotes = true
             }
         }
@@ -339,27 +345,42 @@ struct DoctorReportView: View {
             ActivityView(items: [item.url])
                 .presentationDetents([.medium, .large])
         }
+        .sheet(item: $selectedVital) { item in
+            ExpandedPanel(title: item.label) {
+                Text(item.value).font(.body).lineSpacing(5).textSelection(.enabled)
+                Text(model.loc("Angaben aus diesem Profil und den eingelesenen Befunden. Herkunft und Datum stehen, soweit vorhanden, im Text. Originalbefunde zum Arzttermin mitbringen.", "Information from this profile and imported reports. Source and date are included where available. Bring the original reports to your appointment."))
+                    .font(.caption).foregroundStyle(Theme.textSecondary)
+            }
+        }
+        .onChange(of: model.activeProfileID) { _, _ in selectedVital = nil }
     }
 
     private func rows(_ items: [DoctorReportVital]) -> some View {
         VStack(spacing: 8) {
             ForEach(items) { item in
-                HStack(alignment: .firstTextBaseline) {
+                VStack(alignment: .leading, spacing: 6) {
                     Text(item.label)
-                        .font(.subheadline)
+                        .font(.subheadline.weight(.semibold))
                         .foregroundStyle(Theme.textSecondary)
-                    Spacer(minLength: 12)
                     Text(item.value)
-                        .font(.subheadline)
-                        .multilineTextAlignment(.trailing)
+                        .font(.body)
+                        .multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .lineSpacing(4)
+                        .textSelection(.enabled)
+                        .onTapGesture { selectedVital = item }
                 }
             }
         }
     }
 
     private func saveNotes() {
-        guard loadedNotes, notes != model.bodyFile.notes else { return }
-        model.setDoctorNotes(notes)
+        guard loadedNotes, let id = notesProfileID,
+              let profile = model.profiles.first(where: { $0.id == id }) else { return }
+        let store = model.profileStore.bodyStore(for: profile)
+        guard notes != store.file.notes else { return }
+        store.setNotes(notes)
+        if model.activeProfileID == id { model.bodyFile = store.file }
     }
 
     private func makePDF() {

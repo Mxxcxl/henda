@@ -11,6 +11,7 @@ struct SettingsView: View {
         NavigationStack {
             Form {
                 languageSection
+                if model.isDeviceProfileActive {
                 AppleHealthSection()
                 connectionSection
                 syncSection
@@ -31,6 +32,14 @@ struct SettingsView: View {
                 calculationSection(model: $model)
                 demoSection
                 dataSection
+                } else {
+                    Section(model.loc("Profil", "Profile")) {
+                        ProfileSwitcherButton()
+                        Text(model.loc("Fitbit-, Apple-Health- und Live-Verbindungen gehören zum Profil dieses iPhones und werden für andere Personen nicht angezeigt.", "Fitbit, Apple Health and live connections belong to this iPhone's profile and are not shown for other people."))
+                            .font(.footnote).foregroundStyle(Theme.textSecondary)
+                        NavigationLink(model.loc("Profile verwalten", "Manage profiles")) { ProfilesView() }
+                    }
+                }
                 aboutSection
             }
             .scrollContentBackground(.hidden)

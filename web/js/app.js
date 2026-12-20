@@ -20,6 +20,7 @@ import * as CH from './chart.js';
 import * as V5 from './v05.js';
 import { interpretDNA } from './health.js';
 import * as PR from './profiles.js';
+import { renderForProfile } from './profile-scope.js';
 
 // ---------- Hilfen ----------
 
@@ -1045,12 +1046,12 @@ function viewMehr() {
 }
 
 const VIEWS = {
-  heute: () => SU.statusChip() + Hx.viewHeute(S.settings, profile()),
+  heute: () => PR.active(localStorage).isThisDevice ? SU.statusChip() + Hx.viewHeute(S.settings, profile()) : K.view(S.settings, PF.chips() + PV.hub()),
   live: viewLive,
   stress: viewStress,
   koerper: () => K.view(S.settings, PF.chips() + PV.hub()),
-  coach: viewCoach,
-  mehr: viewMehr,
+  coach: () => PR.active(localStorage)?.isThisDevice ? viewCoach() : V5.viewKI(),
+  mehr: () => PR.active(localStorage).isThisDevice ? viewMehr() : `<div class="title-row"><h1>Mehr</h1></div>${PF.chips()}<section class="card stack"><h2>${esc(PR.active(localStorage).name)}</h2><button class="btn" data-act="go" data-view="profil">Profil und alle persönlichen Angaben</button><button class="btn" data-act="go" data-view="koerper">Alle gespeicherten Befunde und Messungen</button></section>`,
   // Unterseiten ohne eigenen Tab
   atmen: viewAtmen,
   laufband: viewLaufband,
@@ -1102,13 +1103,16 @@ function userBusy() {
 
 function render() {
   const main = $('#main');
-  const keep = focusedField();
+  const selectedProfile = PR.active(localStorage);
+  const keep = S.renderedProfileID === selectedProfile.id ? focusedField() : null;
+  S.renderedProfileID = selectedProfile.id;
   const sub = !TAB_IDS.includes(S.view);
   const up = PARENT[S.view];
   const backTo = sub ? (up && !TAB_IDS.includes(up) ? up : S.prevView && S.prevView !== S.view ? S.prevView : up) : null;
   // Animation nur beim ersten Zeichnen nach einem Seitenwechsel (das Neuzeichnen direkt danach zählt mit).
   main.classList.toggle('enter', Date.now() - (S.enterAt || 0) < 120);
-  main.innerHTML = (sub ? Hx.backButton(backTo, TAB_LABEL[backTo] || 'Zurück') : '') + VIEWS[S.view]();
+  main.innerHTML = (sub ? Hx.backButton(backTo, TAB_LABEL[backTo] || 'Zurück') : '') + renderForProfile(selectedProfile, S.view, VIEWS[S.view], () =>
+    `<div class="title-row"><h1>${esc(selectedProfile.name)}</h1></div>${PF.chips()}<section class="card stack"><h2>Keine eigenen Uhr- oder Live-Daten</h2><p>Fitbit-, Apple-Health- und Live-Daten anderer Personen werden für dieses Profil nicht angezeigt oder ausgewertet. Ein Henda-/Vital-Alter wird ohne eigene Messwerte nicht berechnet.</p><button class="btn" data-act="go" data-view="koerper">Persönliche Daten anzeigen</button></section>`);
   // Eingabe retten, falls doch neu gezeichnet wurde (z. B. Verbindungswechsel beim Tippen).
   if (keep) {
     const el = main.querySelector(keep.sel);

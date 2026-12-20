@@ -24,82 +24,17 @@ func trendPoints(_ pairs: [(key: String, value: Double)]) -> [TrendPoint] {
 
 struct HRDayChart: View {
     let samples: [HRSample]
-    @State private var selectedTime: Date?
-
-    private var display: [HRSample] {
-        guard samples.count > 240 else { return samples }
-        let step = samples.count / 240 + 1
-        return samples.enumerated().compactMap { $0.offset % step == 0 ? $0.element : nil }
-    }
-
-    /// Nächstliegendes Sample zur Scrubber-Position.
-    private var selectedSample: HRSample? {
-        guard let selectedTime, !display.isEmpty else { return nil }
-        return display.min {
-            abs($0.t.timeIntervalSince(selectedTime)) < abs($1.t.timeIntervalSince(selectedTime))
-        }
-    }
-
     var body: some View {
-        let values = display.map(\.bpm)
-        let lower = (values.min() ?? 40) - 8
-        let upper = (values.max() ?? 180) + 12
-
-        VStack(alignment: .leading, spacing: 6) {
-            // Ablese-Zeile: nur bei Auswahl gefüllt, feste Höhe (kein Springen).
-            HStack(alignment: .firstTextBaseline, spacing: 6) {
-                if let s = selectedSample {
-                    Text("\(Int(s.bpm.rounded()))")
-                        .font(.system(.title3, design: .rounded).weight(.bold))
-                        .foregroundStyle(Theme.red)
-                    Text("bpm · \(Fmt.clock(s.t))\(Fmt.language == .de ? " Uhr" : "")")
-                        .font(.caption)
-                        .foregroundStyle(Theme.textSecondary)
-                }
-                Spacer()
-            }
-            .frame(height: 26)
-
-            Chart {
-                ForEach(display, id: \.t) { sample in
-                    LineMark(
-                        x: .value("Zeit", sample.t),
-                        y: .value("Puls", sample.bpm)
-                    )
-                    .foregroundStyle(Theme.red.opacity(0.9))
-                    .interpolationMethod(.monotone)
-                    .lineStyle(StrokeStyle(lineWidth: 1.4))
-                }
-
-                if let s = selectedSample {
-                    RuleMark(x: .value("Zeit", s.t))
-                        .foregroundStyle(Theme.textSecondary.opacity(0.45))
-                        .lineStyle(StrokeStyle(lineWidth: 1))
-                    PointMark(
-                        x: .value("Zeit", s.t),
-                        y: .value("Puls", s.bpm)
-                    )
-                    .foregroundStyle(Theme.red)
-                    .symbolSize(70)
-                }
-            }
-            .chartYScale(domain: lower...upper)
-            .chartXSelection(value: $selectedTime)
-            .chartXAxis {
-                AxisMarks(values: .stride(by: .hour, count: 6)) { _ in
-                    AxisGridLine().foregroundStyle(Theme.stroke)
-                    AxisValueLabel(format: .dateTime.hour())
-                        .foregroundStyle(Theme.textSecondary)
-                }
-            }
-            .chartYAxis {
-                AxisMarks(position: .trailing) { _ in
-                    AxisGridLine().foregroundStyle(Theme.stroke)
-                    AxisValueLabel().foregroundStyle(Theme.textSecondary)
-                }
-            }
-            .frame(height: 160)
+        let step = max(1, samples.count / 240)
+        let display = samples.enumerated().filter { $0.offset % step == 0 }.map(\.element)
+        Chart(display, id: \.t) { sample in
+            LineMark(x: .value("Zeit", sample.t), y: .value("Puls", sample.bpm))
+                .foregroundStyle(Theme.red)
+                .interpolationMethod(.monotone)
         }
+        .chartYScale(domain: max(20, (samples.map(\.bpm).min() ?? 40) - 8)...((samples.map(\.bpm).max() ?? 180) + 12))
+        .chartYAxis { defaultYAxis() }
+        .interactiveChart("Puls im Tagesverlauf", readings: samples.map { ChartReading(date: $0.t, label: "Puls", value: decimal($0.bpm, 0) + " bpm") }, height: 160, intraday: true)
     }
 }
 
@@ -121,7 +56,7 @@ struct RecoveryBarsChart: View {
         .chartYScale(domain: 0...100)
         .chartXAxis { defaultXAxis() }
         .chartYAxis { defaultYAxis() }
-        .frame(height: height)
+        .interactiveChart("Recovery", readings: points.map { ChartReading(date: $0.date, label: "Recovery", value: decimal($0.value, 0) + " %") }, height: height)
     }
 }
 
@@ -157,7 +92,7 @@ struct StrainLineChart: View {
         .chartYScale(domain: 0...21)
         .chartXAxis { defaultXAxis() }
         .chartYAxis { defaultYAxis() }
-        .frame(height: height)
+        .interactiveChart("Belastung", readings: points.map { ChartReading(date: $0.date, label: "Strain", value: decimal($0.value, 1) + " / 21") }, height: height)
     }
 }
 
@@ -190,7 +125,7 @@ struct SleepTrendChart: View {
         }
         .chartXAxis { defaultXAxis() }
         .chartYAxis { defaultYAxis() }
-        .frame(height: height)
+        .interactiveChart("Schlafdauer und Bedarf", readings: slept.map { ChartReading(date: $0.date, label: "Schlaf", value: Fmt.hm($0.value) + " h") } + need.map { ChartReading(date: $0.date, label: "Bedarf", value: Fmt.hm($0.value) + " h") }, height: height)
     }
 }
 
@@ -200,6 +135,8 @@ struct BaselineLineChart: View {
     let points: [TrendPoint]
     let baseline: Baseline?
     let color: Color
+    var label = "Messwert"
+    var unit = ""
     var isLogBaseline = false
     var height: CGFloat = 150
 
@@ -240,7 +177,7 @@ struct BaselineLineChart: View {
         }
         .chartXAxis { defaultXAxis() }
         .chartYAxis { defaultYAxis() }
-        .frame(height: height)
+        .interactiveChart(label + " – Normalbereich", readings: points.map { ChartReading(date: $0.date, label: label, value: decimal($0.value, 1) + (unit.isEmpty ? "" : " " + unit)) }, height: height)
     }
 }
 
@@ -296,7 +233,7 @@ struct RecoveryStrainChart: View {
             .chartYScale(domain: 0...100)
             .chartXAxis { defaultXAxis() }
             .chartYAxis { defaultYAxis() }
-            .frame(height: height)
+            .interactiveChart("Erholung und Belastung", readings: recovery.map { ChartReading(date: $0.date, label: "Recovery", value: decimal($0.value, 0) + " %") } + strain.map { ChartReading(date: $0.date, label: "Strain", value: decimal($0.value, 1) + " / 21") } + recoveryTrend.map { ChartReading(date: $0.date, label: "Recovery-Schnitt", value: decimal($0.value, 1) + " %") }, height: height)
 
             HStack(spacing: 14) {
                 HStack(spacing: 5) {
@@ -322,6 +259,8 @@ struct RecoveryStrainChart: View {
 struct Sparkline: View {
     let points: [TrendPoint]
     let color: Color
+    var title = "Messwerte im Verlauf"
+    var unit = ""
 
     var body: some View {
         Chart(points) { point in
@@ -335,7 +274,7 @@ struct Sparkline: View {
         }
         .chartXAxis(.hidden)
         .chartYAxis(.hidden)
-        .frame(height: 36)
+        .interactiveChart(title, readings: points.map { ChartReading(date: $0.date, label: title, value: decimal($0.value, 2) + (unit.isEmpty ? "" : " " + unit)) }, height: 36, compact: true)
     }
 }
 

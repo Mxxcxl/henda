@@ -5,9 +5,8 @@ import HealthKit
 /// Tagesdatensätze. Nur lesen – Henda schreibt nichts in Apple Health.
 ///
 /// Wichtig: HealthKit braucht die Berechtigung `com.apple.developer.healthkit`
-/// in der signierten App. Mit einer kostenlosen Apple-ID ist nicht sicher, dass
-/// das Signieren damit klappt – deshalb gibt es eine eigene IPA dafür, und hier
-/// wird ein Fehler verständlich gemeldet statt abzustürzen.
+/// in der signierten App und im zugehörigen Provisionierungsprofil. Ein
+/// Sideloading-Werkzeug kann die Berechtigung beim erneuten Signieren entfernen.
 final class HealthKitSource: @unchecked Sendable {
     static let shared = HealthKitSource()
     private let store = HKHealthStore()
@@ -295,7 +294,7 @@ enum HealthKitError: LocalizedError {
         case .unavailable:
             return "Apple Health ist auf diesem Gerät nicht verfügbar."
         case .missingEntitlement:
-            return "Diese Henda-Version darf Apple Health nicht lesen. Installiere „VitalCockpit-AppleHealth.ipa“ (siehe SIDELOADING.md). Mit einer kostenlosen Apple-ID kann es sein, dass Apple das Signieren damit ablehnt – dann geht Apple Health nur mit dem Entwicklerkonto."
+            return "Apple Health fehlt in der Signierung dieser Installation. Aktualisiere Henda auf deinem Mac mit „Henda aktualisieren.command“. Dabei wird die Apple-Health-Berechtigung vor der Installation geprüft. Deine vorhandene App bitte installiert lassen, damit deine Daten erhalten bleiben."
         }
     }
 }

@@ -28,7 +28,9 @@ struct RoutinePlayerView: View {
         return bpm
     }
 
-    var body: some View {
+    var body: some View { DeviceProfileGate { deviceContent } }
+
+    @ViewBuilder private var deviceContent: some View {
         ZStack {
             Theme.bg.ignoresSafeArea()
             VStack(spacing: 20) {

@@ -6,7 +6,9 @@ struct LiveSessionDetailView: View {
     let session: LiveSession
     @State private var confirmDelete = false
 
-    var body: some View {
+    var body: some View { DeviceProfileGate { deviceContent } }
+
+    @ViewBuilder private var deviceContent: some View {
         ZStack {
             Theme.bg.ignoresSafeArea()
             ScrollView {

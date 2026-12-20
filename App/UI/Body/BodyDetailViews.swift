@@ -8,6 +8,7 @@ struct LabEntrySheet: View {
     @State private var key = "ldl"
     @State private var valueText = ""
     @State private var date = Date()
+    @State private var targetProfileID: String?
     @FocusState private var focused: Bool
 
     private var definition: LabDefinition? { LabDefinition.find(key) }
@@ -54,10 +55,10 @@ struct LabEntrySheet: View {
                         model.addLab(LabEntry(date: DayKey.string(from: date), key: key, value: value))
                         dismiss()
                     }
-                    .disabled(value == nil)
+                    .disabled(value == nil || targetProfileID != model.activeProfileID)
                 }
             }
-            .onAppear { focused = true }
+            .onAppear { targetProfileID = model.activeProfileID; focused = true }
         }
         .preferredColorScheme(.dark)
     }
@@ -72,6 +73,7 @@ struct BodyEntrySheet: View {
     @State private var waistText = ""
     @State private var fatText = ""
     @State private var date = Date()
+    @State private var targetProfileID: String?
 
     private var entry: BodyEntry {
         BodyEntry(date: DayKey.string(from: date), weight: BodyFormat.parse(weightText).flatMap { (25...300).contains($0) ? $0 : nil },
@@ -104,11 +106,12 @@ struct BodyEntrySheet: View {
                         model.addBodyEntry(entry)
                         dismiss()
                     }
-                    .disabled(entry.isEmpty)
+                    .disabled(entry.isEmpty || targetProfileID != model.activeProfileID)
                 }
             }
         }
         .preferredColorScheme(.dark)
+        .onAppear { targetProfileID = model.activeProfileID }
     }
 
     private func field(_ label: String, _ unit: String, _ text: Binding<String>) -> some View {

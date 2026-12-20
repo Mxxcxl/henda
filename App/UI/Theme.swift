@@ -8,8 +8,8 @@ enum Theme {
     static let cardElevated = Color(hex: 0x1A1A1E)
     static let stroke = Color(hex: 0x26262A)
     static let textPrimary = Color(hex: 0xF5F5F7)
-    static let textSecondary = Color(hex: 0x8E8E93)
-    static let textTertiary = Color(hex: 0x5A5A60)
+    static let textSecondary = Color(hex: 0xAEAEB6)
+    static let textTertiary = Color(hex: 0x8B8B94)
 
     /// Akzent (Knöpfe, Auswahl, Ringe) und die Schrift darauf.
     static let accent = Color.white

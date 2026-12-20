@@ -95,14 +95,14 @@ test('Laborverlauf wie in der App', () => {
   assert.equal(h.outOfRange.length, 1);
 });
 
-test('Bewertungstexte und Upsert nach Schlüssel + Datum', () => {
+test('Bewertungstexte und Upsert nach stabiler Befund-ID', () => {
   assert.equal(L.fromText('erhöht'), 'high');
   assert.equal(L.fromText('L'), 'low');
   assert.equal(L.fromText('grenzwertig'), 'borderline');
   assert.equal(L.fromText('unauffällig'), 'ok');
   assert.equal(L.fromText('???'), null);
   const a = [{ id: 'x', date: '2024-01-01', key: 'ldl', value: 120 }];
-  const r = L.upsert(a, [{ id: 'y', date: '2024-01-01', key: 'ldl', value: 125 }, { id: 'z', date: '2024-02-01', key: 'ldl', value: 118 }]);
+  const r = L.upsert(a, [{ id: 'x', date: '2024-01-01', key: 'ldl', value: 125 }, { id: 'z', date: '2024-02-01', key: 'ldl', value: 118 }]);
   assert.equal(r.added, 1);
   assert.equal(r.updated, 1);
   assert.equal(r.list.find((l) => l.date === '2024-01-01').id, 'x', 'alte id bleibt');
@@ -136,4 +136,19 @@ test('Einheitliche Nachkommastellen im Verlauf (6,0 und 6,2) wie die App', () =>
     { id: 'b', date: '2025-01-01', key: 'hba1c', value: 6.2 },
   ])[0];
   assert.deepEqual(s.points.map((p) => p.valueText), ['6,0', '6,2']);
+});
+
+
+test('Mehrere Befunde am selben Tag bleiben erhalten und Einheiten werden gemeinsam normalisiert', () => {
+  const entries = [{ id: 'a', date: '2026-03-01', key: 'vitd', value: 62.4, unit: 'nmol/l', refMin: 49.92 },
+    { id: 'b', date: '2026-03-01', key: 'vitd', value: 30, unit: 'ng/ml' }];
+  const result = L.upsert([], entries);
+  assert.equal(result.added, 2);
+  assert.equal(L.upsert(result.list, entries).added, 0);
+  const series = L.series(result.list)[0];
+  assert.equal(series.points.length, 2);
+  assert.ok(Math.abs(series.points[0].value - 25) < 0.01);
+  assert.ok(Math.abs(series.points[0].refMin - 20) < 0.01);
+  assert.equal(series.unit, 'ng/ml');
+  assert.equal(L.series([{id:'c',date:'2026-03-01',key:'vitd',value:900,unit:'unknown'}])[0].refMin, null);
 });

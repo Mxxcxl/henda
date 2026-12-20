@@ -70,7 +70,8 @@ public enum HealthMonitor {
     public static func evaluate(today: DayRecord, history: [DayRecord]) -> [HealthMetricStatus] {
         HealthMetricKind.allCases.map { kind in
             let value = value(kind, today)
-            let values = history.compactMap { self.value(kind, $0) }.suffix(30)
+            let comparable = kind == .hrv ? history.filter { ($0.hrvIsSDNN == true) == (today.hrvIsSDNN == true) } : history
+            let values = comparable.compactMap { self.value(kind, $0) }.suffix(30)
             let baseline = Stats.baseline(Array(values))
 
             guard let value else {

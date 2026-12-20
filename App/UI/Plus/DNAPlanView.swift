@@ -23,7 +23,7 @@ struct DNAPlanView: View {
                         labChecks
                         drugCard
                     }
-                    experimentsCard
+                    if model.isDeviceProfileActive { experimentsCard }
                     Text(model.loc("Gene verschieben Wahrscheinlichkeiten, sie entscheiden nichts. Deshalb prüft Henda jede Gen-Aussage, wo es geht, an deinen echten Messwerten. Keine Diagnose; Medikamente nie ohne Ärztin oder Arzt ändern.",
                                    "Genes shift odds, they don't decide. Henda checks gene claims against your real measurements where possible. Not a diagnosis; never change medication without your doctor."))
                         .font(.caption2)

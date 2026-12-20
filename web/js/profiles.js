@@ -268,6 +268,26 @@ export function addBody(storage, profileId, entries) {
   return fresh.length;
 }
 
+export function removeBody(storage, profileId, id) {
+  const kept = bodyOf(storage, profileId).filter((entry) => entry.id !== id);
+  if (profileId === deviceId(storage)) return write(storage, 'health.body', kept);
+  const all = read(storage, 'bodies', {}) || {};
+  all[profileId] = kept;
+  return write(storage, 'bodies', all);
+}
+
+export function clearPersonData(storage, profileId) {
+  write(storage, 'labs', allLabs(storage).filter((entry) => entry.profileId !== profileId));
+  if (profileId === deviceId(storage)) {
+    write(storage, 'health.labs', []); write(storage, 'health.body', []); write(storage, 'health.dna', null);
+  } else {
+    const bodies = read(storage, 'bodies', {}) || {};
+    const dna = read(storage, 'dna', {}) || {};
+    delete bodies[profileId]; delete dna[profileId];
+    write(storage, 'bodies', bodies); write(storage, 'dna', dna);
+  }
+}
+
 export function dnaOf(storage, profileId) {
   if (profileId === deviceId(storage)) return read(storage, 'health.dna', null);
   return (read(storage, 'dna', {}) || {})[profileId] || null;
@@ -349,7 +369,8 @@ export function mergeProfile(mine, other) {
 export function importBundle(storage, bundle) {
   const list = profiles(storage);
   const name = bundle.profile.name.trim().toLowerCase();
-  const existing = list.find((p) => p.id === bundle.profile.id) || list.find((p) => p.name.trim().toLowerCase() === name);
+  const matchingNames = list.filter((p) => !p.isThisDevice && p.name.trim().toLowerCase() === name);
+  const existing = list.find((p) => p.id === bundle.profile.id) || (matchingNames.length === 1 ? matchingNames[0] : null);
   let target;
   if (existing) target = mergeProfile(existing, bundle.profile);
   else {

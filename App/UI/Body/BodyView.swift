@@ -8,7 +8,7 @@ enum BodyRoute: Hashable {
     case heart, sleep, dnaPlan, training, nutrition
     case weather, achievements, share
     // Henda 0.5
-    case profiles, labMarker(String), sleepNight, sleepPlan, hendaAge, mealPlan, askAI
+    case profiles, labMarker(String), sleepNight, sleepPlan, hendaAge, mealPlan, askAI, summaries, documents
 
     /// Kurzname für Deep-Links (henda://koerper/<slug> oder henda://<slug>).
     var slug: String {
@@ -33,11 +33,13 @@ enum BodyRoute: Hashable {
         case .hendaAge: return "henda-alter"
         case .mealPlan: return "essensplan"
         case .askAI: return "ki"
+        case .summaries: return "rueckblick"
+        case .documents: return "dokumente"
         }
     }
 
     static let simple: [BodyRoute] = [.trends, .doctor, .genes, .labs, .measurements, .heart, .sleep, .dnaPlan, .training, .nutrition,
-                                      .weather, .achievements, .share, .profiles, .sleepNight, .sleepPlan, .hendaAge, .mealPlan, .askAI]
+                                      .weather, .achievements, .share, .profiles, .sleepNight, .sleepPlan, .hendaAge, .mealPlan, .askAI, .summaries, .documents]
 
     init?(slug: String) {
         let s = slug.lowercased()
@@ -75,6 +77,8 @@ extension BodyRoute {
         case .hendaAge: HendaAgeView()
         case .mealPlan: MealPlanView()
         case .askAI: AskAIView()
+        case .summaries: PeriodSummaryView()
+        case .documents: ProfileDocumentsView()
         }
     }
 }
@@ -99,7 +103,7 @@ struct BodyView: View {
                 ScrollViewReader { proxy in
                     ScrollView {
                         VStack(spacing: 14) {
-                            OtherProfileBanner(text: model.isDeviceProfileActive ? nil : model.loc("Körper-Tab von \(model.activeProfile.name): Laborwerte, Gene und Notizen gehören zu dieser Person. Fitness- und Schlafwerte unten stammen von der Uhr dieses iPhones („\(model.deviceProfileName)“).", "Body tab of \(model.activeProfile.name): labs, genes and notes belong to this person. Fitness and sleep values below come from this iPhone's watch (“\(model.deviceProfileName)”)."))
+                            OtherProfileBanner()
                             quickLinks
                             if importing { importingBanner }
                             if let feedback { feedbackBanner(feedback) }
@@ -107,7 +111,7 @@ struct BodyView: View {
                             recommendationsCard.id("empfehlungen")
                             labsCard.id("blutwerte")
                             measurementsCard.id("messungen")
-                            fitnessCard.id("fitness")
+                            if model.isDeviceProfileActive { fitnessCard.id("fitness") }
                             energyCard.id("energie")
                             genesCard.id("gene")
                             dataCard.id("daten")
@@ -215,6 +219,8 @@ struct BodyView: View {
 
     private var quickLinks: some View {
         let tiles: [(BodyRoute, String, String, String)] = [
+            (.summaries, model.loc("Wochen & Monate", "Weeks & months"), model.loc("Rückblick & Normalbereiche", "Summary & reference ranges"), "calendar"),
+            (.documents, model.loc("Originalbefunde", "Original reports"), model.loc("Alle Dokumente dieses Profils", "All documents for this profile"), "doc.text.magnifyingglass"),
             (.labs, model.loc("Laborverlauf", "Lab history"), model.loc("Werte über Jahre", "Values over years"), "chart.line.uptrend.xyaxis"),
             (.mealPlan, model.loc("Essensplan", "Meal plan"), model.loc("Passend zu den Werten", "Fits your labs"), "takeoutbag.and.cup.and.straw.fill"),
             (.askAI, model.loc("KI fragen", "Ask AI"), model.loc("Mit allen Daten", "With all data"), "sparkles"),
@@ -348,12 +354,12 @@ struct BodyView: View {
             guard let w = entry.weight, let d = DayKey.date(from: entry.date) else { return nil }
             return (d, w)
         }
-        let whtr = BodyMath.waistToHeight(waistCm: model.latestWaist, heightCm: model.heightCm)
+        let whtr = BodyMath.waistToHeight(waistCm: model.latestWaist, heightCm: model.personHeight)
         return SectionCard(model.loc("Waage & Maßband", "Scale & tape")) {
             VStack(alignment: .leading, spacing: 12) {
                 HStack(alignment: .top) {
                     StatCell(label: model.loc("Gewicht", "Weight"),
-                             value: "\(BodyFormat.de(model.effectiveWeight, 1)) kg",
+                             value: "\(BodyFormat.de(model.personWeight, 1)) kg",
                              sub: model.latestWeight == nil ? model.loc("aus dem Profil", "from profile") : nil)
                     StatCell(label: "BMI", value: BodyFormat.de(model.bmi, 1),
                              color: (model.bmi ?? 22) < 20 ? Theme.orange : Theme.textPrimary)
@@ -376,7 +382,7 @@ struct BodyView: View {
                             .symbolSize(20)
                     }
                     .chartYScale(domain: .automatic(includesZero: false))
-                    .frame(height: 110)
+                    .interactiveChart("Gewicht", readings: weights.map { ChartReading(date: $0.date, label: "Gewicht", value: decimal($0.kg, 2) + " kg") }, height: 150)
                 }
                 if let trend = model.weightTrend {
                     let sign = trend.perWeek > 0 ? "+" : ""
@@ -514,11 +520,11 @@ struct BodyView: View {
                     Label(model.loc("Datei einlesen (Web-Sicherung oder DNA)", "Import file (web backup or DNA)"), systemImage: "square.and.arrow.down")
                 }
                 if model.hasBodyData || !model.bodyFile.notes.isEmpty {
-                    ShareLink(item: model.bodyExport, preview: SharePreview(model.loc("Henda Körperdaten", "Henda body data"))) {
-                        Label(model.loc("Körperdaten sichern (für Web-App)", "Export body data (for web app)"), systemImage: "square.and.arrow.up")
+                    ShareLink(item: model.activeProfileExport, preview: SharePreview(model.loc("Henda Profil", "Henda profile"))) {
+                        Label(model.loc("Profil mit Daten sichern", "Export profile with data"), systemImage: "square.and.arrow.up")
                     }
                 }
-                Text(model.loc("Alles bleibt auf diesem iPhone (body.json). Einlesen ist mehrfach möglich – gleiche Einträge werden nicht doppelt angelegt.", "Everything stays on this iPhone (body.json). Importing again is safe – identical entries are not duplicated."))
+                Text(model.loc("Die Sicherung enthält nur dieses Profil mit seiner Personenkennung. Laborwerte, Körpermessungen, DNA und Notizen anderer Personen sind nicht enthalten.", "The export contains only this profile and its person identifier. Other people's labs, body measurements, DNA and notes are excluded."))
                     .font(.caption)
                     .foregroundStyle(Theme.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)

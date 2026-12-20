@@ -37,8 +37,9 @@ extension AppModel {
         var f = CoachFacts()
         f.language = language
         f.todayKey = today
-        f.age = age
-        f.sex = sex
+        f.age = personAge ?? 0
+        f.sex = personSex
+        guard isDeviceProfileActive else { return f }
 
         let record = store.days[today]
         if let rec = recoveryResults[today] {
@@ -119,6 +120,7 @@ extension AppModel {
     // MARK: - Senden
 
     func sendCoach(_ text: String) async {
+        guard isDeviceProfileActive else { return }
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty, !coachBusy else { return }
         coachError = nil

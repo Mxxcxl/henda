@@ -66,7 +66,7 @@ struct StrengthLogView: View {
     private func prepare() {
         guard rows.isEmpty else { return }
         for plan in routine.exercises {
-            let suggestion = StrengthCoach.suggestion(for: plan, sessions: model.trainingFile.sessions)
+            let suggestion = StrengthCoach.suggestion(for: plan, sessions: model.profileTrainingFile.sessions)
             let w = suggestion.map { BodyFormat.compact($0.weight) } ?? ""
             rows[plan.id] = (0..<plan.sets).map { _ in SetDraft(weight: w, reps: "\(plan.reps)") }
             notes[plan.id] = plan.note
@@ -86,7 +86,7 @@ struct StrengthLogView: View {
                             .foregroundStyle(Theme.textSecondary)
                     }
                     Spacer()
-                    if let last = StrengthCoach.last(plan.id, in: model.trainingFile.sessions) {
+                    if let last = StrengthCoach.last(plan.id, in: model.profileTrainingFile.sessions) {
                         VStack(alignment: .trailing, spacing: 2) {
                             Text(model.loc("Letztes Mal", "Last time"))
                                 .font(.caption2)
@@ -98,7 +98,7 @@ struct StrengthLogView: View {
                         }
                     }
                 }
-                if let s = StrengthCoach.suggestion(for: plan, sessions: model.trainingFile.sessions) {
+                if let s = StrengthCoach.suggestion(for: plan, sessions: model.profileTrainingFile.sessions) {
                     Label(s.reason, systemImage: "arrow.up.right.circle.fill")
                         .font(.caption)
                         .foregroundStyle(Theme.textPrimary)

@@ -134,7 +134,7 @@ struct HeartView: View {
                     .foregroundStyle(Theme.textSecondary)
             }
             if m.series.count >= 3 {
-                Sparkline(points: m.series.suffix(30).compactMap { TrendPoint(key: DayKey.string(from: $0.t), value: $0.v) }, color: Self.color(m.rating))
+                Sparkline(points: m.series.suffix(30).compactMap { TrendPoint(key: DayKey.string(from: $0.t), value: $0.v) }, color: Self.color(m.rating), title: m.title, unit: m.unit)
                     .frame(height: 28)
             } else {
                 Text(m.rating.label(model.language))
@@ -170,7 +170,7 @@ struct HeartView: View {
                 .chartYScale(domain: .automatic(includesZero: false))
                 .chartXAxis { defaultXAxis() }
                 .chartYAxis { defaultYAxis() }
-                .frame(height: 140)
+                .interactiveChart(m.title, readings: m.series.map { ChartReading(date: $0.t, label: m.title, value: decimal($0.v, 2) + " " + m.unit) }, height: 140)
             }
             Text(m.detail)
                 .font(.footnote)
@@ -261,7 +261,7 @@ struct HeartView: View {
                 }
                 .chartXAxis { defaultXAxis() }
                 .chartYAxis { defaultYAxis() }
-                .frame(height: 120)
+                .interactiveChart("Atemstörungen", readings: nights.suffix(30).map { ChartReading(date: $0.t, label: "Atemstörungen", value: decimal($0.v, 1) + " / h") }, height: 140)
                 Text(model.loc("Atemstörungen pro Stunde Schlaf. Die Watch wertet 30 Tage aus und meldet sich bei Hinweisen auf Schlafapnoe; das ersetzt keine Untersuchung im Schlaflabor.",
                                "Disturbances per hour of sleep. The Watch looks at 30 days and notifies about possible sleep apnea; not a sleep-lab diagnosis."))
                     .font(.caption2)

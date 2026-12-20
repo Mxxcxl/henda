@@ -6,6 +6,36 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+### iPhone 0.5.1: persönliche Daten und lesbare Rückblicke
+
+- Alle gespeicherten Befunde und Funktionen bleiben auch in Familienprofilen erreichbar.
+  Messungen, Training, Ernährung, Chats und Auswertungen sind pro Person getrennt;
+  Geräteverbindungen liefern ausschließlich Daten für das zugehörige Geräteprofil.
+- Die Startseite zeigt eine Wochenansicht. Aktuelle Daten haben Vorrang; ein Rückblick
+  verwendet die letzten eigenen Messungen und nennt ausdrücklich Datum und Jahr.
+- Wochen und Monate zeigen Mittelwerte, Datenabdeckung, Vorperiodenvergleich,
+  persönliche Normalbereiche und Laborreferenzen. Fehlende Tage bleiben fehlend.
+- Diagramme bieten genaue Ablesewerte und eine Großansicht; Kennzahlen erklären sich
+  beim Antippen. Lange Berichte bleiben ohne scrollabhängige Unschärfe lesbar.
+- Originalbefunde lassen sich aus der privaten Dokumentablage des jeweiligen Profils öffnen.
+- Getrennte Laborbefunde desselben Tages bleiben erhalten; Wiederimport aktualisiert
+  dieselbe Befund-ID. Einheiten werden samt Referenzbereich für Diagramme umgerechnet.
+- Henda-/Vital-Alter wird nur bei ausreichenden eigenen Messungen geschätzt.
+
+
+### Apple Health auf dem iPhone
+
+- Xcode-Builds enthalten HealthKit standardmäßig; vor der Installation werden App-Signatur
+  und Provisionierungsprofil geprüft. Ein Fehler erzeugt keine automatische Version ohne HealthKit.
+- Der Mac-Starter verwendet Xcode, behält die vorhandene App-Kennung bei und sichert die Daten.
+- Hinweise zur Signierung verweisen auf den geprüften Installationsweg statt nur auf den IPA-Dateinamen.
+
+### iPhone-Import und Updates auf dem Mac
+
+- Große Profil-Dateien werden auch erkannt, wenn viele Körpermessungen vor der Formatkennung stehen.
+- `Henda aktualisieren.command` baut und installiert per Doppelklick mit Xcode;
+  die vorhandene App-Kennung und die gespeicherten Daten bleiben erhalten.
+
 ### Web-App 1.6.1 – mehr zum Antippen
 
 - **Henda-Alter:** Verlauf der letzten 12 Monate als Diagramm (antippen/ziehen: Alter, Kalenderalter,

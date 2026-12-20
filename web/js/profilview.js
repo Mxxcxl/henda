@@ -349,8 +349,10 @@ export function onChange(el) {
 }
 
 export async function importFile(kind, file) {
+  const targetProfileID = activeProfile().id;
   try {
     const text = await file.text();
+    if (activeProfile().id !== targetProfileID) throw new Error('Profil während des Imports gewechselt. Bitte Datei im gewünschten Profil erneut öffnen.');
     if (kind === 'labcsv') {
       const p = activeProfile();
       const r = L.parseCSV(text);

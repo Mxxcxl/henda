@@ -50,7 +50,7 @@ extension AppModel {
     // MARK: - Schlafwert
 
     func sleepScore(for key: String) -> SleepScore? {
-        guard let analysis = sleepAnalyses[key], analysis.hasData else { return nil }
+        guard isDeviceProfileActive, let analysis = sleepAnalyses[key], analysis.hasData else { return nil }
         let record = store.days[key]
         return SleepScoreEngine.compute(analysis: analysis, session: record?.mainSleep,
                                         nightRecords: [store.days[DayKey.addDays(key, -1)], record],
@@ -59,6 +59,7 @@ extension AppModel {
 
     /// Nächtlicher Puls-Abfall der letzten `days` Nächte (nur wo genug Puls-Samples da sind).
     func nightDips(days: Int = 30) -> [String: Double] {
+        guard isDeviceProfileActive else { return [:] }
         var out: [String: Double] = [:]
         for record in store.chronological(upTo: DayKey.today(), count: days) {
             if let dip = sleepScore(for: record.date)?.hrDipPercent { out[record.date] = dip }
@@ -75,9 +76,9 @@ extension AppModel {
     func heartReport() -> HeartReport {
         let bp = latestBloodPressure
         return HeartEngine.report(HeartInputs(
-            records: store.chronological(upTo: DayKey.today(), count: 90),
+            records: isDeviceProfileActive ? store.chronological(upTo: DayKey.today(), count: 90) : [],
             nightDips: nightDips(),
-            age: age, sex: sex, labs: latestLabs, genes: geneProfile,
+            age: personAge ?? 0, sex: personSex, labs: latestLabs, genes: geneProfile,
             latestBP: bp.map { (sys: $0.sys, dia: $0.dia) }, now: Date()),
             language: language)
     }
@@ -87,6 +88,7 @@ extension AppModel {
     var maxHR: Double { strainConfig.maxHR }
 
     var trainingWeek: [PlanDay] {
+        guard isDeviceProfileActive else { return [] }
         let today = DayKey.today()
         let vo2 = store.chronological(upTo: today, count: 60).compactMap(\.vo2max).last
         return TrainingPlanner.week(PlanInputs(
@@ -99,18 +101,15 @@ extension AppModel {
     var todaysSession: PlanDay? { trainingWeek.first { $0.dateKey == DayKey.today() } }
 
     func setTrainingGoal(_ goal: TrainingGoal) {
-        trainingFile.goal = goal
-        saveTraining()
+        profileTrainingFile.goal = goal
     }
 
     func setTrainingDays(_ days: Int) {
-        trainingFile.daysPerWeek = max(2, min(6, days))
-        saveTraining()
+        profileTrainingFile.daysPerWeek = max(2, min(6, days))
     }
 
     func logCardio(_ log: CardioLog) {
-        trainingFile.cardio.append(log)
-        saveTraining()
+        profileTrainingFile.cardio.append(log)
         if !store.days.isEmpty {
             journalMark(.exercised, on: DayKey.string(from: log.date))
             // Experiment „Spätes Training“: Ende nach 19 Uhr automatisch abhaken.
@@ -121,31 +120,29 @@ extension AppModel {
     }
 
     func logStrength(_ session: StrengthSession) {
-        trainingFile.sessions.append(session)
-        saveTraining()
+        profileTrainingFile.sessions.append(session)
         journalMark(.exercised, on: DayKey.string(from: session.date))
         if Calendar.current.component(.hour, from: session.date) >= 19 { journalMark(.lateWorkout, on: DayKey.string(from: session.date)) }
         checkNewBadges()
     }
 
     func deleteStrength(id: String) {
-        trainingFile.sessions.removeAll { $0.id == id }
-        saveTraining()
+        profileTrainingFile.sessions.removeAll { $0.id == id }
     }
 
     func updateRoutine(_ routine: StrengthRoutine) {
-        if let i = trainingFile.routines.firstIndex(where: { $0.id == routine.id }) {
-            trainingFile.routines[i] = routine
+        if let i = profileTrainingFile.routines.firstIndex(where: { $0.id == routine.id }) {
+            profileTrainingFile.routines[i] = routine
         } else {
-            trainingFile.routines.append(routine)
+            profileTrainingFile.routines.append(routine)
         }
-        saveTraining()
     }
 
     // MARK: - Journal-Helfer
 
     /// Setzt einen Faktor (ohne ihn umzuschalten, falls er schon gesetzt ist).
     func journalMark(_ factor: JournalFactor, on key: String) {
+        guard isDeviceProfileActive else { return }
         guard !journalEntry(for: key).factors.contains(factor) else { return }
         toggleJournal(factor, on: key)
     }
@@ -178,7 +175,8 @@ extension AppModel {
     }
 
     var experimentResults: [ExperimentResult] {
-        ExperimentEngine.library.map { def in
+        guard isDeviceProfileActive else { return [] }
+        return ExperimentEngine.library.map { def in
             ExperimentEngine.evaluate(def, entries: journalEntries, values: experimentValues(def.metric))
         }
     }
@@ -186,7 +184,7 @@ extension AppModel {
     // MARK: - Ernährung
 
     func foodEntries(on key: String) -> [FoodEntry] {
-        nutritionFile.entries.filter { $0.date == key }.sorted { $0.time < $1.time }
+        return profileNutritionFile.entries.filter { $0.date == key }.sorted { $0.time < $1.time }
     }
 
     var nutritionTargets: NutritionTargets? {
@@ -196,11 +194,10 @@ extension AppModel {
     /// Fügt einen Eintrag hinzu und gibt Gen-Hinweise zurück. Setzt passende Journal-Faktoren.
     @discardableResult
     func addFood(_ entry: FoodEntry) -> [String] {
-        nutritionFile.entries.append(entry)
-        saveNutrition()
+        profileNutritionFile.entries.append(entry)
         let profile = geneProfile
         let hints = GeneFoodHints.hints(for: entry, profile: profile, caffeineCutoff: caffeineCutoffMinutes,
-                                        fishThisWeek: NutritionMath.fishMeals(nutritionFile.entries, today: entry.date))
+                                        fishThisWeek: NutritionMath.fishMeals(profileNutritionFile.entries, today: entry.date))
         if entry.tags.contains(.alcohol) { journalMark(.alcohol, on: entry.date) }
         if entry.tags.contains(.dairy) { journalMark(.dairy, on: entry.date) }
         if entry.tags.contains(.fish) { journalMark(.fish, on: entry.date) }
@@ -215,8 +212,7 @@ extension AppModel {
     }
 
     func deleteFood(id: String) {
-        nutritionFile.entries.removeAll { $0.id == id }
-        saveNutrition()
+        profileNutritionFile.entries.removeAll { $0.id == id }
     }
 
     // MARK: - Wetter
@@ -281,17 +277,17 @@ extension AppModel {
         let today = DayKey.today()
         return AchievementInputs(
             today: today,
-            sleepPerformanceByDay: sleepAnalyses.filter { $0.value.hasData }.mapValues(\.performance),
-            stepsByDay: store.days.compactMapValues(\.steps),
-            journalDays: Set(journalEntries.filter { !$0.value.factors.isEmpty }.keys),
-            strengthSessions: trainingFile.sessions.count,
-            cardioSessions: trainingFile.cardio.count,
-            intervalSessions: trainingFile.cardio.filter { CardioRoutine.find($0.routineID)?.workCount ?? 0 >= 3 }.count,
-            nutritionDays: Set(nutritionFile.entries.map(\.date)),
+            sleepPerformanceByDay: isDeviceProfileActive ? sleepAnalyses.filter { $0.value.hasData }.mapValues(\.performance) : [:],
+            stepsByDay: isDeviceProfileActive ? store.days.compactMapValues(\.steps) : [:],
+            journalDays: isDeviceProfileActive ? Set(journalEntries.filter { !$0.value.factors.isEmpty }.keys) : [],
+            strengthSessions: profileTrainingFile.sessions.count,
+            cardioSessions: profileTrainingFile.cardio.count,
+            intervalSessions: profileTrainingFile.cardio.filter { CardioRoutine.find($0.routineID)?.workCount ?? 0 >= 3 }.count,
+            nutritionDays: Set(profileNutritionFile.entries.map(\.date)),
             labCount: Set(bodyFile.labs.map(\.key)).count,
             hasDNA: bodyFile.dna != nil,
-            ecgCount: store.days.values.reduce(0) { $0 + ($1.ecgs?.count ?? 0) },
-            recoveryGreenDays: recoveryResults.values.filter { $0.zone == .green }.count)
+            ecgCount: isDeviceProfileActive ? store.days.values.reduce(0) { $0 + ($1.ecgs?.count ?? 0) } : 0,
+            recoveryGreenDays: isDeviceProfileActive ? recoveryResults.values.filter { $0.zone == .green }.count : 0)
     }
 
     var streaks: [Streak] { Achievements.streaks(achievementInputs, language: language) }
@@ -299,6 +295,7 @@ extension AppModel {
 
     /// Vergleicht freigeschaltete Abzeichen mit dem letzten Stand → Konfetti bei neuen.
     func checkNewBadges() {
+        guard isDeviceProfileActive else { return }
         let unlocked = Set(badges.filter(\.unlocked).map(\.id))
         let key = "achievements.unlocked"
         let before = Set(UserDefaults.standard.stringArray(forKey: key) ?? [])

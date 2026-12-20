@@ -91,14 +91,29 @@ public enum LabTrends {
     public static func series(_ entries: [LabEntry]) -> [LabSeries] {
         var byKey: [String: [LabEntry]] = [:]
         for entry in entries where entry.value.isFinite {
-            byKey[entry.key, default: []].append(entry)
+            if var normalized = LabUnits.canonical(entry) {
+                if let marker = LabCatalog.marker(for: entry.key) { normalized.unit = marker.unit }
+                if normalized.value != entry.value || normalized.displayUnit != entry.displayUnit {
+                    let original = "Befund: " + entry.valueText + " " + entry.displayUnit
+                    normalized.note = [entry.note, original].compactMap { $0 }.joined(separator: " · ")
+                    let text = (entry.display ?? "").lowercased()
+                    if text.hasPrefix("<") || text.hasPrefix("unter") { normalized.display = "< " + BodyFormat.compact(normalized.value) }
+                    if text.hasPrefix(">") || text.hasPrefix("über") { normalized.display = "> " + BodyFormat.compact(normalized.value) }
+                    normalized.refText = nil
+                }
+                byKey[entry.key, default: []].append(normalized)
+            } else {
+                // Unbekannte Einheiten werden nicht in einen anderen Verlauf gemischt.
+                let key = entry.key + "@" + LabUnits.norm(entry.displayUnit)
+                byKey[key, default: []].append(entry)
+            }
         }
         var out: [LabSeries] = []
         for (key, list) in byKey {
-            // Pro Tag nur ein Wert (der zuletzt eingetragene).
-            var perDay: [String: LabEntry] = [:]
-            for entry in list { perDay[entry.date] = entry }
-            let sorted = perDay.values.sorted { $0.date < $1.date }
+            // Mehrere Befunde am selben Tag sind eigenständige Beobachtungen.
+            let sorted = list.enumerated().sorted {
+                $0.element.date == $1.element.date ? $0.offset < $1.offset : $0.element.date < $1.element.date
+            }.map(\.element)
             guard let last = sorted.last else { continue }
             let marker = LabCatalog.marker(for: key)
             // Einheitliche Nachkommastellen je Verlauf (6,0 neben 6,2 statt 6 neben 6,2).

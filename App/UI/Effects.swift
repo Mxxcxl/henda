@@ -90,14 +90,9 @@ struct PressableStyle: ButtonStyle {
 // MARK: - Scroll-Effekt
 
 extension View {
-    /// Karten wachsen beim Hereinscrollen leicht auf.
+    /// Auch lange Karten bleiben beim Scrollen vollständig scharf und lesbar.
     func scrollReveal() -> some View {
-        scrollTransition(.interactive, axis: .vertical) { content, phase in
-            content
-                .opacity(phase.isIdentity ? 1 : 0.55)
-                .scaleEffect(phase.isIdentity ? 1 : 0.96)
-                .blur(radius: phase.isIdentity ? 0 : 1.5)
-        }
+        self
     }
 
     /// Erscheinen mit leichtem Hochgleiten (für Listen mit Verzögerung je Zeile).
@@ -122,27 +117,19 @@ private struct AppearModifier: ViewModifier {
 
 // MARK: - Zahlen
 
-/// Große Zahl, die beim Erscheinen einrollt (numericText-Übergang).
+/// Zahlen werden sofort scharf angezeigt; kein verwaschener Zwischenstand.
 struct CountUpText: View {
     let value: Double
     var format: String = "%.0f"
     var suffix: String = ""
     var font: Font = .system(size: 48, weight: .bold, design: .rounded)
     var color: Color = Theme.textPrimary
-    @State private var shown: Double?
 
     var body: some View {
-        Text(String(format: format, shown ?? 0) + suffix)
+        Text(String(format: format, value) + suffix)
             .font(font)
             .monospacedDigit()
             .foregroundStyle(color)
-            .contentTransition(.numericText(value: shown ?? 0))
-            .onAppear {
-                withAnimation(.spring(response: 0.9, dampingFraction: 0.9)) { shown = value }
-            }
-            .onChange(of: value) { _, new in
-                withAnimation(.spring(response: 0.6, dampingFraction: 0.85)) { shown = new }
-            }
     }
 }
 

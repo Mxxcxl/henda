@@ -5,6 +5,7 @@ import * as C from './core.js';
 import * as store from './store.js';
 import * as H from './health.js';
 import * as I from './insights.js';
+import * as PR from './profiles.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const fin = Number.isFinite;
@@ -35,9 +36,15 @@ export const backButton = (view, label) => `<button class="backbtn noprint" data
 
 export function context(settings, profile) {
   const today = C.dayKey(Date.now());
-  const data = store.health.data();
-  const days = I.mergeDays(data.days, store.google.days(), store.apple.days());
-  const sessions = store.sessions.all();
+  const selected = PR.active(localStorage);
+  const device = selected.isThisDevice;
+  if (!device) {
+    settings = { ...settings, age: PR.age(selected), sex: selected.sex, weightKg: selected.weightKg, heightCm: selected.heightCm };
+    profile = { age: PR.age(selected), restingHR: null, maxHR: null };
+  }
+  const data = device ? store.health.data() : { days: {}, workouts: [], journal: [] };
+  const days = device ? I.mergeDays(data.days, store.google.days(), store.apple.days()) : {};
+  const sessions = device ? store.sessions.all() : [];
   const items = I.trainingItems(data.workouts, sessions, C.dayKey);
   const age = Number(settings.age) || 30;
   const goal = Number(String(settings.sleepGoalH ?? '').replace(',', '.'));
@@ -146,7 +153,7 @@ function defaultCiDay() {
 function checkinCard(x) {
   const which = UI.ciDay || defaultCiDay();
   const date = which === 'heute' ? x.today : I.addDays(x.today, -1);
-  const all = store.checkins.all();
+  const all = (PR.active(localStorage).isThisDevice ? store.checkins.all() : {});
   const e = all[date] || { habits: {} };
   const answered = Object.values(e.habits || {}).filter((v) => v === true || v === false).length;
   const n = Object.keys(all).length;
@@ -186,8 +193,8 @@ function weekCard(x) {
 }
 
 function recsCard(x) {
-  const labs = H.latestLabs(store.health.labs());
-  const recs = H.recommendations({ labs, dna: store.health.dna(), body: store.health.body(), days: x.days, workouts: x.data.workouts, journal: x.data.journal, settings: x.settings, today: x.today });
+  const labs = H.latestLabs(PR.labsOf(localStorage, PR.active(localStorage).id));
+  const recs = H.recommendations({ labs, dna: PR.dnaOf(localStorage, PR.active(localStorage).id), body: PR.bodyOf(localStorage, PR.active(localStorage).id), days: x.days, workouts: x.data.workouts, journal: x.data.journal, settings: x.settings, today: x.today });
   if (!recs.length) return '';
   const color = { 1: '#EF5350', 2: '#F5C542', 3: '#4A9DFF' };
   return `<section class="card stack" style="gap:8px">
@@ -269,8 +276,8 @@ export function viewTrends(settings, profile) {
   const x = context(settings, profile);
   const to = x.today;
   const from = I.addDays(to, -(UI.range - 1));
-  const body = [...store.health.body()].sort((a, b) => a.date.localeCompare(b.date));
-  const ci = store.checkins.all();
+  const body = [...PR.bodyOf(localStorage, PR.active(localStorage).id)].sort((a, b) => a.date.localeCompare(b.date));
+  const ci = (PR.active(localStorage).isThisDevice ? store.checkins.all() : {});
   const ciSeries = (f) => Object.keys(ci).sort().filter((k) => fin(ci[k][f])).map((k) => ({ key: k, v: ci[k][f] }));
   const list = [
     { title: 'Bereitschaft', pts: I.readinessSeries(x.days, { sleepNeed: x.sleepNeed }), color: '#F2F2F2', format: (v) => fmt(v), better: 1 },
@@ -333,15 +340,15 @@ function doctorQuestions({ labs, dnaRes, bmi, fat, journal, warning }) {
 
 export function viewBericht(settings, profile) {
   const x = context(settings, profile);
-  const labEntries = store.health.labs();
+  const labEntries = PR.labsOf(localStorage, PR.active(localStorage).id);
   const labs = H.latestLabs(labEntries);
-  const body = [...store.health.body()].sort((a, b) => a.date.localeCompare(b.date));
+  const body = [...PR.bodyOf(localStorage, PR.active(localStorage).id)].sort((a, b) => a.date.localeCompare(b.date));
   const lastW = [...body].reverse().find((b) => fin(b.weight));
   const lastWaist = [...body].reverse().find((b) => fin(b.waist));
   const lastFat = [...body].reverse().find((b) => fin(b.bodyFat));
   const h = Number(settings.heightCm) / 100;
   const bmi = lastW && h ? lastW.weight / (h * h) : null;
-  const dna = store.health.dna();
+  const dna = PR.dnaOf(localStorage, PR.active(localStorage).id);
   const dnaRes = dna ? H.interpretDNA(dna.genotypes) : [];
   const keys28 = Object.keys(x.days).filter((k) => I.dayNum(x.today) - I.dayNum(k) < 28 && k <= x.today);
   const stat = (f) => {
@@ -403,13 +410,13 @@ export const actions = {
   },
   'ci-scale': (el) => {
     const date = (UI.ciDay || defaultCiDay()) === 'heute' ? C.dayKey(Date.now()) : I.addDays(C.dayKey(Date.now()), -1);
-    const cur = store.checkins.all()[date] || {};
+    const cur = (PR.active(localStorage).isThisDevice ? store.checkins.all() : {})[date] || {};
     const v = Number(el.dataset.v);
     store.checkins.set(date, { [el.dataset.f]: cur[el.dataset.f] === v ? null : v });
   },
   'ci-habit': (el) => {
     const date = (UI.ciDay || defaultCiDay()) === 'heute' ? C.dayKey(Date.now()) : I.addDays(C.dayKey(Date.now()), -1);
-    const cur = store.checkins.all()[date] || { habits: {} };
+    const cur = (PR.active(localStorage).isThisDevice ? store.checkins.all() : {})[date] || { habits: {} };
     const v = el.dataset.v === '1';
     UI.ciOpen = true; // beim Beantworten offen lassen
     const habits = { ...(cur.habits || {}) };

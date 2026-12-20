@@ -37,7 +37,7 @@ public final class ProfileStore {
 
     public static func bodyFileName(for profile: PersonProfile) -> String {
         if profile.isThisDevice { return "body.json" }
-        let safe = String(profile.id.unicodeScalars.filter { CharacterSet.alphanumerics.contains($0) || $0 == "-" })
+        let safe = profile.id.addingPercentEncoding(withAllowedCharacters: CharacterSet.alphanumerics.union(CharacterSet(charactersIn: "-"))) ?? profile.id
         return "body-\(safe.isEmpty ? "profil" : safe).json"
     }
 
@@ -102,7 +102,8 @@ public final class ProfileStore {
     public func match(for incoming: PersonProfile) -> PersonProfile? {
         if let p = file.profiles.first(where: { $0.id == incoming.id }) { return p }
         let name = incoming.name.trimmingCharacters(in: .whitespaces).lowercased()
-        return file.profiles.first { $0.name.trimmingCharacters(in: .whitespaces).lowercased() == name }
+        let candidates = file.profiles.filter { !$0.isThisDevice && $0.name.trimmingCharacters(in: .whitespaces).lowercased() == name }
+        return candidates.count == 1 ? candidates[0] : nil
     }
 
     /// Übernimmt ein Profil-Bündel: vorhandenes Profil aktualisieren (Laborwerte zusammenführen) oder neu anlegen.
@@ -193,22 +194,21 @@ public struct ProfileImportSummary: Sendable, Equatable {
 }
 
 extension BodyStore {
-    /// Laborwerte übernehmen: gleicher Wert (Schlüssel + Datum) wird ersetzt, neue angehängt.
+    /// Laborwerte übernehmen: dieselbe Messungs-ID wird aktualisiert; verschiedene Messungen am selben Tag bleiben erhalten.
     @discardableResult
     public func upsertLabs(_ entries: [LabEntry]) -> (added: Int, updated: Int) {
         var labs = file.labs
         var added = 0
         var updated = 0
         for entry in entries where entry.value.isFinite {
-            if let index = labs.firstIndex(where: { $0.key == entry.key && $0.date == entry.date }) {
-                if labs[index] != entry {
-                    var replacement = entry
-                    replacement.id = labs[index].id
-                    if labs[index] != replacement { updated += 1 }
-                    labs[index] = replacement
-                }
+            var replacement = entry
+            if labs.contains(where: { $0.id == entry.id && ($0.key != entry.key || $0.date != entry.date) }) {
+                replacement.id = entry.id + "@" + entry.date + "@" + entry.key
+            }
+            if let index = labs.firstIndex(where: { $0.id == replacement.id && $0.key == entry.key && $0.date == entry.date }) {
+                if labs[index] != replacement { labs[index] = replacement; updated += 1 }
             } else {
-                labs.append(entry)
+                labs.append(replacement)
                 added += 1
             }
         }
@@ -273,10 +273,10 @@ public struct ProfileBundle: Codable, Sendable {
         return (try? encoder.encode(copy)) ?? Data()
     }
 
-    /// Ist das eine Henda-Profil-Datei? (Schneller Test ohne vollständiges Dekodieren.)
+    /// Liest nur die Formatkennung. Die Reihenfolge und Größe der übrigen Felder sind beliebig.
     public static func looksLikeBundle(_ data: Data) -> Bool {
-        let head = String(decoding: data.prefix(4000), as: UTF8.self)
-        return head.contains("\"\(formatName)\"")
+        struct Header: Decodable { let format: String? }
+        return (try? JSONDecoder().decode(Header.self, from: data))?.format == formatName
     }
 
     public static func decode(_ data: Data) throws -> ProfileBundle {

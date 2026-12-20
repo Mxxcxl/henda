@@ -175,7 +175,7 @@ struct HendaAgeView: View {
                         .foregroundStyle(Theme.textPrimary)
                 }
                 .chartYScale(domain: .automatic(includesZero: false))
-                .frame(height: height)
+                .interactiveChart("Henda-Alter", readings: history.map { ChartReading(date: DayKey.date(from: $0.key) ?? Date(), label: "Henda-Alter", value: decimal($0.age, 1) + " Jahre") }, height: height)
     }
 
     private func methodCard(_ r: HendaAgeResult) -> some View {

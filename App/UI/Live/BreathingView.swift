@@ -13,7 +13,9 @@ struct BreathingView: View {
 
     private let ticker = Timer.publish(every: 0.5, on: .main, in: .common).autoconnect()
 
-    var body: some View {
+    var body: some View { DeviceProfileGate { deviceContent } }
+
+    @ViewBuilder private var deviceContent: some View {
         let live = model.live
         ZStack {
             Theme.bg.ignoresSafeArea()

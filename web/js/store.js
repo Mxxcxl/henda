@@ -1,6 +1,8 @@
 // Speicher der Web-App: alles bleibt im Browser dieses Geräts (localStorage).
 // Nichts wird an einen eigenen Server geschickt.
 
+import * as PR from './profiles.js';
+
 const PREFIX = 'vc.';
 const KEEP_DAYS = 62;
 
@@ -222,10 +224,10 @@ export const treadmill = {
 /** Eigene Notizen für den Arztbericht. */
 export const notes = {
   get() {
-    return read('notes', '');
+    return read(personalKey('notes'), '');
   },
   set(text) {
-    write('notes', String(text || '').slice(0, 4000));
+    write(personalKey('notes'), String(text || '').slice(0, 4000));
   },
 };
 
@@ -286,24 +288,29 @@ export function wipeAll() {
 
 // ---------- Henda 0.4: Training, Ernährung, Wetter ----------
 
+function personalKey(name) {
+  const p = PR.active(localStorage);
+  return p?.isThisDevice ? name : `${name}.${encodeURIComponent(p.id)}`;
+}
+
 export const training = {
   get() {
-    const t = read('training', {});
+    const t = read(personalKey('training'), {});
     return { goal: 'health', daysPerWeek: 4, notes: {}, sessions: [], cardio: [], ...t };
   },
   save(t) {
-    return write('training', t);
+    return write(personalKey('training'), t);
   },
 };
 
 export const nutrition = {
   all() {
-    return read('nutrition', []);
+    return read(personalKey('nutrition'), []);
   },
   save(list) {
     // Nur die letzten 400 Tage behalten.
     const cutoff = new Date(Date.now() - 400 * 86400000).toISOString().slice(0, 10);
-    return write('nutrition', list.filter((e) => e.date >= cutoff));
+    return write(personalKey('nutrition'), list.filter((e) => e.date >= cutoff));
   },
 };
 

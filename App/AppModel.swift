@@ -199,6 +199,7 @@ final class AppModel {
     /// Observabler Spiegel der Profile.
     var profiles: [PersonProfile] = []
     var activeProfileID = ""
+    var profileArchiveRevision = 0
     /// „KI fragen“: Verlauf je Profil (nur im Speicher und in ai-chat-<id>.json).
     var askMessages: [CoachMessage] = []
     var askBusy = false
@@ -381,40 +382,42 @@ final class AppModel {
     }
 
     var availableKeys: [String] {
-        store.sortedKeys
+        isDeviceProfileActive ? store.sortedKeys : []
     }
 
     // MARK: - Zugriff für Views
 
     func record(for key: String) -> DayRecord? {
-        store.days[key]
+        isDeviceProfileActive ? store.days[key] : nil
     }
 
     func recovery(for key: String) -> RecoveryResult? {
-        recoveryResults[key]
+        isDeviceProfileActive ? recoveryResults[key] : nil
     }
 
     func sleep(for key: String) -> SleepAnalysis? {
-        sleepAnalyses[key]
+        isDeviceProfileActive ? sleepAnalyses[key] : nil
     }
 
     func strain(for key: String) -> StrainResult? {
-        strainResults[key]
+        isDeviceProfileActive ? strainResults[key] : nil
     }
 
     func ageResult(for key: String) -> AgeResult? {
-        ageResults[key]
+        isDeviceProfileActive ? ageResults[key] : nil
     }
 
     // MARK: - Journal
 
     func journalEntry(for key: String) -> JournalEntry {
+        guard isDeviceProfileActive else { return JournalEntry(date: key) }
         // Aus dem observablen Spiegel lesen, nicht aus dem Store — sonst
         // bemerkt SwiftUI die Änderung nach einem Toggle nicht.
-        journalEntries[key] ?? JournalEntry(date: key)
+        return journalEntries[key] ?? JournalEntry(date: key)
     }
 
     func toggleJournal(_ factor: JournalFactor, on key: String) {
+        guard isDeviceProfileActive else { return }
         journal.toggle(factor, on: key)
         journal.save()
         recomputeJournalInsights()
@@ -428,13 +431,13 @@ final class AppModel {
 
     /// Anzahl Tage mit Recovery — Grundlage für die Monats-Auswertung (ab 28).
     var recoveryDayCount: Int {
-        recoveryResults.count
+        isDeviceProfileActive ? recoveryResults.count : 0
     }
 
     /// Zeigt das Journal-Popup für gestern — höchstens 1× pro Tag, nur wenn
     /// gestern Daten hat und noch nichts eingetragen wurde.
     func maybeShowJournalPrompt() {
-        guard hasData, journalPromptDay == nil else { return }
+        guard isDeviceProfileActive, hasData, journalPromptDay == nil else { return }
         let yesterday = DayKey.addDays(DayKey.today(), -1)
         guard journal.entry(for: yesterday).factors.isEmpty,
               let record = store.days[yesterday],
@@ -462,6 +465,7 @@ final class AppModel {
 
     /// Proaktive Gesundheitswarnung für den ausgewählten Tag (nil = alles im Rahmen).
     var healthAlert: HealthAlert? {
+        guard isDeviceProfileActive else { return nil }
         let records = store.chronological(upTo: selectedDayKey, count: 10)
         return HealthMonitor.alert(records: records, language: language)
     }
@@ -469,7 +473,7 @@ final class AppModel {
     /// Empfehlung für die kommende Nacht (aus Schlafschuld, heutigem Strain,
     /// gewohnter Aufwachzeit). nil ohne genug Historie.
     var bedtimeTonight: BedtimeRecommendation? {
-        guard hasData else { return nil }
+        guard isDeviceProfileActive, hasData else { return nil }
         let today = DayKey.today()
         let debt = sleepAnalyses[today]?.debtAfterMinutes
             ?? store.sortedKeys.last.flatMap { sleepAnalyses[$0]?.debtAfterMinutes }
@@ -499,6 +503,7 @@ final class AppModel {
 
     /// Werte einer Metrik der letzten `count` Tage bis zum ausgewählten Tag.
     func trend(_ count: Int, endingAt key: String? = nil, _ value: (DayRecord) -> Double?) -> [(key: String, value: Double)] {
+        guard isDeviceProfileActive else { return [] }
         let end = key ?? selectedDayKey
         let start = DayKey.addDays(end, -(count - 1))
         return DayKey.keys(from: start, to: end).compactMap { dayKey in

@@ -73,10 +73,11 @@ struct HealthMonitorView: View {
                 }
 
                 let points = trendPoints(model.trend(30) { record in
-                    metricValue(status.kind, record)
+                    if status.kind == .hrv, (record.hrvIsSDNN == true) != model.currentHRVIsSDNN { return nil }
+                    return metricValue(status.kind, record)
                 })
                 if points.count >= 2 {
-                    Sparkline(points: points, color: Theme.bandColor(status.state))
+                    Sparkline(points: points, color: Theme.bandColor(status.state), title: status.kind.label(model.language), unit: status.kind.unit(model.language))
                 }
             }
         }

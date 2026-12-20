@@ -112,12 +112,15 @@ struct RecoveryDetailView: View {
 
     private func hrvCard(_ recovery: RecoveryResult) -> some View {
         SectionCard(model.loc("HRV – letzte 30 Tage", "HRV – last 30 days")) {
-            let points = trendPoints(model.trend(30) { $0.hrvRmssd })
+            let sdnn = model.store.days[recovery.dateKey]?.hrvIsSDNN == true
+            let points = trendPoints(model.trend(30) { ($0.hrvIsSDNN == true) == sdnn ? $0.hrvRmssd : nil })
             if points.count >= 2 {
                 BaselineLineChart(
                     points: points,
                     baseline: recovery.hrvBaseline,
                     color: Theme.teal,
+                    label: sdnn ? "HRV (SDNN)" : "HRV (RMSSD)",
+                    unit: "ms",
                     isLogBaseline: true
                 )
                 Text(model.loc("Band = persönliche Baseline ± 1 SD. Höher als das Band ist gut, darunter deutet auf Belastung hin.", "Band = personal baseline ± 1 SD. Above the band is good, below suggests strain."))
@@ -136,7 +139,9 @@ struct RecoveryDetailView: View {
                 BaselineLineChart(
                     points: points,
                     baseline: recovery.rhrBaseline,
-                    color: Theme.red
+                    color: Theme.red,
+                    label: model.loc("Ruhepuls", "Resting HR"),
+                    unit: "bpm"
                 )
                 Text(model.loc("Ein erhöhter Ruhepuls gegenüber der Baseline ist ein frühes Zeichen für Stress, Krankheit oder unvollständige Erholung.", "A resting heart rate above your baseline is an early sign of stress, illness or incomplete recovery."))
                     .font(.caption2)

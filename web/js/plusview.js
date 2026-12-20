@@ -7,6 +7,8 @@ import * as H from './health.js';
 import * as In from './insights.js';
 import * as Hx from './heute.js';
 import * as P from './plus.js';
+import * as PR from './profiles.js';
+import * as K from './koerper.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const fin = Number.isFinite;
@@ -81,13 +83,14 @@ const UI = {
 
 /** Gemeinsamer Kontext aus Bereitschaft, Belastung, Schlaf, Genen und Blutwerten. */
 function ctx() {
-  const settings = APP.settings();
-  const profile = APP.profile();
+  const scoped = K.context(APP.settings());
+  const settings = scoped.settings;
+  const profile = scoped.isDevice ? APP.profile() : { age: PR.age(scoped.profile), restingHR: null, maxHR: null };
   const x = Hx.context(settings, profile);
-  const dna = store.health.dna();
+  const dna = scoped.dna;
   const findings = dna ? H.interpretDNA(dna.genotypes) : [];
   const genes = P.geneProfile(findings);
-  const labs = H.latestLabs(store.health.labs());
+  const labs = H.latestLabs(scoped.labEntries);
   const w = Number(settings.weightKg);
   const h = Number(settings.heightCm) / 100;
   const bmi = w > 0 && h > 0 ? w / (h * h) : null;
@@ -665,14 +668,14 @@ function achievementInputs(c) {
   }
   const series = In.readinessSeries(days, { sleepNeed: need }) || [];
   greenDays = series.filter((x) => x && In.bandOf(x.v) === 'gruen').length;
-  const ci = store.checkins.all();
+  const ci = PR.active(localStorage).isThisDevice ? store.checkins.all() : {};
   return {
     today: c.today, sleepScoreByDay, stepsByDay,
     checkinDays: Object.keys(ci).filter((k) => Object.values(ci[k] || {}).some((v) => v !== null && v !== undefined && v !== '')),
     nutritionDays: [...new Set(store.nutrition.all().map((e) => e.date))],
     strengthSessions: t.sessions.length, cardioSessions: t.cardio.length,
     intervalSessions: t.cardio.filter((x) => ['norwegian-4x4', '30-30', 'pyramid', 'quick-20'].includes(x.routineId)).length,
-    labCount: Object.keys(c.labs || {}).length, hasDNA: c.hasDNA, greenDays, liveSessions: store.sessions.all().length,
+    labCount: Object.keys(c.labs || {}).length, hasDNA: c.hasDNA, greenDays, liveSessions: PR.active(localStorage).isThisDevice ? store.sessions.all().length : 0,
   };
 }
 

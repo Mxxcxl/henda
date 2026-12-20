@@ -521,7 +521,7 @@ private struct LiveHistoryCard: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        let sessions = model.liveSessions
+        let sessions = model.profileLiveSessions
         if !sessions.isEmpty {
             SectionCard(model.loc("Letzte Sitzungen", "Recent sessions")) {
                 VStack(spacing: 10) {

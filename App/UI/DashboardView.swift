@@ -9,13 +9,7 @@ struct DashboardView: View {
         NavigationStack {
             ZStack {
                 Theme.bg.ignoresSafeArea()
-                if model.hasData {
-                    content
-                } else {
-                    EmptyDataHint(text: model.canSync
-                        ? model.loc("Noch keine Daten – starte oben rechts eine Synchronisierung.", "No data yet – tap sync in the top right corner.")
-                        : model.loc("Keine Daten vorhanden. Verbinde Apple Health (Apple Watch) oder Google Health unter „Mehr“ – oder starte den Demo-Modus.", "No data. Connect Apple Health (Apple Watch) or Google Health under More – or start demo mode."))
-                }
+                content
             }
             .navigationTitle(Fmt.dayTitle(model.selectedDayKey))
             .navigationBarTitleDisplayMode(.large)
@@ -87,6 +81,7 @@ struct DashboardView: View {
         ScrollView {
             VStack(spacing: 14) {
                 OtherProfileBanner()
+                HomeWeekSummaryCard()
                 DayChips()
 
                 if model.syncing {

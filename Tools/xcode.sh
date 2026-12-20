@@ -5,6 +5,7 @@
 # Team-ID finden: Xcode → Einstellungen → Accounts → deine Apple-ID → Team
 # („Personal Team“), oder nach einmaligem Wählen unter Signing & Capabilities.
 set -euo pipefail
+export PATH="$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"
 cd "$(dirname "$0")/.."
 
 if [ "${1:-}" != "" ]; then
