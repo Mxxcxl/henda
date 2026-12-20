@@ -79,6 +79,13 @@ extension AppModel {
         if let fat = latestBodyFat {
             basics.append(DoctorReportVital(label: "Körperfett (Waage, ungenau)", value: "\(BodyFormat.de(fat, 1)) %"))
         }
+        if let analysis = bodyFile.body.last(where: { $0.visceralFat != nil || $0.muscleKg != nil }) {
+            var parts: [String] = []
+            if let v = analysis.visceralFat { parts.append("Viszeralfett \(BodyFormat.de(v, 0))") }
+            if let m = analysis.muscleKg { parts.append("Muskel \(BodyFormat.de(m, 1)) kg") }
+            if let l = analysis.leanKg { parts.append("fettfrei \(BodyFormat.de(l, 1)) kg") }
+            basics.append(DoctorReportVital(label: "Körperanalyse \(Fmt.dayShort(analysis.date))\(analysis.source.map { " (\($0))" } ?? "")", value: parts.joined(separator: " · ")))
+        }
 
         // Blutwerte (jeweils der neueste)
         let latest = latestLabs
@@ -142,8 +149,10 @@ extension AppModel {
         }
         let p = activeProfile
         var medical: [DoctorReportVital] = []
+        if !p.conditions.isEmpty { medical.append(DoctorReportVital(label: "Erkrankungen", value: p.conditions.map(\.label).joined(separator: ", "))) }
+        if !p.restrictions.isEmpty { medical.append(DoctorReportVital(label: "Einschränkungen", value: p.restrictions.map(\.label).joined(separator: ", "))) }
         if !p.diagnoses.isEmpty { medical.append(DoctorReportVital(label: "Diagnosen", value: p.diagnoses)) }
-        if !p.medications.isEmpty { medical.append(DoctorReportVital(label: "Medikamente", value: p.medications)) }
+        if !p.medicationsText.isEmpty { medical.append(DoctorReportVital(label: "Medikamente", value: p.medicationsText)) }
         let allergies = (p.avoid.map(\.label) + [p.allergiesNote]).filter { !$0.isEmpty }.joined(separator: ", ")
         if !allergies.isEmpty { medical.append(DoctorReportVital(label: "Allergien/Unverträglichkeiten", value: allergies)) }
         if !p.goals.isEmpty { medical.append(DoctorReportVital(label: "Ziele", value: p.goals.map(\.label).joined(separator: ", "))) }

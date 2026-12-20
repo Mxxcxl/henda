@@ -15,6 +15,7 @@ struct SleepPlannerView: View {
                     if !model.isDeviceProfileActive {
                         OtherProfileBanner(text: model.loc("Der Schlafplaner rechnet mit der Uhr dieses iPhones („\(model.deviceProfileName)“).", "The sleep planner uses this iPhone's watch (“\(model.deviceProfileName)”)."))
                     }
+                    ProfileHealthNotice(topic: .sleep)
                     if let plan = model.sleepPlan {
                         needCard(plan)
                         timesCard(plan)

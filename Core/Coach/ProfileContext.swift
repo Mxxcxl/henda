@@ -45,6 +45,14 @@ public enum ProfileContext {
         if let h = p.heightCm { person.append("Größe: \(BodyFormat.de(h, 0)) cm") }
         let weight = input.body.last(where: { $0.weight != nil })?.weight ?? p.weightKg
         if let w = weight { person.append("Gewicht: \(BodyFormat.de(w, 1)) kg") }
+        if let analysis = input.body.last(where: { $0.visceralFat != nil || $0.muscleKg != nil || $0.bodyFat != nil }) {
+            var parts: [String] = []
+            if let f = analysis.bodyFat { parts.append("Körperfett \(BodyFormat.de(f, 1)) %") }
+            if let v = analysis.visceralFat { parts.append("Viszeralfett \(BodyFormat.de(v, 0))") }
+            if let m = analysis.muscleKg { parts.append("Muskelmasse \(BodyFormat.de(m, 1)) kg") }
+            if let l = analysis.leanKg { parts.append("fettfreie Masse \(BodyFormat.de(l, 1)) kg") }
+            person.append("Körperanalyse \(analysis.date)\(analysis.source.map { " (\($0), Schätzung)" } ?? ""): " + parts.joined(separator: ", "))
+        }
         if let bp = BodyEntry.latestBP(input.body) { person.append("Blutdruck zuletzt: \(BodyFormat.de(bp.sys, 0))/\(BodyFormat.de(bp.dia, 0)) mmHg (\(bp.date))") }
         if !p.goals.isEmpty { person.append("Ziele: \(p.goals.map(\.label).joined(separator: ", "))") }
         if !p.goalNote.isEmpty { person.append("Ziel-Notiz: \(p.goalNote)") }
@@ -52,8 +60,10 @@ public enum ProfileContext {
         out.append(ProfileContextSection(title: "Person & Ziele", text: person.joined(separator: "\n")))
 
         var notes: [String] = []
+        if !p.conditions.isEmpty { notes.append("Erkrankungen: \(p.conditions.map(\.label).joined(separator: ", "))") }
+        if !p.restrictions.isEmpty { notes.append("Einschränkungen Training: " + p.restrictions.map { "\($0.label) (\($0.avoidText))" }.joined(separator: "; ")) }
         if !p.diagnoses.isEmpty { notes.append("Diagnosen: \(p.diagnoses)") }
-        if !p.medications.isEmpty { notes.append("Medikamente: \(p.medications)") }
+        if !p.medicationsText.isEmpty { notes.append("Medikamente: \(p.medicationsText)") }
         if !p.avoid.isEmpty { notes.append("Allergene meiden: \(p.avoid.map(\.label).joined(separator: ", "))") }
         if !p.allergiesNote.isEmpty { notes.append("Allergien/Unverträglichkeiten: \(p.allergiesNote)") }
         if !p.foodLikes.isEmpty { notes.append("Isst gern: \(p.foodLikes)") }

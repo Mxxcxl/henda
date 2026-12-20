@@ -33,6 +33,7 @@ public struct MealFocus: Sendable, Identifiable, Equatable {
     public enum Kind: String, Sendable {
         case sugar, ldl, triglycerides, hdl, uricAcid, liver, kidney, ironLow, ironHigh, vitaminD, b12, folate, bloodPressure
         case weightLoss, muscle, lactose, omega3Gene
+        case reflux, diverticulosis, atrialFibrillation, sleepApnea
     }
 
     public let kind: Kind
@@ -203,7 +204,58 @@ public enum MealPlanner {
         if (ctx.genes.omega3Conversion ?? 0) >= 1 {
             out.append(MealFocus(kind: .omega3Gene, because: "Gen-Hinweis FADS1 (wandelt pflanzliches Omega-3 schlechter um)", action: "Fisch-Omega-3 bevorzugt.", doctorHint: nil))
         }
+        // Erkrankungen aus dem Profil (feste Felder).
+        let has = Set(out.map(\.kind))
+        let c = Set(ctx.profile.conditions)
+        if c.contains(.reflux) || c.contains(.gastritis) {
+            let names = [HealthCondition.reflux, .gastritis].filter(c.contains).map(\.label).joined(separator: ", ")
+            out.append(MealFocus(kind: .reflux, because: names,
+                                 action: "Kleines, mildes, fettarmes Abendessen mindestens 3 h vor dem Schlafen; Hauptmahlzeit mittags. Wenig Scharfes, Saures, Frittiertes, Kaffee und Alkohol.",
+                                 doctorHint: nil))
+        }
+        if c.contains(.diverticulosis) {
+            out.append(MealFocus(kind: .diverticulosis, because: HealthCondition.diverticulosis.label,
+                                 action: "Ballaststoffreich (Vollkorn, Gemüse, Hülsenfrüchte), langsam steigern und viel trinken. Nüsse und Samen sind nach heutigem Stand erlaubt.",
+                                 doctorHint: "Bei akuten Bauchschmerzen/Fieber (Divertikulitis) gilt anderes Essen – ärztlich klären."))
+        }
+        if c.contains(.fattyLiver) && !has.contains(.liver) {
+            out.append(MealFocus(kind: .liver, because: HealthCondition.fattyLiver.label, action: "Wenig Zucker und gesättigte Fette, viel Gemüse und Vollkorn, kein Alkohol.", doctorHint: nil))
+        }
+        if c.contains(.hypertension) && !has.contains(.bloodPressure) {
+            out.append(MealFocus(kind: .bloodPressure, because: HealthCondition.hypertension.label, action: "Wenig Salz, kaliumreiches Gemüse und Hülsenfrüchte.", doctorHint: nil))
+        }
+        if c.contains(.gout) && !has.contains(.uricAcid) {
+            out.append(MealFocus(kind: .uricAcid, because: HealthCondition.gout.label, action: "Keine purinreichen Gerichte, keine Süßgetränke, wenig Alkohol.", doctorHint: nil))
+        }
+        if c.contains(.kidneyDisease) && !has.contains(.kidney) {
+            out.append(MealFocus(kind: .kidney, because: HealthCondition.kidneyDisease.label, action: "Wenig Salz, keine Eiweiß-Extras.",
+                                 doctorHint: "Ernährung bei Nierenerkrankung mit Arzt/Ernährungsberatung abstimmen (Kalium, Phosphat)."))
+        }
+        if c.contains(.diabetes) && !has.contains(.sugar) {
+            out.append(MealFocus(kind: .sugar, because: HealthCondition.diabetes.label, action: "Wenig Zucker und Weißmehl, viele Ballaststoffe.",
+                                 doctorHint: "Bei Diabetes-Medikamenten (v. a. Insulin, Sulfonylharnstoffe) Kohlenhydrat-Änderungen mit dem Arzt abstimmen."))
+        }
+        if c.contains(.atrialFibrillation) {
+            out.append(MealFocus(kind: .atrialFibrillation, because: HealthCondition.atrialFibrillation.label,
+                                 action: "Alkohol meiden, Koffein mäßig. Bei Gerinnungshemmern (z. B. Marcumar) Vitamin-K-Menge gleichmäßig halten.", doctorHint: nil))
+        }
+        if c.contains(.sleepApnea) {
+            out.append(MealFocus(kind: .sleepApnea, because: HealthCondition.sleepApnea.label,
+                                 action: "Abends leicht und ohne Alkohol; Gewicht senken wirkt auf die Atemaussetzer.",
+                                 doctorHint: "Therapie (z. B. CPAP, Schiene, Seitenlage) mit der Schlafmedizin besprechen."))
+        }
         return out
+    }
+
+    /// Anteil je Mahlzeit; bei Reflux/Gastritis wandert Energie vom Abend zum Mittag.
+    public static func shares(_ kinds: Set<MealFocus.Kind>) -> [MealSlot: Double] {
+        var shares: [MealSlot: Double] = [:]
+        for slot in MealSlot.allCases { shares[slot] = slot.share }
+        if kinds.contains(.reflux) || kinds.contains(.sleepApnea) {
+            shares[.dinner] = 0.22
+            shares[.lunch] = 0.43
+        }
+        return shares
     }
 
     // MARK: Kalorien
@@ -266,7 +318,7 @@ public enum MealPlanner {
         var used = Set<String>()
         var meals: [PlannedMeal] = []
         for (slotIndex, slot) in MealSlot.allCases.enumerated() {
-            let slotKcal = target.kcal * slot.share
+            let slotKcal = target.kcal * (shares(kinds)[slot] ?? slot.share)
             var scored: [ScoredRecipe] = []
             for recipe in allowed where recipe.slots.contains(slot) && !used.contains(recipe.id) {
                 let result = score(recipe, slot: slot, kinds: kinds, focus: focusList, likes: likes, ctx: ctx)
@@ -407,6 +459,27 @@ public enum MealPlanner {
             s += 0.8
             reasons.append("weil \(because(.omega3Gene)): Fisch-Omega-3")
         }
+        if kinds.contains(.reflux) {
+            let text = r.searchText
+            let spicy = ["chili", "curry", "scharf", "meerrettich"].contains { text.contains($0) }
+            let acidic = ["tomate", "essig", "zitrone", "limette"].contains { text.contains($0) }
+            var d = 0.0
+            if spicy { d -= 1.2 }
+            if acidic { d -= slot == .dinner ? 0.8 : 0.3 }
+            if slot == .dinner {
+                d -= max(0, r.fat - 18) / 6
+                d -= max(0, r.kcal - 500) / 150
+            }
+            s += d
+            if slot == .dinner && !spicy && !acidic && r.fat <= 18 {
+                s += 0.6
+                reasons.append("weil \(because(.reflux)): leichtes, mildes Abendessen (\(g(r.fat)) g Fett) – mindestens 3 h vor dem Schlafen essen")
+            }
+        }
+        if kinds.contains(.diverticulosis) && main && r.fiber >= 10 {
+            s += 0.5
+            reasons.append("weil \(because(.diverticulosis)): \(g(r.fiber)) g Ballaststoffe – langsam steigern, viel trinken")
+        }
         if ctx.profile.diet == .flexitarian && (r.source == .redMeat || r.source == .pork) {
             s -= 1
         }
@@ -440,7 +513,8 @@ public enum MealPlanner {
         lines.append("Ernährungsform: \(profile.diet.label).")
         if !profile.foodLikes.isEmpty { lines.append("Mag: \(profile.foodLikes)") }
         if !profile.foodDislikes.isEmpty { lines.append("Mag nicht: \(profile.foodDislikes)") }
-        if !profile.medications.isEmpty { lines.append("Medikamente (nur beachten, nichts daran ändern): \(profile.medications)") }
+        if !profile.conditions.isEmpty { lines.append("Erkrankungen: \(profile.conditions.map(\.label).joined(separator: ", ")).") }
+        if !profile.medicationsText.isEmpty { lines.append("Medikamente (nur beachten, nichts daran ändern): \(profile.medicationsText)") }
         lines.append("Bisheriger Plan:")
         for meal in plan.meals { lines.append("- \(meal.slot.label): \(meal.recipe.name)") }
         lines.append("Keine Medikamentenänderungen empfehlen. Kurz begründen, warum jedes Gericht zu den Schwerpunkten passt.")

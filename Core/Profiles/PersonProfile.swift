@@ -64,6 +64,106 @@ public enum Allergen: String, Codable, CaseIterable, Sendable, Identifiable {
     }
 }
 
+/// Erkrankungen, die Essensplan, Schlaf und Training gezielt berücksichtigen (Laborwerte reichen dafür nicht).
+public enum HealthCondition: String, Codable, CaseIterable, Sendable, Identifiable {
+    case reflux, gastritis, diverticulosis, fattyLiver, sleepApnea, atrialFibrillation, hypertension, gout, kidneyDisease, diabetes
+
+    public var id: String { rawValue }
+
+    public var label: String {
+        switch self {
+        case .reflux: return "Reflux (Sodbrennen)"
+        case .gastritis: return "Gastritis"
+        case .diverticulosis: return "Divertikulose"
+        case .fattyLiver: return "Fettleber"
+        case .sleepApnea: return "Schlafapnoe"
+        case .atrialFibrillation: return "Vorhofflimmern"
+        case .hypertension: return "Bluthochdruck"
+        case .gout: return "Gicht"
+        case .kidneyDisease: return "Nierenerkrankung"
+        case .diabetes: return "Diabetes"
+        }
+    }
+}
+
+/// Körperliche Einschränkung fürs Training.
+public enum BodyRestriction: String, Codable, CaseIterable, Sendable, Identifiable {
+    case shoulder, knee, back, hip, wrist
+
+    public var id: String { rawValue }
+
+    public var label: String {
+        switch self {
+        case .shoulder: return "Schulter"
+        case .knee: return "Knie"
+        case .back: return "Rücken"
+        case .hip: return "Hüfte"
+        case .wrist: return "Handgelenk"
+        }
+    }
+
+    /// Was beim Training zu meiden ist (allgemein, ersetzt keine ärztliche Freigabe).
+    public var avoidText: String {
+        switch self {
+        case .shoulder: return "keine Überkopf-Übungen, kein Bankdrücken, keine Klimmzüge – Beine, Rumpf und lockere Ausdauer gehen meist"
+        case .knee: return "keine tiefen Kniebeugen, Sprünge und Bergabläufe – Rad, Schwimmen und Gerätetraining mit kleinem Winkel gehen meist"
+        case .back: return "kein schweres Heben mit rundem Rücken, keine Sit-ups – Gehen, Schwimmen, Rumpfstabilität gehen meist"
+        case .hip: return "keine tiefen Ausfallschritte und Sprünge – Rad und Schwimmen gehen meist"
+        case .wrist: return "keine Liegestütze/Planks auf der Hand – Fäuste oder Unterarme, Maschinen gehen meist"
+        }
+    }
+}
+
+/// Ein Medikament mit Herkunft (aus Arztbrief, Plan, eigener Angabe).
+public struct MedicationEntry: Codable, Sendable, Identifiable, Equatable {
+    public var id: String
+    public var name: String
+    /// z. B. „40 mg“.
+    public var dose: String
+    /// z. B. „1-0-0“ oder „bei Bedarf“.
+    public var schedule: String
+    /// yyyy-MM-dd, seit wann bzw. Datum der Quelle.
+    public var since: String?
+    /// Woher die Angabe stammt (z. B. „Notaufnahmebrief 26.10.2026“).
+    public var source: String
+    public var active: Bool
+
+    public init(id: String = UUID().uuidString, name: String, dose: String = "", schedule: String = "", since: String? = nil,
+                source: String = "", active: Bool = true) {
+        self.id = id
+        self.name = name
+        self.dose = dose
+        self.schedule = schedule
+        self.since = since
+        self.source = source
+        self.active = active
+    }
+
+    enum CodingKeys: String, CodingKey { case id, name, dose, schedule, since, source, active }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decodeIfPresent(String.self, forKey: .id) ?? UUID().uuidString
+        name = try c.decodeIfPresent(String.self, forKey: .name) ?? ""
+        dose = try c.decodeIfPresent(String.self, forKey: .dose) ?? ""
+        schedule = try c.decodeIfPresent(String.self, forKey: .schedule) ?? ""
+        since = try c.decodeIfPresent(String.self, forKey: .since)
+        source = try c.decodeIfPresent(String.self, forKey: .source) ?? ""
+        active = try c.decodeIfPresent(Bool.self, forKey: .active) ?? true
+    }
+
+    /// „Pantoprazol 40 mg 1-0-0 (seit …, Quelle)“.
+    public var text: String {
+        var t = [name, dose, schedule].filter { !$0.isEmpty }.joined(separator: " ")
+        var extra: [String] = []
+        if let since { extra.append("seit/Stand \(since)") }
+        if !source.isEmpty { extra.append(source) }
+        if !active { extra.append("abgesetzt") }
+        if !extra.isEmpty { t += " (\(extra.joined(separator: ", ")))" }
+        return t
+    }
+}
+
 /// Eine Person in Henda (Ich, Vater, Mutter …). Laborwerte, Messungen und DNA liegen in
 /// einer eigenen Körper-Datei je Person (`ProfileStore.bodyFileName`).
 public struct PersonProfile: Codable, Identifiable, Sendable, Equatable {
@@ -88,6 +188,10 @@ public struct PersonProfile: Codable, Identifiable, Sendable, Equatable {
     public var foodLikes: String
     public var foodDislikes: String
     public var notes: String
+    /// Erkrankungen und Einschränkungen als feste Felder (Henda 0.5, ergänzt die Freitexte).
+    public var conditions: [HealthCondition]
+    public var restrictions: [BodyRestriction]
+    public var medicationList: [MedicationEntry]
     /// Darf das Profil an die KI (Gemini) gesendet werden? Standard: aus, bis der Nutzer zustimmt.
     public var aiSharing: Bool
     public var createdAt: Date
@@ -96,7 +200,8 @@ public struct PersonProfile: Codable, Identifiable, Sendable, Equatable {
                 sex: BiologicalSex = .unspecified, heightCm: Double? = nil, weightKg: Double? = nil,
                 isThisDevice: Bool = false, goals: [HealthGoal] = [], goalNote: String = "", diagnoses: String = "",
                 medications: String = "", allergiesNote: String = "", avoid: [Allergen] = [], diet: DietStyle = .omnivore,
-                foodLikes: String = "", foodDislikes: String = "", notes: String = "", aiSharing: Bool = false,
+                foodLikes: String = "", foodDislikes: String = "", notes: String = "", conditions: [HealthCondition] = [],
+                restrictions: [BodyRestriction] = [], medicationList: [MedicationEntry] = [], aiSharing: Bool = false,
                 createdAt: Date = Date()) {
         self.id = id
         self.name = name
@@ -116,6 +221,9 @@ public struct PersonProfile: Codable, Identifiable, Sendable, Equatable {
         self.foodLikes = foodLikes
         self.foodDislikes = foodDislikes
         self.notes = notes
+        self.conditions = conditions
+        self.restrictions = restrictions
+        self.medicationList = medicationList
         self.aiSharing = aiSharing
         self.createdAt = createdAt
     }
@@ -123,6 +231,7 @@ public struct PersonProfile: Codable, Identifiable, Sendable, Equatable {
     enum CodingKeys: String, CodingKey {
         case id, name, birthday, ageYears, sex, heightCm, weightKg, isThisDevice, goals, goalNote, diagnoses, medications
         case allergiesNote, avoid, diet, foodLikes, foodDislikes, notes, aiSharing, createdAt
+        case conditions, restrictions, medicationList
     }
 
     // Tolerant laden: unbekannte Ziele/Allergene werden übersprungen, fehlende Felder bekommen Standardwerte.
@@ -146,6 +255,9 @@ public struct PersonProfile: Codable, Identifiable, Sendable, Equatable {
         foodLikes = try c.decodeIfPresent(String.self, forKey: .foodLikes) ?? ""
         foodDislikes = try c.decodeIfPresent(String.self, forKey: .foodDislikes) ?? ""
         notes = try c.decodeIfPresent(String.self, forKey: .notes) ?? ""
+        conditions = (try c.decodeIfPresent([String].self, forKey: .conditions) ?? []).compactMap(HealthCondition.init(rawValue:))
+        restrictions = (try c.decodeIfPresent([String].self, forKey: .restrictions) ?? []).compactMap(BodyRestriction.init(rawValue:))
+        medicationList = (try? c.decodeIfPresent([MedicationEntry].self, forKey: .medicationList)) ?? []
         aiSharing = try c.decodeIfPresent(Bool.self, forKey: .aiSharing) ?? false
         createdAt = (try? c.decodeIfPresent(Date.self, forKey: .createdAt)) ?? Date()
     }
@@ -166,6 +278,12 @@ public struct PersonProfile: Codable, Identifiable, Sendable, Equatable {
         return ageYears.map(Double.init)
     }
 
+    /// Medikamente als Text: feste Liste (aktive zuerst) plus Freitext.
+    public var medicationsText: String {
+        let list = medicationList.sorted { $0.active && !$1.active }.map(\.text)
+        return (list + [medications]).filter { !$0.isEmpty }.joined(separator: "\n")
+    }
+
     public var initials: String {
         let parts = name.split(separator: " ").filter { $0.first?.isLetter == true }.prefix(2)
         let letters = parts.compactMap { $0.first.map(String.init) }.joined()
@@ -174,7 +292,7 @@ public struct PersonProfile: Codable, Identifiable, Sendable, Equatable {
 
     /// Hat das Profil Freitext-Notizen zu Gesundheit/Essen?
     public var hasNotes: Bool {
-        ![diagnoses, medications, allergiesNote, foodLikes, foodDislikes, notes, goalNote]
+        !conditions.isEmpty || !restrictions.isEmpty || !medicationList.isEmpty || ![diagnoses, medications, allergiesNote, foodLikes, foodDislikes, notes, goalNote]
             .allSatisfy { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
     }
 }

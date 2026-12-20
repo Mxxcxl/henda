@@ -13,6 +13,7 @@ struct TrainingView: View {
             Theme.bg.ignoresSafeArea()
             ScrollView {
                 VStack(spacing: 14) {
+                    ProfileHealthNotice(topic: .training)
                     if let today = model.todaysSession { todayCard(today) }
                     settingsCard
                     weekCard(week)

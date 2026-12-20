@@ -163,6 +163,9 @@ extension PersonProfile {
         foodDislikes = pick(foodDislikes, other.foodDislikes)
         notes = pick(notes, other.notes)
         if !other.avoid.isEmpty { avoid = other.avoid }
+        if !other.conditions.isEmpty { conditions = other.conditions }
+        if !other.restrictions.isEmpty { restrictions = other.restrictions }
+        if !other.medicationList.isEmpty { medicationList = other.medicationList }
         if other.diet != .omnivore { diet = other.diet }
     }
 }

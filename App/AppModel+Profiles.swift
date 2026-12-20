@@ -250,3 +250,44 @@ struct OtherProfileBanner: View {
         }
     }
 }
+
+/// Hinweis auf Einschränkungen/Erkrankungen der aktiven Person (Training, Schlaf).
+struct ProfileHealthNotice: View {
+    @Environment(AppModel.self) private var model
+    enum Topic { case training, sleep }
+    let topic: Topic
+
+    var body: some View {
+        // Schlafdaten gehören zum Profil auf diesem iPhone, Training zur aktiven Person.
+        let p = topic == .sleep ? (model.deviceProfile ?? model.activeProfile) : model.activeProfile
+        let lines: [String] = {
+            switch topic {
+            case .training:
+                var out = p.restrictions.map { "\($0.label): \($0.avoidText)." }
+                if p.conditions.contains(.atrialFibrillation) {
+                    out.append(model.loc("Vorhofflimmern: Intensität mit dem Arzt abstimmen; Puls der Uhr kann bei Flimmern ungenau sein.", "Atrial fibrillation: agree intensity with your doctor; watch heart rate can be inaccurate during AF."))
+                }
+                return out
+            case .sleep:
+                return p.conditions.contains(.sleepApnea)
+                    ? [model.loc("Schlafapnoe: Seitenlage, abends kein Alkohol; Therapie mit der Schlafmedizin besprechen. Henda erkennt keine Atemaussetzer – Sauerstoff- und Atemwerte der Uhr sind nur Hinweise.", "Sleep apnea: side sleeping, no alcohol in the evening; discuss therapy with sleep medicine. Henda does not detect apneas – watch oxygen/breathing values are hints only.")]
+                    : []
+            }
+        }()
+        if !lines.isEmpty {
+            VStack(alignment: .leading, spacing: 6) {
+                Label(model.loc("Für \(p.name) beachten", "Note for \(p.name)"), systemImage: "cross.case")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(Theme.orange)
+                ForEach(lines, id: \.self) { line in
+                    Text(line).font(.footnote).foregroundStyle(Theme.textPrimary).fixedSize(horizontal: false, vertical: true)
+                }
+                Text(model.loc("Allgemeiner Hinweis, ersetzt keine ärztliche Freigabe.", "General note, not a medical clearance."))
+                    .font(.caption2).foregroundStyle(Theme.textSecondary)
+            }
+            .padding(12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Theme.orange.opacity(0.10)))
+        }
+    }
+}

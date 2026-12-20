@@ -23,6 +23,7 @@ struct SleepNightView: View {
                     if !model.isDeviceProfileActive {
                         OtherProfileBanner(text: model.loc("Schlafdaten kommen von der Uhr dieses iPhones und gehören zu „\(model.deviceProfileName)“.", "Sleep data comes from this iPhone's watch and belongs to “\(model.deviceProfileName)”."))
                     }
+                    ProfileHealthNotice(topic: .sleep)
                     dayHeader
                     let sessions = model.sleepSessions(for: dayKey)
                     if sessions.count > 1 { sessionPicker(sessions) }

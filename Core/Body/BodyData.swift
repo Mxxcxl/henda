@@ -270,9 +270,16 @@ public struct BodyEntry: Codable, Identifiable, Sendable, Equatable {
     /// Blutdruck in mmHg (Oberarm-Manschette; die Apple Watch misst keinen Blutdruck).
     public var systolic: Double?
     public var diastolic: Double?
+    // Henda 0.5: Körperanalyse-Waage (Bioimpedanz, Schätzwerte).
+    public var visceralFat: Double?
+    public var muscleKg: Double?
+    public var leanKg: Double?
+    /// Quelle, z. B. „RENPHO“.
+    public var source: String?
 
     public init(id: String = UUID().uuidString, date: String, weight: Double? = nil, waist: Double? = nil, bodyFat: Double? = nil,
-                systolic: Double? = nil, diastolic: Double? = nil) {
+                systolic: Double? = nil, diastolic: Double? = nil, visceralFat: Double? = nil, muscleKg: Double? = nil,
+                leanKg: Double? = nil, source: String? = nil) {
         self.id = id
         self.date = date
         self.weight = weight
@@ -280,9 +287,16 @@ public struct BodyEntry: Codable, Identifiable, Sendable, Equatable {
         self.bodyFat = bodyFat
         self.systolic = systolic
         self.diastolic = diastolic
+        self.visceralFat = visceralFat
+        self.muscleKg = muscleKg
+        self.leanKg = leanKg
+        self.source = source
     }
 
-    public var isEmpty: Bool { weight == nil && waist == nil && bodyFat == nil && systolic == nil && diastolic == nil }
+    public var isEmpty: Bool {
+        weight == nil && waist == nil && bodyFat == nil && systolic == nil && diastolic == nil
+            && visceralFat == nil && muscleKg == nil && leanKg == nil
+    }
 
     /// Neueste Blutdruckmessung.
     public static func latestBP(_ entries: [BodyEntry]) -> (sys: Double, dia: Double, date: String)? {

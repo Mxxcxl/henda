@@ -189,8 +189,65 @@ struct ProfileEditView: View {
             }
 
             Section {
+                ForEach(HealthCondition.allCases) { condition in
+                    Toggle(condition.label, isOn: Binding(
+                        get: { draft.conditions.contains(condition) },
+                        set: { on in
+                            if on { if !draft.conditions.contains(condition) { draft.conditions.append(condition) } } else { draft.conditions.removeAll { $0 == condition } }
+                        }
+                    ))
+                }
+            } header: {
+                Text(model.loc("Erkrankungen", "Conditions"))
+            } footer: {
+                Text(model.loc("Diese Angaben nutzt der Essensplan direkt (z. B. Reflux → leichtes, mildes Abendessen; Gicht → keine purinreichen Gerichte), ebenso Schlaf- und Trainingshinweise.", "The meal plan uses these directly (e.g. reflux → light, mild dinner; gout → no high-purine dishes), as do sleep and training notes."))
+            }
+
+            Section {
+                ForEach(BodyRestriction.allCases) { restriction in
+                    Toggle(restriction.label, isOn: Binding(
+                        get: { draft.restrictions.contains(restriction) },
+                        set: { on in
+                            if on { if !draft.restrictions.contains(restriction) { draft.restrictions.append(restriction) } } else { draft.restrictions.removeAll { $0 == restriction } }
+                        }
+                    ))
+                }
+            } header: {
+                Text(model.loc("Einschränkungen beim Training", "Training restrictions"))
+            }
+
+            Section {
+                ForEach($draft.medicationList) { $med in
+                    VStack(alignment: .leading, spacing: 6) {
+                        TextField(model.loc("Medikament", "Medication"), text: $med.name).font(.body.weight(.semibold))
+                        HStack {
+                            TextField(model.loc("Dosis, z. B. 40 mg", "Dose, e.g. 40 mg"), text: $med.dose)
+                            TextField(model.loc("Einnahme, z. B. 1-0-0", "Schedule, e.g. 1-0-0"), text: $med.schedule)
+                        }
+                        .font(.footnote)
+                        HStack {
+                            TextField(model.loc("Datum (JJJJ-MM-TT)", "Date (YYYY-MM-DD)"), text: Binding(get: { med.since ?? "" }, set: { med.since = $0.isEmpty ? nil : $0 }))
+                            TextField(model.loc("Quelle, z. B. Arztbrief", "Source, e.g. doctor's letter"), text: $med.source)
+                        }
+                        .font(.footnote)
+                        Toggle(model.loc("nehme ich aktuell", "currently taking"), isOn: $med.active).font(.footnote)
+                    }
+                }
+                .onDelete { draft.medicationList.remove(atOffsets: $0) }
+                Button {
+                    draft.medicationList.append(MedicationEntry(name: ""))
+                } label: {
+                    Label(model.loc("Medikament hinzufügen", "Add medication"), systemImage: "pills")
+                }
+            } header: {
+                Text(model.loc("Medikamente", "Medications"))
+            } footer: {
+                Text(model.loc("Zum Löschen nach links wischen. Henda empfiehlt nie, Medikamente zu ändern.", "Swipe left to delete. Henda never recommends changing medication."))
+            }
+
+            Section {
                 notesField(model.loc("Diagnosen", "Diagnoses"), text: $draft.diagnoses, prompt: model.loc("z. B. Bluthochdruck seit 2019", "e.g. high blood pressure since 2019"))
-                notesField(model.loc("Medikamente", "Medications"), text: $draft.medications, prompt: model.loc("Name, Dosis, seit wann", "Name, dose, since when"))
+                notesField(model.loc("Medikamente (Freitext)", "Medications (free text)"), text: $draft.medications, prompt: model.loc("weitere Hinweise", "further notes"))
                 notesField(model.loc("Notizen", "Notes"), text: $draft.notes, prompt: model.loc("Alles, was für Ärzte oder die KI wichtig ist", "Anything relevant for doctors or the AI"))
             } header: {
                 Text(model.loc("Gesundheit", "Health"))
@@ -289,6 +346,7 @@ struct ProfileEditView: View {
         p.ageYears = hasBirthday ? nil : Int(ageText.trimmingCharacters(in: .whitespaces))
         p.heightCm = BodyFormat.parse(heightText)
         p.weightKg = BodyFormat.parse(weightText)
+        p.medicationList.removeAll { $0.name.trimmingCharacters(in: .whitespaces).isEmpty }
         if let original = model.profiles.first(where: { $0.id == profileID }), original == p { return }
         model.saveProfile(p)
     }

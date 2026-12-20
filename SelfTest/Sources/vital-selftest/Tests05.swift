@@ -326,6 +326,42 @@ func runTests05() {
         check(false, "docs/rezepte.json lesbar")
     }
 
+    // Erkrankungen als feste Felder
+    var refluxProfile = PersonProfile(name: "Testperson R", birthday: "1965-01-01", sex: .male, heightCm: 175, weightKg: 75,
+                                      conditions: [.reflux, .diverticulosis, .gout, .sleepApnea], restrictions: [.shoulder],
+                                      medicationList: [MedicationEntry(name: "Testmittel", dose: "40 mg", schedule: "1-0-0", since: "2026-10-26", source: "Testbrief")])
+    let refluxCtx = MealContext(profile: refluxProfile, labs: [:], weightKg: 75, heightCm: 175, age: 61)
+    let refluxKinds = Set(MealPlanner.focus(refluxCtx).map(\.kind))
+    check(refluxKinds.isSuperset(of: [.reflux, .diverticulosis, .uricAcid, .sleepApnea]), "Erkrankungen → Schwerpunkte (Reflux, Divertikulose, Gicht, Apnoe)")
+    for day in ["2026-03-14", "2026-03-15", "2026-03-16"] {
+        let rp = MealPlanner.plan(refluxCtx, dayKey: day)
+        if let dinner = rp.meals.first(where: { $0.slot == .dinner }) {
+            let text = dinner.recipe.searchText
+            check(!["chili", "curry", "scharf"].contains { text.contains($0) } && dinner.recipe.fat <= 25,
+                  "Reflux \(day): Abendessen mild und eher fettarm (\(dinner.recipe.name))")
+            check(dinner.kcal < rp.meals.first(where: { $0.slot == .lunch })!.kcal, "Reflux \(day): Abendessen kleiner als Mittagessen")
+        }
+        check(rp.meals.allSatisfy { !$0.recipe.tags.contains(.highPurine) }, "Gicht \(day): keine purinreichen Gerichte")
+    }
+    refluxProfile.medications = "Freitext-Hinweis"
+    check(refluxProfile.medicationsText.contains("Testmittel 40 mg 1-0-0 (seit/Stand 2026-10-26, Testbrief)") && refluxProfile.medicationsText.contains("Freitext-Hinweis"),
+          "Medikamentenliste mit Datum und Quelle als Text")
+    let enc = JSONEncoder()
+    enc.dateEncodingStrategy = .iso8601
+    let dec = JSONDecoder()
+    dec.dateDecodingStrategy = .iso8601
+    if let data = try? enc.encode(refluxProfile), let back = try? dec.decode(PersonProfile.self, from: data) {
+        check(back.conditions == refluxProfile.conditions && back.restrictions == [.shoulder] && back.medicationList.first?.source == "Testbrief",
+              "Neue Profilfelder überstehen Speichern/Laden")
+    } else {
+        check(false, "Profil mit neuen Feldern kodierbar")
+    }
+    let oldJSON = #"{"id":"x","name":"Alt","conditions":["reflux","unbekannt"]}"#
+    let old = try? dec.decode(PersonProfile.self, from: Data(oldJSON.utf8))
+    check(old?.conditions == [.reflux] && old?.medicationList.isEmpty == true, "Unbekannte Erkrankung wird übersprungen, fehlende Felder leer")
+    let bodyJSON = #"{"id":"b","date":"2026-08-21","weight":70,"bodyFat":24.6,"visceralFat":6,"muscleKg":50.2,"source":"Waage"}"#
+    check((try? dec.decode(BodyEntry.self, from: Data(bodyJSON.utf8)))?.visceralFat == 6, "Körperanalyse mit Viszeralfett lesbar")
+
     // MARK: KI-Kontext
     section("0.5 KI-Kontext")
     var ctxProfile = dad
