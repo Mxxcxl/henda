@@ -26,6 +26,43 @@ export const ALLERGENS = {
   gluten: 'Gluten', milk: 'Milch/Laktose', egg: 'Ei', nuts: 'Schalenfrüchte (Nüsse)', peanut: 'Erdnuss', fish: 'Fisch',
   shellfish: 'Krebstiere/Muscheln', soy: 'Soja', celery: 'Sellerie', mustard: 'Senf', sesame: 'Sesam', pork: 'Schwein (kein Allergen, aber oft gemieden)',
 };
+export const CONDITIONS = {
+  reflux: 'Reflux (Sodbrennen)', gastritis: 'Gastritis', diverticulosis: 'Divertikulose', fattyLiver: 'Fettleber', sleepApnea: 'Schlafapnoe',
+  atrialFibrillation: 'Vorhofflimmern', hypertension: 'Bluthochdruck', gout: 'Gicht', kidneyDisease: 'Nierenerkrankung', diabetes: 'Diabetes',
+};
+export const RESTRICTIONS = { shoulder: 'Schulter', knee: 'Knie', back: 'Rücken', hip: 'Hüfte', wrist: 'Handgelenk' };
+/** Was beim Training zu meiden ist (allgemein, ersetzt keine ärztliche Freigabe) – wie BodyRestriction.avoidText. */
+export const RESTRICTION_AVOID = {
+  shoulder: 'keine Überkopf-Übungen, kein Bankdrücken, keine Klimmzüge – Beine, Rumpf und lockere Ausdauer gehen meist',
+  knee: 'keine tiefen Kniebeugen, Sprünge und Bergabläufe – Rad, Schwimmen und Gerätetraining mit kleinem Winkel gehen meist',
+  back: 'kein schweres Heben mit rundem Rücken, keine Sit-ups – Gehen, Schwimmen, Rumpfstabilität gehen meist',
+  hip: 'keine tiefen Ausfallschritte und Sprünge – Rad und Schwimmen gehen meist',
+  wrist: 'keine Liegestütze/Planks auf der Hand – Fäuste oder Unterarme, Maschinen gehen meist',
+};
+
+/** Medikament wie MedicationEntry: {id, name, dose, schedule, since?, source, active}. */
+export function normalizeMedication(m = {}) {
+  const str = (v) => (typeof v === 'string' ? v : '');
+  return {
+    id: str(m.id) || uuid(), name: str(m.name), dose: str(m.dose), schedule: str(m.schedule),
+    since: /^\d{4}-\d{2}-\d{2}$/.test(m.since || '') ? m.since : null, source: str(m.source), active: m.active !== false,
+  };
+}
+export function medicationText(m) {
+  let t = [m.name, m.dose, m.schedule].filter(Boolean).join(' ');
+  const extra = [];
+  if (m.since) extra.push(`seit/Stand ${m.since}`);
+  if (m.source) extra.push(m.source);
+  if (!m.active) extra.push('abgesetzt');
+  if (extra.length) t += ` (${extra.join(', ')})`;
+  return t;
+}
+/** Medikamente als Text: feste Liste (aktive zuerst) plus Freitext – wie PersonProfile.medicationsText. */
+export function medicationsText(p) {
+  const list = (p.medicationList || []).slice().sort((a, b) => (a.active && !b.active ? -1 : !a.active && b.active ? 1 : 0)).map(medicationText);
+  return [...list, p.medications || ''].filter(Boolean).join('\n');
+}
+
 export const SEXES = { male: 'männlich', female: 'weiblich', unspecified: 'keine Angabe' };
 
 // ---------- Speicher ----------
@@ -80,6 +117,9 @@ export function normalizeProfile(p = {}) {
     foodLikes: str(p.foodLikes),
     foodDislikes: str(p.foodDislikes),
     notes: str(p.notes),
+    conditions: arr(p.conditions, CONDITIONS),
+    restrictions: arr(p.restrictions, RESTRICTIONS),
+    medicationList: Array.isArray(p.medicationList) ? p.medicationList.filter(isObj).map(normalizeMedication) : [],
     aiSharing: p.aiSharing === true,
     createdAt: typeof p.createdAt === 'string' && !Number.isNaN(Date.parse(p.createdAt)) ? p.createdAt : new Date().toISOString(),
   };
@@ -152,6 +192,11 @@ export function removeProfile(storage, id) {
   if (!p || p.isThisDevice) return false;
   write(storage, 'profiles', list.filter((x) => x.id !== id).map(strip));
   write(storage, 'labs', allLabs(storage).filter((l) => l.profileId !== id));
+  const bodies = read(storage, 'bodies', {});
+  if (bodies && bodies[id]) {
+    delete bodies[id];
+    write(storage, 'bodies', bodies);
+  }
   const dna = read(storage, 'dna', {});
   if (dna && dna[id]) {
     delete dna[id];
@@ -187,6 +232,39 @@ export function upsertLabs(storage, profileId, entries) {
 
 export function removeLab(storage, profileId, id) {
   return write(storage, 'labs', allLabs(storage).filter((l) => !(l.profileId === profileId && l.id === id)));
+}
+
+const BODY_FIELDS = ['weight', 'waist', 'bodyFat', 'systolic', 'diastolic', 'visceralFat', 'muscleKg', 'leanKg'];
+/** BodyEntry wie in der App: {id, date, weight?, waist?, bodyFat?, systolic?, diastolic?, visceralFat?, muscleKg?, leanKg?, source?}. */
+export function normalizeBody(b = {}) {
+  if (!isObj(b) || !/^\d{4}-\d{2}-\d{2}$/.test(b.date || '')) return null;
+  const out = { id: typeof b.id === 'string' && b.id ? b.id : uuid(), date: b.date };
+  for (const f of BODY_FIELDS) if (fin(b[f])) out[f] = b[f];
+  if (typeof b.source === 'string' && b.source) out.source = b.source;
+  return BODY_FIELDS.some((f) => f in out) ? out : null;
+}
+/**
+ * Körperwerte einer Person (Waage, Maßband, Blutdruck, Körperanalyse). Geräteprofil: vc.health.body
+ * (dort auch die bisherigen Einträge), andere Personen: vc.bodies {profileId: [...]}.
+ */
+export function bodyOf(storage, profileId) {
+  const list = profileId === deviceId(storage) ? read(storage, 'health.body', []) : (read(storage, 'bodies', {}) || {})[profileId];
+  return (Array.isArray(list) ? list : []).filter(isObj).slice().sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+}
+export function addBody(storage, profileId, entries) {
+  const add = entries.map(normalizeBody).filter(Boolean);
+  if (!add.length) return 0;
+  const cur = bodyOf(storage, profileId);
+  const ids = new Set(cur.map((b) => b.id));
+  const fresh = add.filter((b) => !ids.has(b.id));
+  if (!fresh.length) return 0;
+  if (profileId === deviceId(storage)) write(storage, 'health.body', [...cur, ...fresh]);
+  else {
+    const all = read(storage, 'bodies', {}) || {};
+    all[profileId] = [...cur, ...fresh];
+    write(storage, 'bodies', all);
+  }
+  return fresh.length;
 }
 
 export function dnaOf(storage, profileId) {
@@ -233,7 +311,7 @@ export function parseBundle(input) {
 }
 
 /** Profil-Datei erzeugen (isThisDevice und aiSharing immer false, wie in der App). */
-export function makeBundle(profile, labs, { dna = null, notes = null } = {}) {
+export function makeBundle(profile, labs, { dna = null, notes = null, body = [] } = {}) {
   return {
     format: BUNDLE_FORMAT,
     version: BUNDLE_VERSION,
@@ -241,7 +319,7 @@ export function makeBundle(profile, labs, { dna = null, notes = null } = {}) {
     app: 'Henda',
     profile: { ...strip(normalizeProfile(profile)), isThisDevice: false, aiSharing: false },
     labs: labs.filter((l) => !l.legacy).map(({ profileId, legacy, ...l }) => l),
-    body: [],
+    body: body.map(normalizeBody).filter(Boolean),
     ...(dna ? { dna } : {}),
     ...(notes ? { notes } : {}),
   };
@@ -259,6 +337,9 @@ export function mergeProfile(mine, other) {
   if (other.goals.length) p.goals = other.goals;
   for (const k of ['goalNote', 'diagnoses', 'medications', 'allergiesNote', 'foodLikes', 'foodDislikes', 'notes']) if (other[k].trim()) p[k] = other[k];
   if (other.avoid.length) p.avoid = other.avoid;
+  if (other.conditions.length) p.conditions = other.conditions;
+  if (other.restrictions.length) p.restrictions = other.restrictions;
+  if (other.medicationList.length) p.medicationList = other.medicationList;
   if (other.diet !== 'omnivore') p.diet = other.diet;
   return p;
 }
@@ -276,6 +357,7 @@ export function importBundle(storage, bundle) {
   }
   saveProfile(storage, target);
   const r = upsertLabs(storage, target.id, bundle.labs);
+  const bodyAdded = addBody(storage, target.id, bundle.body || []);
   let dna = false;
   if (bundle.dna && target.id !== deviceId(storage)) {
     const all = read(storage, 'dna', {}) || {};
@@ -289,6 +371,7 @@ export function importBundle(storage, bundle) {
   const parts = [existing ? `Profil „${target.name}“ aktualisiert` : `Profil „${target.name}“ angelegt`];
   if (r.added) parts.push(`${r.added} Laborwerte neu`);
   if (r.updated) parts.push(`${r.updated} aktualisiert`);
+  if (bodyAdded) parts.push(`${bodyAdded} Messungen`);
   if (dna) parts.push('Gen-Varianten');
-  return { id: target.id, created: !existing, added: r.added, updated: r.updated, dna, text: `${parts.join(', ')}.` };
+  return { id: target.id, created: !existing, added: r.added, updated: r.updated, bodyAdded, dna, text: `${parts.join(', ')}.` };
 }

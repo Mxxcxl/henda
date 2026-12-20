@@ -211,7 +211,9 @@ Zusammenführen, anwenden, hochladen. Andere Geräte übernehmen das beim nächs
 Feldliste: `docs/PROFIL-FORMAT.md` (Branch `claude/henda-0-5`). Abbildung: ein Datensatz = ein
 Objekt, oberste Schlüssel = Felder (Arrays wie `goals`/`avoid` sind *ein* Feld und werden als Ganzes
 ersetzt). Welches Profil „auf diesem Gerät“ ist, hält jedes Gerät selbst (Web: `vc.profile.device`).
-Gen-Daten anderer Personen liegen im Web unter `vc.dna` (`{profileId: DNAImport}`, Sammlung
+Körperwerte anderer Personen (Waage, Blutdruck, Körperanalyse: `BodyEntry` mit `visceralFat`, `muscleKg`,
+`leanKg`, `source`) liegen im Web unter `vc.bodies` (`{profileId: [BodyEntry]}`, Sammlung `web.kv`), die des
+Geräteprofils weiter unter `vc.health.body`. Gen-Daten anderer Personen liegen im Web unter `vc.dna` (`{profileId: DNAImport}`, Sammlung
 `web.kv`), der KI-Verlauf je Profil unter `vc.ki` (ebenfalls `web.kv`). Ein gemeinsames Format dafür
 ist noch nicht festgelegt.
 

@@ -57,12 +57,13 @@ function seed() {
     'vc.settings': { age: 36, sex: 'male', weightKg: 79, heightCm: 182, geminiKey: 'TEST-SCHLUESSEL-NICHT-ECHT' },
     'vc.profiles': [
       { id: 'ich', name: 'Ich', birthday: '1990-05-04', sex: 'male', heightCm: 182, weightKg: 79, goals: ['endurance'], avoid: [], diet: 'omnivore' },
-      { id: 'p-test-vater', name: 'Testvater', birthday: '1958-02-11', sex: 'male', heightCm: 176, weightKg: 88, goals: ['bloodSugar'], avoid: ['nuts'], diet: 'omnivore', medications: 'Testmittel A', aiSharing: true },
+      { id: 'p-test-vater', name: 'Testvater', birthday: '1958-02-11', sex: 'male', heightCm: 176, weightKg: 88, goals: ['bloodSugar'], avoid: ['nuts'], diet: 'omnivore', medications: 'Testmittel A', aiSharing: true, conditions: ['reflux', 'gout'], restrictions: ['shoulder'], medicationList: [{ id: 'm1', name: 'Testmittel B', dose: '20 mg', schedule: '1-0-0', since: '2026-10-01', source: 'synthetischer Testbrief', active: true }] },
     ],
     'vc.profile.device': 'ich',
     'vc.apple.days': days,
     'vc.apple.minutes': minutes,
     'vc.labs': labs,
+    'vc.bodies': { 'p-test-vater': [{ id: 'b1', date: '2026-11-02', weight: 88, bodyFat: 27.5, visceralFat: 12, muscleKg: 60.1, source: 'Testwaage' }] },
   };
 }
 
@@ -115,6 +116,7 @@ try {
     await page.screenshot({ path: `${out}/essen-vater-${name}.png`, fullPage: name === 'desktop' });
     const essen = await page.locator('#main').innerText();
     assert.match(essen, /HbA1c/);
+    assert.match(essen, /Reflux/);
     assert.ok(!/Hering|Sardinen|Makrele/.test(essen.split('Schwerpunkte')[1] || ''), 'keine purinreichen Gerichte bei hoher Harnsäure');
     await page.goto(`${url}#ki`);
     await page.fill('#ki-input', 'Wie hat sich mein Zucker entwickelt?');
@@ -122,8 +124,14 @@ try {
     await page.waitForSelector('text=Synthetische Testantwort');
     assert.ok(geminiBody.includes('Laborverlauf') && geminiBody.includes('Testmittel A'), 'Profilkontext wird gesendet');
     assert.ok(geminiBody.includes('niemals, Medikamente'), 'Medikamenten-Regel in der Systemanweisung');
+    assert.ok(geminiBody.includes('Erkrankungen: Reflux') && geminiBody.includes('Testmittel B 20 mg') && geminiBody.includes('Viszeralfett 12'), 'neue Profilfelder im KI-Kontext');
     await page.waitForTimeout(300);
     await page.screenshot({ path: `${out}/ki-vater-${name}.png`, fullPage: name === 'desktop' });
+    await page.goto(`${url}#profil`);
+    await page.waitForTimeout(500);
+    await page.locator('text=Medikamente').first().scrollIntoViewIfNeeded();
+    await page.screenshot({ path: `${out}/profil-vater-${name}.png`, fullPage: name === 'desktop' });
+    assert.match(await page.locator('#main').innerText(), /Testmittel B 20 mg 1-0-0 \(seit\/Stand 2026-10-01, synthetischer Testbrief\)/);
     await page.goto(`${url}#koerper`);
     await page.waitForTimeout(600);
     await page.screenshot({ path: `${out}/koerper-${name}.png`, fullPage: false });

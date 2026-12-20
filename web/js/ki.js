@@ -2,7 +2,7 @@
 // Der Nutzer sieht vorher genau diese Abschnitte („Was wird gesendet?“).
 
 import * as L from './labs.js';
-import { GOALS, DIETS, ALLERGENS, SEXES, age as ageOf } from './profiles.js';
+import { GOALS, DIETS, ALLERGENS, SEXES, CONDITIONS, RESTRICTIONS, RESTRICTION_AVOID, medicationsText, age as ageOf } from './profiles.js';
 
 const de = (v, d) => (Number.isFinite(v) ? v.toLocaleString('de-DE', { minimumFractionDigits: d, maximumFractionDigits: d }) : '–');
 
@@ -20,16 +20,28 @@ export function sections(input) {
   if (Number.isFinite(p.heightCm)) person.push(`Größe: ${de(p.heightCm, 0)} cm`);
   const w = [...(input.body || [])].reverse().find((b) => Number.isFinite(b.weight))?.weight ?? p.weightKg;
   if (Number.isFinite(w)) person.push(`Gewicht: ${de(w, 1)} kg`);
-  const bp = [...(input.body || [])].reverse().find((b) => Number.isFinite(b.sys) && Number.isFinite(b.dia));
-  if (bp) person.push(`Blutdruck zuletzt: ${de(bp.sys, 0)}/${de(bp.dia, 0)} mmHg (${bp.date})`);
+  const analysis = [...(input.body || [])].reverse().find((b) => [b.visceralFat, b.muscleKg, b.bodyFat].some(Number.isFinite));
+  if (analysis) {
+    const parts = [];
+    if (Number.isFinite(analysis.bodyFat)) parts.push(`Körperfett ${de(analysis.bodyFat, 1)} %`);
+    if (Number.isFinite(analysis.visceralFat)) parts.push(`Viszeralfett ${de(analysis.visceralFat, 0)}`);
+    if (Number.isFinite(analysis.muscleKg)) parts.push(`Muskelmasse ${de(analysis.muscleKg, 1)} kg`);
+    if (Number.isFinite(analysis.leanKg)) parts.push(`fettfreie Masse ${de(analysis.leanKg, 1)} kg`);
+    person.push(`Körperanalyse ${analysis.date}${analysis.source ? ` (${analysis.source}, Schätzung)` : ''}: ${parts.join(', ')}`);
+  }
+  const bp = [...(input.body || [])].reverse().find((b) => Number.isFinite(b.systolic) && Number.isFinite(b.diastolic));
+  if (bp) person.push(`Blutdruck zuletzt: ${de(bp.systolic, 0)}/${de(bp.diastolic, 0)} mmHg (${bp.date})`);
   if (p.goals.length) person.push(`Ziele: ${p.goals.map((g) => GOALS[g]).join(', ')}`);
   if (p.goalNote) person.push(`Ziel-Notiz: ${p.goalNote}`);
   person.push(`Ernährungsform: ${DIETS[p.diet]}`);
   out.push({ title: 'Person & Ziele', text: person.join('\n') });
 
   const notes = [];
+  if ((p.conditions || []).length) notes.push(`Erkrankungen: ${p.conditions.map((c) => CONDITIONS[c]).join(', ')}`);
+  if ((p.restrictions || []).length) notes.push(`Einschränkungen Training: ${p.restrictions.map((r) => `${RESTRICTIONS[r]} (${RESTRICTION_AVOID[r]})`).join('; ')}`);
   if (p.diagnoses) notes.push(`Diagnosen: ${p.diagnoses}`);
-  if (p.medications) notes.push(`Medikamente: ${p.medications}`);
+  const meds = medicationsText(p);
+  if (meds) notes.push(`Medikamente: ${meds}`);
   if (p.avoid.length) notes.push(`Allergene meiden: ${p.avoid.map((x) => ALLERGENS[x]).join(', ')}`);
   if (p.allergiesNote) notes.push(`Allergien/Unverträglichkeiten: ${p.allergiesNote}`);
   if (p.foodLikes) notes.push(`Isst gern: ${p.foodLikes}`);

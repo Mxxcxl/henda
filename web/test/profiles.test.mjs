@@ -87,3 +87,23 @@ test('Profil-Datei „henda-profil“: Export/Import verlustfrei, nie Gerätepro
   assert.throws(() => P.parseBundle({ ...file, version: 9 }), /Version 9/);
   assert.throws(() => P.parseBundle('{kaputt'), /beschädigt/);
 });
+
+test('Profil-Datei mit Körperanalyse: Messungen landen bei der Person, Export enthält sie', () => {
+  const s = new MemoryStorage();
+  P.profiles(s);
+  const file = {
+    format: 'henda-profil', version: 1, profile: { id: 'p-r', name: 'Testperson R', conditions: ['gout'], medicationList: [{ name: 'Testmittel' }] },
+    labs: [], body: [{ id: 'b1', date: '2026-08-21', weight: 70, bodyFat: 24.6, visceralFat: 6, muscleKg: 50.2, source: 'Waage' }, { id: 'x', date: 'kaputt', weight: 1 }],
+  };
+  const r = P.importBundle(s, P.parseBundle(file));
+  assert.equal(r.bodyAdded, 1);
+  assert.equal(P.bodyOf(s, 'p-r')[0].visceralFat, 6);
+  assert.equal(P.importBundle(s, P.parseBundle(file)).bodyAdded, 0, 'gleiche Messung nicht doppelt');
+  const p = P.profiles(s).find((x) => x.id === 'p-r');
+  assert.deepEqual(p.conditions, ['gout']);
+  assert.equal(p.medicationList[0].active, true);
+  const out = P.makeBundle(p, [], { body: P.bodyOf(s, 'p-r') });
+  assert.equal(out.body[0].muscleKg, 50.2);
+  assert.ok(P.removeProfile(s, 'p-r'));
+  assert.equal(P.bodyOf(s, 'p-r').length, 0);
+});

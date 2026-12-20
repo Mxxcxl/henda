@@ -202,12 +202,67 @@ export function fromText(text) {
 /** Bewertung: Referenz des Labors, dann App-Regel, dann Text, dann Katalog. null = nicht bewertbar. */
 export function status(e) {
   if (fin(e.refMin) || fin(e.refMax)) return fromRange(e.value, e.refMin, e.refMax);
+  // Feste Regeln und Katalog rechnen in Katalog-Einheiten (z. B. Vitamin D in ng/ml).
+  const canon = canonicalValue(e);
   const d = definition(e.key);
-  if (d) return d.rule(e.value);
+  if (d && canon !== null) return d.rule(canon);
   if (e.rating) return fromText(e.rating);
   const m = marker(e.key);
-  if (m && (fin(m.refMin) || fin(m.refMax))) return fromRange(e.value, m.refMin, m.refMax);
+  if (m && (fin(m.refMin) || fin(m.refMax)) && canon !== null) return fromRange(canon, m.refMin, m.refMax);
   return null;
+}
+
+// ---------- Einheiten (LabUnits.swift) ----------
+
+const SAME_UNIT = { 'miu/l': 'mu/l', 'uiu/ml': 'mu/l', 'uu/ml': 'mu/l', 'mie/l': 'mu/l', 'ug/l': 'ng/ml', 'g/l': 'g/l', 'iu/l': 'u/l', 'ie/l': 'u/l', 'mg/dl': 'mg/dl', '/nl': 'g/l', 'giga/l': 'g/l', '/pl': 't/l' };
+export function normUnit(unit) {
+  const u = String(unit || '').toLowerCase().replace(/ /g, '').replace(/[µμ]/g, 'u');
+  return SAME_UNIT[u] ?? u;
+}
+const FACTORS = {
+  'vitd|nmol/l|ng/ml': 1 / 2.496, 'b12|pmol/l|pg/ml': 1.355, 'holotc|pmol/l|pmol/l': 1, 'folat|nmol/l|ng/ml': 1 / 2.266,
+  'lpa|nmol/l|mg/dl': 1 / 2.5, 'apob|g/l|mg/dl': 100, 'transferrin|g/l|mg/dl': 100, 'albumin|g/l|g/dl': 0.1, 'protein|g/l|g/dl': 0.1,
+  'testo|nmol/l|ng/ml': 1 / 3.467, 'glucose|mmol/l|mg/dl': 18.016, 'chol|mmol/l|mg/dl': 38.67, 'ldl|mmol/l|mg/dl': 38.67,
+  'hdl|mmol/l|mg/dl': 38.67, 'nonhdl|mmol/l|mg/dl': 38.67, 'tg|mmol/l|mg/dl': 88.57, 'harnsaeure|umol/l|mg/dl': 1 / 59.48,
+  'krea|umol/l|mg/dl': 1 / 88.4, 'harnstoff|mmol/l|mg/dl': 6.006, 'ft3|pmol/l|pg/ml': 1 / 1.536, 'ft4|pmol/l|ng/dl': 1 / 12.87,
+  'cortisol|nmol/l|ug/dl': 1 / 27.59, 'zink|umol/l|ug/dl': 6.54, 'eisen|umol/l|ug/dl': 5.585, 'calcium|mg/dl|mmol/l': 0.2495,
+  'magnesium|mg/dl|mmol/l': 0.4114, 'hb|g/l|g/dl': 0.1, 'hb|mmol/l|g/dl': 1.611,
+};
+/** Umrechnungsfaktor; null = unbekannt (nicht raten). */
+export function unitFactor(key, from, to) {
+  const f = normUnit(from);
+  const t = normUnit(to);
+  if (f === t) return 1;
+  return FACTORS[`${key}|${f}|${t}`] ?? null;
+}
+/** Wert in Katalog-Einheit; ohne Einheit wird die Katalog-Einheit angenommen; null = nicht umrechenbar. */
+export function canonicalValue(e) {
+  const m = marker(e.key);
+  if (!m || !String(e.unit || '').trim() || !m.unit) return e.value;
+  const k = unitFactor(e.key, e.unit, m.unit);
+  return k === null ? null : e.value * k;
+}
+/** Kopie in Katalog-Einheit (Wert, Referenz, Einheit) für Regeln; null, wenn nicht umrechenbar. */
+export function canonical(e) {
+  const m = marker(e.key);
+  if (!m || !String(e.unit || '').trim() || !m.unit) return e;
+  const k = unitFactor(e.key, e.unit, m.unit);
+  if (k === null) return null;
+  if (k === 1) return e;
+  const c = { ...e, value: e.value * k, unit: m.unit };
+  if (fin(e.refMin)) c.refMin = e.refMin * k;
+  if (fin(e.refMax)) c.refMax = e.refMax * k;
+  delete c.display;
+  return c;
+}
+/** Neueste Werte je Marker in Katalog-Einheit (nicht umrechenbare fallen weg). */
+export function latestCanonical(entries) {
+  const out = {};
+  for (const [k, e] of Object.entries(latest(entries))) {
+    const c = canonical(e);
+    if (c) out[k] = c;
+  }
+  return out;
 }
 export const displayName = (e) => e.name || definition(e.key)?.label || marker(e.key)?.name || e.key;
 export const displayUnit = (e) => e.unit || definition(e.key)?.unit || marker(e.key)?.unit || '';
@@ -301,7 +356,12 @@ export function parseNumber(raw) {
   let s = String(raw ?? '').trim();
   if (!s) return null;
   s = s.replace(/\u00A0/g, '');
-  if (/^ca[. ]/i.test(s)) s = s.slice(3);
+  for (const w of ['ca.', 'ca ', 'unter', 'über', 'ueber', 'bis', 'kleiner', 'größer']) {
+    if (s.toLowerCase().startsWith(w)) {
+      s = s.slice(w.length);
+      break;
+    }
+  }
   while (s && '<>≤≥=~ '.includes(s[0])) s = s.slice(1);
   s = s.replace(/ /g, '');
   let n = '';

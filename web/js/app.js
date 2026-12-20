@@ -1540,6 +1540,7 @@ function bind() {
       K.rememberOpen(ev.target);
       Hx.rememberOpen(ev.target);
       SU.rememberOpen(ev.target);
+      PF.rememberOpen(ev.target);
     },
     true,
   );

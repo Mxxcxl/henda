@@ -4,6 +4,7 @@
 // Zutatenmengen, keine Laboranalyse. Regeln vereinfacht nach DGE, ESC/EAS, ADA, EULAR – keine Diät-Therapie.
 
 import * as L from './labs.js';
+import { medicationsText } from './profiles.js';
 
 const fin = Number.isFinite;
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
@@ -98,6 +99,10 @@ export function fits(r, diet) {
 const ALLERGEN_LABEL = {
   gluten: 'Gluten', milk: 'Milch/Laktose', egg: 'Ei', nuts: 'Schalenfrüchte (Nüsse)', peanut: 'Erdnuss', fish: 'Fisch',
   shellfish: 'Krebstiere/Muscheln', soy: 'Soja', celery: 'Sellerie', mustard: 'Senf', sesame: 'Sesam', pork: 'Schwein (kein Allergen, aber oft gemieden)',
+};
+const CONDITION_LABEL = {
+  reflux: 'Reflux (Sodbrennen)', gastritis: 'Gastritis', diverticulosis: 'Divertikulose', fattyLiver: 'Fettleber', sleepApnea: 'Schlafapnoe',
+  atrialFibrillation: 'Vorhofflimmern', hypertension: 'Bluthochdruck', gout: 'Gicht', kidneyDisease: 'Nierenerkrankung', diabetes: 'Diabetes',
 };
 const DIET_LABEL = { omnivore: 'Alles', flexitarian: 'Wenig Fleisch', pescetarian: 'Fisch, kein Fleisch', vegetarian: 'Vegetarisch', vegan: 'Vegan' };
 
@@ -205,6 +210,30 @@ export function focus(ctx) {
   if (goal('buildMuscle')) add('muscle', 'Ziel „Muskeln aufbauen“', 'Eiweißreich (≈ 1,6 g/kg/Tag), leichter Überschuss.');
   if (g.lactose === 'maybeIntolerant' && !(p.avoid || []).includes('milk')) add('lactose', 'Gen-Hinweis LCT (Laktose evtl. schlechter verträglich)', 'Milchgerichte seltener (laktosefreie Varianten gehen).');
   if ((g.omega3Conversion ?? 0) >= 1) add('omega3Gene', 'Gen-Hinweis FADS1 (wandelt pflanzliches Omega-3 schlechter um)', 'Fisch-Omega-3 bevorzugt.');
+  // Erkrankungen aus dem Profil (feste Felder).
+  const has = new Set(out.map((f) => f.kind));
+  const c = new Set(p.conditions || []);
+  if (c.has('reflux') || c.has('gastritis')) {
+    add('reflux', ['reflux', 'gastritis'].filter((x) => c.has(x)).map((x) => CONDITION_LABEL[x]).join(', '), 'Kleines, mildes, fettarmes Abendessen mindestens 3 h vor dem Schlafen; Hauptmahlzeit mittags. Wenig Scharfes, Saures, Frittiertes, Kaffee und Alkohol.');
+  }
+  if (c.has('diverticulosis')) add('diverticulosis', CONDITION_LABEL.diverticulosis, 'Ballaststoffreich (Vollkorn, Gemüse, Hülsenfrüchte), langsam steigern und viel trinken. Nüsse und Samen sind nach heutigem Stand erlaubt.', 'Bei akuten Bauchschmerzen/Fieber (Divertikulitis) gilt anderes Essen – ärztlich klären.');
+  if (c.has('fattyLiver') && !has.has('liver')) add('liver', CONDITION_LABEL.fattyLiver, 'Wenig Zucker und gesättigte Fette, viel Gemüse und Vollkorn, kein Alkohol.');
+  if (c.has('hypertension') && !has.has('bloodPressure')) add('bloodPressure', CONDITION_LABEL.hypertension, 'Wenig Salz, kaliumreiches Gemüse und Hülsenfrüchte.');
+  if (c.has('gout') && !has.has('uricAcid')) add('uricAcid', CONDITION_LABEL.gout, 'Keine purinreichen Gerichte, keine Süßgetränke, wenig Alkohol.');
+  if (c.has('kidneyDisease') && !has.has('kidney')) add('kidney', CONDITION_LABEL.kidneyDisease, 'Wenig Salz, keine Eiweiß-Extras.', 'Ernährung bei Nierenerkrankung mit Arzt/Ernährungsberatung abstimmen (Kalium, Phosphat).');
+  if (c.has('diabetes') && !has.has('sugar')) add('sugar', CONDITION_LABEL.diabetes, 'Wenig Zucker und Weißmehl, viele Ballaststoffe.', 'Bei Diabetes-Medikamenten (v. a. Insulin, Sulfonylharnstoffe) Kohlenhydrat-Änderungen mit dem Arzt abstimmen.');
+  if (c.has('atrialFibrillation')) add('atrialFibrillation', CONDITION_LABEL.atrialFibrillation, 'Alkohol meiden, Koffein mäßig. Bei Gerinnungshemmern (z. B. Marcumar) Vitamin-K-Menge gleichmäßig halten.');
+  if (c.has('sleepApnea')) add('sleepApnea', CONDITION_LABEL.sleepApnea, 'Abends leicht und ohne Alkohol; Gewicht senken wirkt auf die Atemaussetzer.', 'Therapie (z. B. CPAP, Schiene, Seitenlage) mit der Schlafmedizin besprechen.');
+  return out;
+}
+
+/** Anteil je Mahlzeit; bei Reflux/Gastritis oder Schlafapnoe wandert Energie vom Abend zum Mittag. */
+export function shares(kinds) {
+  const out = { ...SLOT_SHARE };
+  if (kinds.has('reflux') || kinds.has('sleepApnea')) {
+    out.dinner = 0.22;
+    out.lunch = 0.43;
+  }
   return out;
 }
 
@@ -345,6 +374,27 @@ export function score(r, slot, kinds, focusList, likes, ctx) {
     s += 0.8;
     reasons.push(`weil ${because('omega3Gene')}: Fisch-Omega-3`);
   }
+  if (kinds.has('reflux')) {
+    const text = searchText(r);
+    const spicy = ['chili', 'curry', 'scharf', 'meerrettich'].some((w) => text.includes(w));
+    const acidic = ['tomate', 'essig', 'zitrone', 'limette'].some((w) => text.includes(w));
+    let d = 0;
+    if (spicy) d -= slot === 'dinner' ? 3 : 1.2;
+    if (acidic) d -= slot === 'dinner' ? 0.8 : 0.3;
+    if (slot === 'dinner') {
+      d -= Math.max(0, r.fat - 18) / 6;
+      d -= Math.max(0, r.kcal - 500) / 150;
+    }
+    s += d;
+    if (slot === 'dinner' && !spicy && !acidic && r.fat <= 18) {
+      s += 0.6;
+      reasons.push(`weil ${because('reflux')}: leichtes, mildes Abendessen (${g0(r.fat)} g Fett) – mindestens 3 h vor dem Schlafen essen`);
+    }
+  }
+  if (kinds.has('diverticulosis') && main && r.fiber >= 10) {
+    s += 0.5;
+    reasons.push(`weil ${because('diverticulosis')}: ${g0(r.fiber)} g Ballaststoffe – langsam steigern, viel trinken`);
+  }
   if (ctx.profile.diet === 'flexitarian' && (r.source === 'redMeat' || r.source === 'pork')) s -= 1;
   if (fin(ctx.strainToday) && ctx.strainToday >= 14 && main) {
     s += (Math.min(r.carbs, 80) / 80) * 0.6 + (Math.min(r.protein, 40) / 40) * 0.4;
@@ -387,7 +437,7 @@ export function plan(ctx, dayKey, recipes = RECIPES) {
   const used = new Set();
   const meals = [];
   SLOTS.forEach((slot, slotIndex) => {
-    const slotKcal = target.kcal * SLOT_SHARE[slot];
+    const slotKcal = target.kcal * shares(kinds)[slot];
     const scored = allowed
       .filter((r) => r.slots.includes(slot) && !used.has(r.id))
       .map((r) => ({ recipe: r, ...score(r, slot, kinds, focusList, likes, ctx) }))
@@ -419,7 +469,9 @@ export function aiPrompt(p, profile) {
   lines.push(`Ernährungsform: ${DIET_LABEL[profile.diet] || 'Alles'}.`);
   if (profile.foodLikes) lines.push(`Mag: ${profile.foodLikes}`);
   if (profile.foodDislikes) lines.push(`Mag nicht: ${profile.foodDislikes}`);
-  if (profile.medications) lines.push(`Medikamente (nur beachten, nichts daran ändern): ${profile.medications}`);
+  if ((profile.conditions || []).length) lines.push(`Erkrankungen: ${profile.conditions.map((c) => CONDITION_LABEL[c] || c).join(', ')}.`);
+  const meds = medicationsText(profile);
+  if (meds) lines.push(`Medikamente (nur beachten, nichts daran ändern): ${meds}`);
   lines.push('Bisheriger Plan:');
   for (const m of p.meals) lines.push(`- ${SLOT_LABEL[m.slot]}: ${m.recipe.name}`);
   lines.push('Keine Medikamentenänderungen empfehlen. Kurz begründen, warum jedes Gericht zu den Schwerpunkten passt.');

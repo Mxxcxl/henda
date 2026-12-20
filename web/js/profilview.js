@@ -9,7 +9,7 @@ const dateDE = (k) => (k ? `${k.slice(8, 10)}.${k.slice(5, 7)}.${k.slice(0, 4)}`
 const ls = () => localStorage;
 const DAY = 86400000;
 
-const UI = { marker: null, msg: null };
+const UI = { marker: null, msg: null, medOpen: false };
 let APP = { render: () => {}, go: () => {} };
 
 export function setup(app) {
@@ -40,7 +40,7 @@ const toggles = (key, options, selected) =>
 
 /** Was „KI fragen“ von einem Profil an Google schickt (für die Anzeige). */
 export const AI_SENDS =
-  'Name, Alter, Geschlecht, Größe, Gewicht, Ziele, Diagnosen, Medikamente, Allergien, Essensvorlieben, Notizen, alle Laborwerte mit Datum und Referenz, Gen-Hinweise, Henda-Alter und – nur beim Profil „auf diesem Gerät“ – Schlaf-, Puls- und Schrittwerte der letzten Wochen';
+  'Name, Alter, Geschlecht, Größe, Gewicht, Körperanalyse, Blutdruck, Ziele, Erkrankungen, Trainings-Einschränkungen, Diagnosen, Medikamente (mit Datum und Quelle), Allergien, Essensvorlieben, Notizen, alle Laborwerte mit Datum und Referenz, Gen-Hinweise, Henda-Alter und – nur beim Profil „auf diesem Gerät“ – Schlaf-, Puls- und Schrittwerte der letzten Wochen';
 
 export function viewProfil() {
   const p = activeProfile();
@@ -62,13 +62,53 @@ export function viewProfil() {
       </div>
       <div class="field">Ziele</div>${toggles('goals', P.GOALS, p.goals)}
       ${area('Ziel in eigenen Worten', 'goalNote', p.goalNote)}
-      ${area('Diagnosen', 'diagnoses', p.diagnoses, 'z. B. Bluthochdruck')}
-      ${area('Medikamente', 'medications', p.medications, 'Name, Dosis')}
+      <div class="field">Erkrankungen (wirken auf Essensplan und Hinweise)</div>${toggles('conditions', P.CONDITIONS, p.conditions)}
+      ${area('Weitere Diagnosen (Freitext)', 'diagnoses', p.diagnoses, 'z. B. Zustand nach …')}
+      <div class="field">Einschränkungen beim Training</div>${toggles('restrictions', P.RESTRICTIONS, p.restrictions)}
+      ${p.restrictions.length ? `<div class="tiny muted">${p.restrictions.map((r) => `<b>${esc(P.RESTRICTIONS[r])}:</b> ${esc(P.RESTRICTION_AVOID[r])}`).join('<br>')}. Allgemeine Hinweise, ersetzen keine ärztliche Freigabe.</div>` : ''}
+    </section>
+
+    <section class="card stack" style="gap:8px">
+      <h2 class="sec" style="margin:0">Medikamente</h2>
+      ${p.medicationList.length
+        ? p.medicationList.map((m) => `<div class="between small" style="gap:8px;padding:6px 0;border-top:1px solid var(--stroke)">
+            <span style="${m.active ? '' : 'color:var(--muted);text-decoration:line-through'}">${esc(P.medicationText(m))}</span>
+            <span class="row" style="gap:6px;flex:none"><button class="btn" style="min-height:32px;padding:0 10px" data-act="med-toggle" data-id="${esc(m.id)}">${m.active ? 'Abgesetzt' : 'Wieder aktiv'}</button><button class="btn danger" style="min-height:32px;padding:0 10px" data-act="med-del" data-id="${esc(m.id)}" aria-label="Löschen">✕</button></span>
+          </div>`).join('')
+        : '<div class="small muted">Noch keine Medikamente eingetragen.</div>'}
+      <details data-med-details ${UI.medOpen ? 'open' : ''}><summary class="small">Medikament hinzufügen</summary>
+        <div class="stack" style="gap:8px;margin-top:8px">
+          <div class="grid2">
+            <label class="field">Name<input type="text" id="med-name" autocomplete="off"></label>
+            <label class="field">Dosis<input type="text" id="med-dose" placeholder="z. B. 40 mg" autocomplete="off"></label>
+            <label class="field">Einnahme<input type="text" id="med-schedule" placeholder="z. B. 1-0-0" autocomplete="off"></label>
+            <label class="field">Seit / Stand<input type="date" id="med-since"></label>
+          </div>
+          <label class="field">Quelle<input type="text" id="med-source" placeholder="z. B. Arztbrief vom …" autocomplete="off"></label>
+          <button class="btn" data-act="med-add">Hinzufügen</button>
+        </div>
+      </details>
+      ${area('Medikamente – Freitext', 'medications', p.medications, 'z. B. bei Bedarf …')}
+      <div class="tiny muted">Henda empfiehlt nie, Medikamente zu ändern; die Liste dient dem Bericht, dem Essensplan und „KI fragen“.</div>
+    </section>
+
+    <section class="card stack" style="gap:10px">
+      <h2 class="sec" style="margin:0">Essen & Notizen</h2>
       <div class="field">Meiden (Allergien/Unverträglichkeiten)</div>${toggles('avoid', P.ALLERGENS, p.avoid)}
       ${area('Allergien – Notiz', 'allergiesNote', p.allergiesNote)}
       <label class="field">Ernährungsform<select data-pf="diet">${Object.entries(P.DIETS).map(([k, v]) => `<option value="${k}" ${p.diet === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
       <div class="grid2">${area('Mag gern', 'foodLikes', p.foodLikes, 'z. B. Linsen, Fisch')}${area('Mag nicht', 'foodDislikes', p.foodDislikes, 'z. B. Pilze')}</div>
       ${area('Notizen', 'notes', p.notes)}
+      ${(() => {
+        const a = [...P.bodyOf(ls(), p.id)].reverse().find((b) => [b.visceralFat, b.muscleKg, b.leanKg, b.bodyFat].some(Number.isFinite));
+        if (!a) return '';
+        const parts = [];
+        if (Number.isFinite(a.bodyFat)) parts.push(`Körperfett ${L.de(a.bodyFat, 1)} %`);
+        if (Number.isFinite(a.visceralFat)) parts.push(`Viszeralfett ${L.de(a.visceralFat, 0)}`);
+        if (Number.isFinite(a.muscleKg)) parts.push(`Muskelmasse ${L.de(a.muscleKg, 1)} kg`);
+        if (Number.isFinite(a.leanKg)) parts.push(`fettfreie Masse ${L.de(a.leanKg, 1)} kg`);
+        return `<div class="small">Körperanalyse ${dateDE(a.date)}${a.source ? ` (${esc(a.source)})` : ''}: ${parts.join(' · ')}<div class="tiny muted">Bioimpedanz-Waagen schätzen nur – Trend zählt mehr als der Einzelwert.</div></div>`;
+      })()}
       <div class="tiny muted">Ehrlich: Live-Puls (Pulsoid/Bluetooth), Apple Health, Google Health und WHOOP-Importe gehören immer zum Profil „auf diesem Gerät“ (${esc(P.profiles(ls()).find((x) => x.isThisDevice)?.name || 'Ich')}) – nicht zu Vater oder Mutter. Für andere Profile zählen nur deren Laborwerte, Gen-Daten und Angaben.</div>
     </section>
 
@@ -253,6 +293,23 @@ export const actions = {
     const list = p[key].includes(v) ? p[key].filter((x) => x !== v) : [...p[key], v];
     P.saveProfile(ls(), { ...p, [key]: list });
   },
+  'med-add': () => {
+    const v = (id) => document.getElementById(id)?.value.trim() || '';
+    if (!v('med-name')) return;
+    const p = activeProfile();
+    const m = P.normalizeMedication({ name: v('med-name'), dose: v('med-dose'), schedule: v('med-schedule'), since: v('med-since') || null, source: v('med-source') });
+    P.saveProfile(ls(), { ...p, medicationList: [...p.medicationList, m] });
+    UI.medOpen = false;
+  },
+  'med-toggle': (el) => {
+    const p = activeProfile();
+    P.saveProfile(ls(), { ...p, medicationList: p.medicationList.map((m) => (m.id === el.dataset.id ? { ...m, active: !m.active } : m)) });
+  },
+  'med-del': (el) => {
+    const p = activeProfile();
+    if (!confirm('Dieses Medikament aus der Liste löschen? (Für „nicht mehr genommen“ besser „Abgesetzt“ tippen.)')) return;
+    P.saveProfile(ls(), { ...p, medicationList: p.medicationList.filter((m) => m.id !== el.dataset.id) });
+  },
   'pf-delete': () => {
     const p = activeProfile();
     if (!confirm(`Profil „${p.name}“ mit allen Laborwerten löschen? (Mit Sync auch auf den anderen Geräten.)`)) return;
@@ -260,7 +317,7 @@ export const actions = {
   },
   'pf-export': () => {
     const p = activeProfile();
-    download(`henda-profil-${slug(p.name)}.json`, JSON.stringify(P.makeBundle(p, activeLabs(), { dna: P.dnaOf(ls(), p.id) }), null, 2));
+    download(`henda-profil-${slug(p.name)}.json`, JSON.stringify(P.makeBundle(p, activeLabs(), { dna: P.dnaOf(ls(), p.id), body: P.bodyOf(ls(), p.id) }), null, 2));
   },
   'pf-csv': () => {
     const p = activeProfile();
@@ -271,6 +328,10 @@ export const actions = {
     APP.go('marker');
   },
 };
+
+export function rememberOpen(el) {
+  if (el.matches?.('[data-med-details]')) UI.medOpen = el.open;
+}
 
 /** Eingaben im Profilformular. */
 export function onChange(el) {

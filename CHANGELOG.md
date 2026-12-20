@@ -28,6 +28,11 @@ All notable changes to this project are documented here. The format is based on
   Bettzeit-Fenster, Regelmäßigkeit, Kalender-Erinnerung). Phasen nur mit dem Apple-Health-Kurzbefehl.
 - **Essensplan** nach Laborwerten, Genen, Zielen und Allergien aus denselben 71 Rezepten wie die App,
   jede Empfehlung mit Begründung; „Mit KI abwandeln“.
+- **Erweitertes Profilformat wie App 0.5**: Erkrankungen (Reflux, Gastritis, Divertikulose, Fettleber,
+  Schlafapnoe, Vorhofflimmern, Bluthochdruck, Gicht, Nierenerkrankung, Diabetes), Trainings-Einschränkungen,
+  Medikamentenliste mit Dosis, Einnahme, Datum und Quelle, Körperanalyse (Viszeralfett, Muskelmasse) aus
+  Profil-Dateien. Essensplan wertet Erkrankungen aus (z. B. Reflux: mildes, kleines Abendessen). Laborwerte in
+  SI-Einheiten (z. B. Vitamin D in nmol/l) werden für Regeln wie in der App umgerechnet.
 - **KI fragen** (Gemini, eigener Schlüssel) mit dem vollen Profil als Kontext – nur mit Freigabe
   je Profil; „Was wird gesendet?“ zeigt den genauen Text.
 

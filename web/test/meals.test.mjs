@@ -46,3 +46,38 @@ test('Plan für eine synthetische Testperson wie in der App', () => {
   const prompt = M.aiPrompt(plan, dad);
   assert.ok(prompt.includes('Keine Medikamentenänderungen') && prompt.includes('HbA1c'));
 });
+
+test('Erkrankungen als feste Felder (wie Tests05.swift)', async () => {
+  const L = await import('../js/labs.js');
+  const P = await import('../js/profiles.js');
+  const siCtx = { profile: normalizeProfile({ name: 'SI-Test', sex: 'female' }), labs: L.latestCanonical([{ date: '2026-01-01', key: 'vitd', value: 62, unit: 'nmol/l' }]), pal: 1.55 };
+  assert.ok(M.focus(siCtx).some((f) => f.kind === 'vitaminD'), 'Vitamin D auch in nmol/l erkannt');
+  const reflux = normalizeProfile({
+    name: 'Testperson R', birthday: '1965-01-01', sex: 'male', heightCm: 175, weightKg: 75,
+    conditions: ['reflux', 'diverticulosis', 'gout', 'sleepApnea'], restrictions: ['shoulder'],
+    medicationList: [{ name: 'Testmittel', dose: '40 mg', schedule: '1-0-0', since: '2026-10-26', source: 'Testbrief' }],
+  });
+  const ctx = { profile: reflux, labs: {}, weightKg: 75, heightCm: 175, age: 61, pal: 1.55 };
+  const kinds = new Set(M.focus(ctx).map((f) => f.kind));
+  for (const k of ['reflux', 'diverticulosis', 'uricAcid', 'sleepApnea']) assert.ok(kinds.has(k), k);
+  for (const day of ['2026-03-14', '2026-03-15', '2026-03-16']) {
+    const rp = M.plan(ctx, day);
+    const dinner = rp.meals.find((m) => m.slot === 'dinner');
+    const text = M.searchText(dinner.recipe);
+    assert.ok(!['chili', 'curry', 'scharf'].some((w) => text.includes(w)) && dinner.recipe.fat <= 25, `${day}: ${dinner.recipe.name}`);
+    assert.ok(dinner.kcal < rp.meals.find((m) => m.slot === 'lunch').kcal, `${day}: Abendessen kleiner als Mittag`);
+    assert.ok(rp.meals.every((m) => !m.recipe.tags.includes('highPurine')));
+  }
+  const withFree = { ...reflux, medications: 'Freitext-Hinweis' };
+  const t = P.medicationsText(withFree);
+  assert.ok(t.includes('Testmittel 40 mg 1-0-0 (seit/Stand 2026-10-26, Testbrief)') && t.includes('Freitext-Hinweis'));
+  const back = normalizeProfile(JSON.parse(JSON.stringify(reflux)));
+  assert.deepEqual(back.conditions, reflux.conditions);
+  assert.deepEqual(back.restrictions, ['shoulder']);
+  assert.equal(back.medicationList[0].source, 'Testbrief');
+  const old = normalizeProfile({ id: 'x', name: 'Alt', conditions: ['reflux', 'unbekannt'] });
+  assert.deepEqual(old.conditions, ['reflux']);
+  assert.deepEqual(old.medicationList, []);
+  assert.equal(P.normalizeBody({ id: 'b', date: '2026-08-21', weight: 70, bodyFat: 24.6, visceralFat: 6, muscleKg: 50.2, source: 'Waage' }).visceralFat, 6);
+  assert.ok(M.aiPrompt(M.plan(ctx, '2026-03-14'), reflux).includes('Erkrankungen: Reflux'));
+});

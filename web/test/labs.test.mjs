@@ -117,3 +117,15 @@ test('Neue App-Regel: außerhalb der Referenz zählt zuerst der Abstand zur Gren
   ])[0];
   assert.equal(L.changeVsPrevious(s).kind, 'worsened', 'HbA1c 6,0 → 6,2 (Grenze 5,6) = schlechter, obwohl nur +3 %');
 });
+
+test('Einheiten wie LabUnits.swift (SI-Befunde)', () => {
+  assert.equal(L.parseNumber('unter 5'), 5);
+  assert.equal(L.parseNumber('über 90'), 90);
+  const vitdSI = { date: '2026-01-01', key: 'vitd', value: 62, unit: 'nmol/l' };
+  assert.ok(Math.abs(L.canonicalValue(vitdSI) - 24.8) <= 0.1);
+  assert.equal(L.status(vitdSI), 'borderline', 'ohne Referenz → grenzwertig, nicht „im Rahmen“');
+  assert.equal(L.latestCanonical([vitdSI]).vitd.unit, 'ng/ml');
+  assert.equal(L.canonicalValue({ key: 'ferritin', value: 80, unit: 'µg/l' }), 80);
+  assert.ok(Math.abs(L.canonicalValue({ key: 'apob', value: 1.01, unit: 'g/l' }) - 101) <= 0.01);
+  assert.equal(L.canonicalValue({ key: 'vitd', value: 62, unit: 'Furlong' }), null, 'unbekannte Einheit wird nicht geraten');
+});

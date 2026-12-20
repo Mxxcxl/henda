@@ -289,14 +289,17 @@ function icsFor(bedMinutes) {
 
 export function mealContext() {
   const p = profile();
-  const labs = L.latest(P.labsOf(ls(), p.id));
+  // Regeln rechnen in Katalog-Einheiten (z. B. Vitamin D in nmol/l → ng/ml), wie die App.
+  const labs = L.latestCanonical(P.labsOf(ls(), p.id));
   const findings = APP.dnaFindings(p.id);
   const s = APP.settings();
-  const weights = APP.body().filter((b) => fin(b.weight)).sort((a, b) => (a.date < b.date ? -1 : 1));
+  const body = P.bodyOf(ls(), p.id);
+  const weights = body.filter((b) => fin(b.weight));
+  const bp = [...body].reverse().find((b) => fin(b.systolic));
   return {
     profile: p, labs, genes: findings.length ? M.genesFrom(findings) : undefined,
-    weightKg: p.isThisDevice && weights.length ? weights.at(-1).weight : p.weightKg, heightCm: p.heightCm, age: P.age(p) ?? undefined,
-    pal: Number(s.pal) || 1.55, strainToday: p.isThisDevice ? APP.strainToday() : null, systolic: null,
+    weightKg: weights.length ? weights.at(-1).weight : p.weightKg, heightCm: p.heightCm, age: P.age(p) ?? undefined,
+    pal: Number(s.pal) || 1.55, strainToday: p.isThisDevice ? APP.strainToday() : null, systolic: bp ? bp.systolic : null,
   };
 }
 
@@ -364,7 +367,7 @@ export function kiInput() {
   }
   const ha = hendaAge();
   if (ha && ha.result.availableCount) age = `Henda-Alter ${de(ha.result.displayAge, 1)} bei Kalenderalter ${de(ha.chrono, 1)}${ha.pace !== null ? `, Tempo ${de(ha.pace, 2)}` : ''} (${ha.result.availableCount}/9 Werte)`;
-  const body = p.isThisDevice ? APP.body() : [];
+  const body = P.bodyOf(ls(), p.id);
   return { profile: p, labs: P.labsOf(ls(), p.id), dna: APP.dnaFindings(p.id), body, sleep, age, extra, today: today() };
 }
 
