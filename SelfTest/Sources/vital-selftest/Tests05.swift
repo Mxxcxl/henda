@@ -80,6 +80,17 @@ func runTests05() {
     default: check(false, "Datei-Import erkennt Labor-CSV")
     }
 
+    // Einheiten (SI-Befunde)
+    let vitdSI = LabEntry(date: "2026-01-01", key: "vitd", value: 62, unit: "nmol/l")
+    check(near(LabUnits.canonicalValue(vitdSI), 24.8, 0.1), "Vitamin D 62 nmol/l ≈ 24,8 ng/ml")
+    check(vitdSI.status == .borderline, "Vitamin D 62 nmol/l ohne Referenz → grenzwertig (nicht „im Rahmen“)")
+    check(LabUnits.latestCanonical([vitdSI])["vitd"]?.unit == "ng/ml", "Regel-Werte in Katalog-Einheit")
+    check(LabUnits.canonicalValue(LabEntry(date: "2026-01-01", key: "ferritin", value: 80, unit: "µg/l")) == 80, "µg/l = ng/ml")
+    check(near(LabUnits.canonicalValue(LabEntry(date: "2026-01-01", key: "apob", value: 1.01, unit: "g/l")), 101, 0.01), "ApoB g/l → mg/dl")
+    check(LabUnits.canonicalValue(LabEntry(date: "2026-01-01", key: "vitd", value: 62, unit: "Furlong")) == nil, "Unbekannte Einheit wird nicht geraten")
+    let siCtx = MealContext(profile: PersonProfile(name: "SI-Test", sex: .female), labs: LabUnits.latestCanonical([vitdSI]))
+    check(MealPlanner.focus(siCtx).contains { $0.kind == .vitaminD }, "Essensplan erkennt niedriges Vitamin D auch in nmol/l")
+
     // MARK: Verlauf
     section("0.5 Laborverlauf")
     let labs: [LabEntry] = [

@@ -13,8 +13,9 @@ struct BodyImportFeedback: Equatable {
 extension AppModel {
     // MARK: - Lesen
 
+    /// Neueste Werte je Marker in Katalog-Einheiten (für Regeln; Befunde in SI-Einheiten werden umgerechnet).
     var latestLabs: [String: LabEntry] {
-        LabEntry.latest(bodyFile.labs)
+        LabUnits.latestCanonical(bodyFile.labs)
     }
 
     var dnaFindings: [DNAFinding] {

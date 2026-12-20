@@ -179,10 +179,12 @@ public struct LabEntry: Codable, Identifiable, Sendable, Equatable {
         if refMin != nil || refMax != nil {
             return LabStatus.fromRange(value, min: refMin, max: refMax)
         }
-        if let definition { return definition.status(value) }
+        // Feste Regeln und Katalog rechnen in Katalog-Einheiten (z. B. Vitamin D in ng/ml).
+        let canonical = LabUnits.canonicalValue(self)
+        if let definition, let v = canonical { return definition.status(v) }
         if let rating { return LabStatus.fromText(rating) }
-        if let marker = LabCatalog.marker(for: key), marker.refMin != nil || marker.refMax != nil {
-            return LabStatus.fromRange(value, min: marker.refMin, max: marker.refMax)
+        if let marker = LabCatalog.marker(for: key), marker.refMin != nil || marker.refMax != nil, let v = canonical {
+            return LabStatus.fromRange(v, min: marker.refMin, max: marker.refMax)
         }
         return nil
     }
