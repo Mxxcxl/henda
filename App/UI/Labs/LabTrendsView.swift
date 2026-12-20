@@ -220,6 +220,9 @@ struct LabMarkerView: View {
     @Environment(AppModel.self) private var model
     let markerKey: String
     @State private var selectedDay: Date?
+    @State private var showFull = false
+    /// Zeitraum im Vollbild (0 = alle Jahre).
+    @State private var years = 0
 
     var body: some View {
         ZStack {
@@ -241,6 +244,20 @@ struct LabMarkerView: View {
                     .padding(.bottom, 24)
                 }
                 .navigationTitle(series.name)
+                .fullScreenCover(isPresented: $showFull) {
+                    ExpandedPanel(title: series.name, subtitle: series.group) {
+                        chartPanel(series, height: 420, expanded: true)
+                        tableCard(series)
+                    }
+                }
+                .task {
+                    // Deep-Link …#gross (z. B. für Bildschirmfotos): direkt groß öffnen, vorletzten Wert auswählen.
+                    guard model.expandOnOpen else { return }
+                    model.expandOnOpen = false
+                    try? await Task.sleep(nanoseconds: 400_000_000)
+                    if series.points.count >= 2 { selectedDay = series.points[series.points.count - 2].day }
+                    showFull = true
+                }
             } else {
                 EmptyDataHint(text: model.loc("Dieser Wert ist für \(model.activeProfile.name) nicht gespeichert.", "This value isn't stored for \(model.activeProfile.name)."))
             }
@@ -263,12 +280,23 @@ struct LabMarkerView: View {
     }
 
     private func chartCard(_ series: LabSeries) -> some View {
+        SectionCard {
+            chartPanel(series, height: 230, expanded: false)
+        }
+    }
+
+    /// Diagramm mit Kopfzeile; im Vollbild höher und mit Zeitraum-Auswahl.
+    private func chartPanel(_ series: LabSeries, height: CGFloat, expanded: Bool) -> some View {
         let selected = nearest(series, to: selectedDay)
         let domain = yDomain(series)
         let first = series.points.first?.day ?? Date()
         let last = series.points.last?.day ?? Date()
-        let span = max(last.timeIntervalSince(first), 86400 * 30)
-        let xStart = first.addingTimeInterval(-span * 0.04)
+        let rangeStart: Date = {
+            guard years > 0, let cut = Calendar.current.date(byAdding: .year, value: -years, to: last) else { return first }
+            return max(first, cut)
+        }()
+        let span = max(last.timeIntervalSince(rangeStart), 86400 * 30)
+        let xStart = rangeStart.addingTimeInterval(-span * 0.04)
         let xEnd = last.addingTimeInterval(span * 0.04)
         let shown: LabPoint? = selected ?? series.latest
         let headline: String = "\(shown?.valueText ?? "–") \(series.unit)"
@@ -278,66 +306,95 @@ struct LabMarkerView: View {
             if let lab = selected.lab { caption += " · " + lab }
         }
         let refHint: String = series.referenceText.map { " (\($0) \(series.unit))" } ?? ""
-        return SectionCard {
-            VStack(alignment: .leading, spacing: 10) {
-                HStack(alignment: .firstTextBaseline) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(headline)
-                            .font(.system(.title, design: .rounded).weight(.bold))
-                            .foregroundStyle(LabColors.status(shown?.status))
-                            .contentTransition(.numericText())
-                        Text(caption)
-                            .font(.caption)
-                            .foregroundStyle(Theme.textSecondary)
-                    }
-                    Spacer()
-                    if let status = shown?.status {
-                        PillBadge(text: status.label, color: LabColors.status(status))
-                    }
+        let visible = series.points.filter { $0.day >= xStart }
+        return VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .firstTextBaseline) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(headline)
+                        .font(.system(expanded ? .largeTitle : .title, design: .rounded).weight(.bold))
+                        .foregroundStyle(LabColors.status(shown?.status))
+                        .contentTransition(.numericText())
+                    Text(caption)
+                        .font(.caption)
+                        .foregroundStyle(Theme.textSecondary)
                 }
-                Chart {
-                    if series.refMin != nil || series.refMax != nil {
-                        RectangleMark(xStart: .value("Start", xStart), xEnd: .value("Ende", xEnd),
-                                      yStart: .value("Ref. min", series.refMin ?? domain.lowerBound),
-                                      yEnd: .value("Ref. max", series.refMax ?? domain.upperBound))
-                            .foregroundStyle(Theme.green.opacity(0.10))
-                    }
-                    ForEach(series.points) { p in
-                        LineMark(x: .value("Datum", p.day), y: .value(series.name, p.value))
-                            .foregroundStyle(Theme.textSecondary.opacity(0.7))
-                            .interpolationMethod(.monotone)
-                        PointMark(x: .value("Datum", p.day), y: .value(series.name, p.value))
-                            .foregroundStyle(LabColors.status(p.status))
-                            .symbolSize(selected?.id == p.id ? 140 : 60)
-                    }
-                    if let selected {
-                        RuleMark(x: .value("Auswahl", selected.day))
-                            .foregroundStyle(Theme.textPrimary.opacity(0.35))
-                            .lineStyle(StrokeStyle(lineWidth: 1, dash: [3, 3]))
-                    }
+                Spacer()
+                if let status = shown?.status {
+                    PillBadge(text: status.label, color: LabColors.status(status))
                 }
-                .chartXScale(domain: xStart...xEnd)
-                .chartYScale(domain: domain)
-                .chartXSelection(value: $selectedDay)
-                .chartXAxis {
-                    AxisMarks(values: .automatic(desiredCount: 5)) { _ in
-                        AxisGridLine().foregroundStyle(Theme.stroke)
-                        AxisValueLabel(format: .dateTime.year(), centered: false).foregroundStyle(Theme.textSecondary)
+                if !expanded {
+                    Button {
+                        showFull = true
+                    } label: {
+                        Image(systemName: "arrow.up.left.and.arrow.down.right")
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(Theme.textPrimary)
+                            .frame(width: 34, height: 34)
+                            .background(Circle().fill(Color.white.opacity(0.08)))
                     }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(model.loc("Diagramm groß anzeigen", "Show chart large"))
                 }
-                .chartYAxis {
-                    AxisMarks(position: .leading) { _ in
-                        AxisGridLine().foregroundStyle(Theme.stroke)
-                        AxisValueLabel().foregroundStyle(Theme.textSecondary)
-                    }
-                }
-                .frame(height: 230)
-                .sensoryFeedback(.selection, trigger: selected?.id)
-                Text(model.loc("Antippen oder ziehen: genauer Wert, Datum und Labor. Grünes Band = Referenzbereich\(refHint).", "Tap or drag: exact value, date and lab. Green band = reference range\(refHint)."))
-                    .font(.caption2)
-                    .foregroundStyle(Theme.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
             }
+            if expanded && series.points.count > 2 {
+                Picker("", selection: $years) {
+                    Text(model.loc("Alle", "All")).tag(0)
+                    Text(model.loc("5 J.", "5 y")).tag(5)
+                    Text(model.loc("3 J.", "3 y")).tag(3)
+                    Text(model.loc("1 J.", "1 y")).tag(1)
+                }
+                .pickerStyle(.segmented)
+            }
+            Chart {
+                if series.refMin != nil || series.refMax != nil {
+                    RectangleMark(xStart: .value("Start", xStart), xEnd: .value("Ende", xEnd),
+                                  yStart: .value("Ref. min", series.refMin ?? domain.lowerBound),
+                                  yEnd: .value("Ref. max", series.refMax ?? domain.upperBound))
+                        .foregroundStyle(Theme.green.opacity(0.10))
+                }
+                ForEach(visible) { p in
+                    LineMark(x: .value("Datum", p.day), y: .value(series.name, p.value))
+                        .foregroundStyle(Theme.textSecondary.opacity(0.7))
+                        .interpolationMethod(.monotone)
+                    PointMark(x: .value("Datum", p.day), y: .value(series.name, p.value))
+                        .foregroundStyle(LabColors.status(p.status))
+                        .symbolSize(selected?.id == p.id ? (expanded ? 220 : 140) : (expanded ? 90 : 60))
+                }
+                if let selected {
+                    RuleMark(x: .value("Auswahl", selected.day))
+                        .foregroundStyle(Theme.textPrimary.opacity(0.35))
+                        .lineStyle(StrokeStyle(lineWidth: 1, dash: [3, 3]))
+                        .annotation(position: .top, spacing: 4, overflowResolution: .init(x: .fit(to: .chart), y: .disabled)) {
+                            Text("\(selected.valueText) · \(Fmt.dayShort(selected.date))")
+                                .font(.caption2.weight(.semibold))
+                                .foregroundStyle(Theme.onAccent)
+                                .padding(.horizontal, 8)
+                                .padding(.vertical, 4)
+                                .background(Capsule().fill(Theme.accent))
+                        }
+                }
+            }
+            .chartXScale(domain: xStart...xEnd)
+            .chartYScale(domain: domain)
+            .chartXSelection(value: $selectedDay)
+            .chartXAxis {
+                AxisMarks(values: .automatic(desiredCount: expanded ? 6 : 5)) { _ in
+                    AxisGridLine().foregroundStyle(Theme.stroke)
+                    AxisValueLabel(format: years == 1 ? .dateTime.month(.abbreviated) : .dateTime.year(), centered: false).foregroundStyle(Theme.textSecondary)
+                }
+            }
+            .chartYAxis {
+                AxisMarks(position: .leading) { _ in
+                    AxisGridLine().foregroundStyle(Theme.stroke)
+                    AxisValueLabel().foregroundStyle(Theme.textSecondary)
+                }
+            }
+            .frame(height: height)
+            .sensoryFeedback(.selection, trigger: selected?.id)
+            Text(model.loc("Antippen oder ziehen: genauer Wert, Datum und Labor. Grünes Band = Referenzbereich\(refHint).", "Tap or drag: exact value, date and lab. Green band = reference range\(refHint)."))
+                .font(.caption2)
+                .foregroundStyle(Theme.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 

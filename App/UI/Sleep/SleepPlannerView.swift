@@ -6,6 +6,8 @@ struct SleepPlannerView: View {
     @Environment(AppModel.self) private var model
     @State private var reminderText: String?
     @State private var wakeTime = Date()
+    @State private var selectedNight: Date?
+    @State private var showFull = false
 
     var body: some View {
         ZStack {
@@ -35,6 +37,20 @@ struct SleepPlannerView: View {
         }
         .navigationTitle(model.loc("Schlafplaner", "Sleep planner"))
         .navigationBarTitleDisplayMode(.inline)
+        .fullScreenCover(isPresented: $showFull) {
+            if let plan = model.sleepPlan {
+                ExpandedPanel(title: model.loc("Schlafzeiten", "Sleep times"), subtitle: model.loc("letzte 14 Nächte", "last 14 nights")) {
+                    let bars = nightBars()
+                    Text(selectedBar(bars).map { b in "\(Fmt.dayLong(b.id)): \(BodyFormat.clock(b.bed * 60)) – \(BodyFormat.clock(b.wake * 60))" }
+                         ?? model.loc("Balken antippen oder ziehen: genaue Zeiten", "Tap or drag a bar: exact times"))
+                        .font(.headline)
+                        .foregroundStyle(Theme.textPrimary)
+                    nightsChart(bars, plan: plan, height: 420)
+                    Label(model.loc("Grüne Linie: empfohlenes Zubettgehen · gelbe Linie: Aufstehen", "Green line: recommended bedtime · yellow line: wake time"), systemImage: "info.circle")
+                        .font(.footnote).foregroundStyle(Theme.textSecondary)
+                }
+            }
+        }
         .onAppear {
             let minutes = model.plannerWakeMinutes ?? model.sleepPlan?.wakeMinutes ?? 420
             wakeTime = Calendar.current.startOfDay(for: Date()).addingTimeInterval(minutes * 60)
@@ -103,7 +119,35 @@ struct SleepPlannerView: View {
     }
 
     private func regularityCard(_ plan: SleepPlan) -> some View {
-        let bars: [NightBar] = (0..<14).reversed().compactMap { offset in
+        let bars = nightBars()
+        return SectionCard(model.loc("Regelmäßigkeit (14 Tage)", "Regularity (14 days)")) {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(alignment: .top) {
+                    StatCell(label: SleepPlanner.regularityLabel(plan.regularity ?? 0), value: plan.regularity.map { "\(BodyFormat.de($0, 0)) %" } ?? "–",
+                             color: (plan.regularity ?? 0) >= 70 ? Theme.green : Theme.yellow)
+                    StatCell(label: model.loc("Streuung Zubettgehen", "Bedtime spread"), value: plan.bedSpreadMinutes.map { "± \(BodyFormat.de($0, 0)) min" } ?? "–")
+                    StatCell(label: model.loc("Streuung Aufstehen", "Wake spread"), value: plan.wakeSpreadMinutes.map { "± \(BodyFormat.de($0, 0)) min" } ?? "–")
+                }
+                if !bars.isEmpty {
+                    HStack {
+                        Text(selectedBar(bars).map { b in "\(Fmt.dayShort(b.id)): \(BodyFormat.clock(b.bed * 60)) – \(BodyFormat.clock(b.wake * 60))" }
+                             ?? model.loc("Balken antippen: genaue Zeiten", "Tap a bar: exact times"))
+                            .font(.footnote.weight(selectedNight == nil ? .regular : .semibold))
+                            .foregroundStyle(selectedNight == nil ? Theme.textSecondary : Theme.textPrimary)
+                        Spacer()
+                        ExpandButton { showFull = true }
+                    }
+                    nightsChart(bars, plan: plan, height: 160)
+                }
+                Text(model.loc("Überlappung der Schlafzeiten von Tag zu Tag (Näherung an den Sleep Regularity Index). Ab 70 % gilt sie als gut.", "Day-to-day overlap of sleep times (approximation of the Sleep Regularity Index). 70 % or more counts as good."))
+                    .font(.caption2)
+                    .foregroundStyle(Theme.textSecondary)
+            }
+        }
+    }
+
+    private func nightBars() -> [NightBar] {
+        (0..<14).reversed().compactMap { offset in
             let key = DayKey.addDays(DayKey.today(), -offset)
             guard let main = model.sleepSessions(for: key).first, let day = DayKey.date(from: key) else { return nil }
             let c1 = Calendar.current.dateComponents([.hour, .minute], from: main.start)
@@ -114,36 +158,45 @@ struct SleepPlannerView: View {
             if wake < bed { wake += 1440 }
             return NightBar(id: key, day: day, bed: bed / 60, wake: wake / 60)
         }
-        return SectionCard(model.loc("Regelmäßigkeit (14 Tage)", "Regularity (14 days)")) {
-            VStack(alignment: .leading, spacing: 10) {
-                HStack(alignment: .top) {
-                    StatCell(label: SleepPlanner.regularityLabel(plan.regularity ?? 0), value: plan.regularity.map { "\(BodyFormat.de($0, 0)) %" } ?? "–",
-                             color: (plan.regularity ?? 0) >= 70 ? Theme.green : Theme.yellow)
-                    StatCell(label: model.loc("Streuung Zubettgehen", "Bedtime spread"), value: plan.bedSpreadMinutes.map { "± \(BodyFormat.de($0, 0)) min" } ?? "–")
-                    StatCell(label: model.loc("Streuung Aufstehen", "Wake spread"), value: plan.wakeSpreadMinutes.map { "± \(BodyFormat.de($0, 0)) min" } ?? "–")
-                }
-                if !bars.isEmpty {
-                    Chart(bars) { b in
-                        BarMark(x: .value("Tag", b.day, unit: .day), yStart: .value("Bett", b.bed), yEnd: .value("Auf", b.wake), width: .ratio(0.55))
-                            .foregroundStyle(Theme.sleepPurple)
-                            .cornerRadius(3)
-                    }
-                    .chartYScale(domain: .automatic(includesZero: false, reversed: true))
-                    .chartYAxis {
-                        AxisMarks(position: .leading) { v in
-                            AxisGridLine().foregroundStyle(Theme.stroke)
-                            AxisValueLabel {
-                                if let h = v.as(Double.self) { Text(BodyFormat.clock(h * 60)).foregroundStyle(Theme.textSecondary) }
-                            }
-                        }
-                    }
-                    .frame(height: 160)
-                }
-                Text(model.loc("Überlappung der Schlafzeiten von Tag zu Tag (Näherung an den Sleep Regularity Index). Ab 70 % gilt sie als gut.", "Day-to-day overlap of sleep times (approximation of the Sleep Regularity Index). 70 % or more counts as good."))
-                    .font(.caption2)
-                    .foregroundStyle(Theme.textSecondary)
+    }
+
+    private func selectedBar(_ bars: [NightBar]) -> NightBar? {
+        guard let selectedNight else { return nil }
+        return bars.min { abs($0.day.timeIntervalSince(selectedNight)) < abs($1.day.timeIntervalSince(selectedNight)) }
+    }
+
+    /// Zubettgeh- bis Aufstehzeit je Nacht; antippen/ziehen wählt eine Nacht, Linien = Empfehlung.
+    private func nightsChart(_ bars: [NightBar], plan: SleepPlan, height: CGFloat) -> some View {
+        let picked = selectedBar(bars)
+        return Chart {
+            ForEach(bars) { b in
+                BarMark(x: .value("Tag", b.day, unit: .day), yStart: .value("Bett", b.bed), yEnd: .value("Auf", b.wake), width: .ratio(0.55))
+                    .foregroundStyle(picked?.id == b.id ? Theme.textPrimary : Theme.sleepPurple)
+                    .cornerRadius(3)
+            }
+            if let bed = plan.bedMinutes {
+                RuleMark(y: .value("Empfohlen ins Bett", (bed >= 720 ? bed - 1440 : bed) / 60))
+                    .foregroundStyle(Theme.green.opacity(0.7))
+                    .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 3]))
+            }
+            if let wake = plan.wakeMinutes {
+                RuleMark(y: .value("Aufstehen", wake / 60))
+                    .foregroundStyle(Theme.yellow.opacity(0.7))
+                    .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 3]))
             }
         }
+        .chartYScale(domain: .automatic(includesZero: false, reversed: true))
+        .chartXSelection(value: $selectedNight)
+        .chartYAxis {
+            AxisMarks(position: .leading) { v in
+                AxisGridLine().foregroundStyle(Theme.stroke)
+                AxisValueLabel {
+                    if let h = v.as(Double.self) { Text(BodyFormat.clock(h * 60)).foregroundStyle(Theme.textSecondary) }
+                }
+            }
+        }
+        .frame(height: height)
+        .sensoryFeedback(.selection, trigger: picked?.id)
     }
 
     private var reminderCard: some View {

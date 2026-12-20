@@ -80,6 +80,7 @@ public struct HendaAgeFactor: Sendable, Identifiable, Equatable {
     public let years: Double
     public let available: Bool
     public let tip: String
+    public var source: String { HendaAge.source(key) }
 
     public var id: String { key.rawValue }
 }
@@ -258,6 +259,21 @@ public enum HendaAge {
         case .vo2max: return "≥ \(BodyFormat.de(vo2Reference(age: age, sex: sex), 1))"
         case .restingHR: return "< \(BodyFormat.de(restingHRTarget(sex: sex), 0)) bpm"
         case .lean: return "≥ \(BodyFormat.de(100 - fatTarget(age: age, sex: sex), 0)) %"
+        }
+    }
+
+    /// Studiengrundlage je Wert (kurz, für die Detailansicht).
+    public static func source(_ key: HendaAgeFactorKey) -> String {
+        switch key {
+        case .regularity: return "Windred et al. 2024 (UK Biobank, ~60.000 Personen): unregelmäßigster vs. mittlerer Schlaf ≈ 1,5-faches Sterberisiko."
+        case .sleepDuration: return "Cappuccio et al. 2010 (Meta-Analyse, 1,4 Mio. Personen): kurzer Schlaf ≈ +12 % Risiko."
+        case .zone13: return "Arem et al. 2015 (661.000 Personen): 150–300 min/Woche ≈ −31 %, Plateau ab ~450 min."
+        case .zone45: return "Gebel et al. 2015: ein Anteil intensiver Bewegung senkt das Risiko zusätzlich um ~9–13 %."
+        case .strength: return "Momma et al. 2022 (Meta-Analyse): 30–60 min Kraft/Woche ≈ −10–20 %."
+        case .steps: return "Paluch et al. 2022 (Lancet Public Health): Plateau bei 8–10 k (ab 60 J.: 6–8 k); Henda rechnet −12 % je 1.000 darunter."
+        case .vo2max: return "Kodama et al. 2009 (JAMA, Meta-Analyse): je +1 MET Fitness −13 % Sterberisiko."
+        case .restingHR: return "Zhang et al. 2016 (CMAJ, Meta-Analyse): je +10 Schläge/min +9 %."
+        case .lean: return "Jayedi et al. 2022 (Meta-Analyse): je +10 Prozentpunkte Körperfett +11 %."
         }
     }
 

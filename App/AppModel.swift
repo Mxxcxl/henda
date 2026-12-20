@@ -217,6 +217,8 @@ final class AppModel {
         }
     }
     let appDirectory: URL
+    /// Deep-Link mit „#gross“: die Zielansicht öffnet ihr Diagramm direkt im Vollbild.
+    var expandOnOpen = false
     let auth = GoogleAuth()
     private(set) var strainResults: [String: StrainResult] = [:]
     private(set) var sleepAnalyses: [String: SleepAnalysis] = [:]

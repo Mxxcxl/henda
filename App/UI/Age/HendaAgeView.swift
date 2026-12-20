@@ -5,6 +5,8 @@ import SwiftUI
 struct HendaAgeView: View {
     @Environment(AppModel.self) private var model
     @State private var showMethod = false
+    @State private var openFactor: HendaAgeFactorKey?
+    @State private var showHistory = false
 
     var body: some View {
         ZStack {
@@ -29,6 +31,11 @@ struct HendaAgeView: View {
         }
         .navigationTitle(model.loc("Henda-Alter", "Henda age"))
         .navigationBarTitleDisplayMode(.inline)
+        .task {
+            guard model.expandOnOpen else { return }
+            model.expandOnOpen = false
+            openFactor = model.hendaAgeResult?.factors.filter(\.available).max { $0.years < $1.years }?.key
+        }
     }
 
     private func hero(_ r: HendaAgeResult) -> some View {
@@ -66,6 +73,10 @@ struct HendaAgeView: View {
         return SectionCard(model.loc("Was dich älter oder jünger macht", "What makes you older or younger")) {
             VStack(spacing: 14) {
                 ForEach(sorted) { f in
+                    let open = openFactor == f.key
+                    Button {
+                        withAnimation(.snappy) { openFactor = open ? nil : f.key }
+                    } label: {
                     VStack(alignment: .leading, spacing: 5) {
                         HStack {
                             Text(f.label).font(.subheadline.weight(.semibold)).foregroundStyle(f.available ? Theme.textPrimary : Theme.textTertiary)
@@ -89,13 +100,41 @@ struct HendaAgeView: View {
                         .frame(height: 6)
                         Text(model.loc("Wert \(f.valueText) · Ziel \(f.targetText) · Risiko ×\(BodyFormat.de(f.hazardRatio, 2))", "Value \(f.valueText) · target \(f.targetText) · risk ×\(BodyFormat.de(f.hazardRatio, 2))"))
                             .font(.caption2).foregroundStyle(Theme.textSecondary)
-                        if f.available && f.years > 0.2 {
+                        if open {
+                            VStack(alignment: .leading, spacing: 6) {
+                                Text(mathText(f))
+                                    .font(.system(.caption, design: .monospaced))
+                                    .foregroundStyle(Theme.textPrimary)
+                                Text(f.source).font(.caption).foregroundStyle(Theme.textSecondary)
+                                Label(f.tip, systemImage: "lightbulb").font(.caption).foregroundStyle(Theme.textPrimary)
+                            }
+                            .padding(10)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Theme.cardElevated))
+                            .transition(.opacity.combined(with: .move(edge: .top)))
+                        } else if f.available && f.years > 0.2 {
                             Text(f.tip).font(.caption).foregroundStyle(Theme.textPrimary.opacity(0.85))
                         }
                     }
+                    .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
                 }
+                Text(model.loc("Einen Wert antippen: Rechnung, Studie und Tipp.", "Tap a value: math, study and tip."))
+                    .font(.caption2).foregroundStyle(Theme.textSecondary)
             }
         }
+    }
+
+    private func mathText(_ f: HendaAgeFactor) -> String {
+        guard f.available else {
+            return model.loc("Kein Wert in den letzten 6 Monaten – zählt neutral (Risiko × 1).", "No value in the last 6 months – counts as neutral (risk × 1).")
+        }
+        let w = BodyFormat.de(f.weight, 2)
+        let hr = BodyFormat.de(f.hazardRatio, 2)
+        let sign = f.years > 0 ? "+" : ""
+        let years = BodyFormat.de(f.years, 2)
+        return model.loc("Rechnung: \(w) × 10 × ln(\(hr)) = \(sign)\(years) Jahre", "Math: \(w) × 10 × ln(\(hr)) = \(sign)\(years) years")
     }
 
     @ViewBuilder
@@ -103,6 +142,31 @@ struct HendaAgeView: View {
         let history = model.hendaAgeHistory
         if history.count >= 2 {
             SectionCard(model.loc("Verlauf (je 30 Tage)", "History (30-day windows)")) {
+                HStack {
+                    Text(model.loc("Henda-Alter am Ende jedes Monats", "Henda age at the end of each month"))
+                        .font(.caption).foregroundStyle(Theme.textSecondary)
+                    Spacer()
+                    ExpandButton { showHistory = true }
+                }
+                historyChart(history, height: 140)
+            }
+            .fullScreenCover(isPresented: $showHistory) {
+                ExpandedPanel(title: model.loc("Henda-Alter – Verlauf", "Henda age – history"), subtitle: model.loc("je 30-Tage-Fenster", "30-day windows")) {
+                    historyChart(history, height: 380)
+                    ForEach(history.reversed(), id: \.key) { point in
+                        HStack {
+                            Text(Fmt.dayLong(point.key)).foregroundStyle(Theme.textSecondary)
+                            Spacer()
+                            Text(BodyFormat.de(point.age, 1)).font(.system(.body, design: .rounded).weight(.semibold)).foregroundStyle(Theme.textPrimary)
+                        }
+                        .font(.subheadline)
+                    }
+                }
+            }
+        }
+    }
+
+    private func historyChart(_ history: [(key: String, age: Double)], height: CGFloat) -> some View {
                 Chart(history, id: \.key) { point in
                     LineMark(x: .value("Monat", DayKey.date(from: point.key) ?? Date()), y: .value("Henda-Alter", point.age))
                         .foregroundStyle(Theme.textPrimary)
@@ -111,9 +175,7 @@ struct HendaAgeView: View {
                         .foregroundStyle(Theme.textPrimary)
                 }
                 .chartYScale(domain: .automatic(includesZero: false))
-                .frame(height: 140)
-            }
-        }
+                .frame(height: height)
     }
 
     private func methodCard(_ r: HendaAgeResult) -> some View {

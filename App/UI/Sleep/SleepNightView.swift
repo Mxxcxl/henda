@@ -12,6 +12,7 @@ struct SleepNightView: View {
     @State private var pinchBase: Double = 0
     @State private var scrollX = Date()
     @State private var selected: Date?
+    @State private var showFull = false
 
     private static let stageOrder: [SleepStage] = [.awake, .rem, .light, .deep]
 
@@ -49,6 +50,25 @@ struct SleepNightView: View {
         .navigationBarTitleDisplayMode(.inline)
         .onAppear {
             if dayKey.isEmpty { dayKey = model.selectedDayKey }
+        }
+        .fullScreenCover(isPresented: $showFull) {
+            if let detail = model.nightDetail(for: dayKey, sessionID: sessionID) {
+                ExpandedPanel(title: model.loc("Schlaf im Detail", "Sleep in detail"),
+                              subtitle: "\(Fmt.dayTitle(dayKey)) · \(Fmt.clock(detail.session.start))–\(Fmt.clock(detail.session.end))") {
+                    timeline(detail, scale: 2.1)
+                    stagesCard(detail)
+                }
+            }
+        }
+        .task {
+            // Deep-Link …#gross: Verlauf direkt groß öffnen und eine Uhrzeit auswählen (für Bildschirmfotos).
+            guard model.expandOnOpen else { return }
+            model.expandOnOpen = false
+            try? await Task.sleep(nanoseconds: 500_000_000)
+            if let detail = model.nightDetail(for: dayKey.isEmpty ? model.selectedDayKey : dayKey, sessionID: sessionID) {
+                selected = detail.session.start.addingTimeInterval(detail.session.end.timeIntervalSince(detail.session.start) * 0.42)
+            }
+            showFull = true
         }
         .onChange(of: dayKey) { _, _ in resetZoom() }
         .onChange(of: sessionID) { _, _ in resetZoom() }
@@ -135,6 +155,23 @@ struct SleepNightView: View {
     private func stageLabel(_ stage: SleepStage) -> String { Theme.stageName(stage) }
 
     private func chartsCard(_ d: NightDetail) -> some View {
+        SectionCard {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack {
+                    Text(model.loc("VERLAUF", "TIMELINE"))
+                        .font(.system(.caption, design: .rounded).weight(.semibold))
+                        .kerning(1.1)
+                        .foregroundStyle(Theme.textSecondary)
+                    Spacer()
+                    ExpandButton { showFull = true }
+                }
+                timeline(d, scale: 1)
+            }
+        }
+    }
+
+    /// Hypnogramm, Puls und HRV mit gemeinsamem Zoom; `scale` vergrößert die Höhen (Vollbild ≈ 2,2).
+    private func timeline(_ d: NightDetail, scale: CGFloat) -> some View {
         let start = d.session.start
         let end = max(d.session.end, start.addingTimeInterval(600))
         let total = end.timeIntervalSince(start)
@@ -149,37 +186,36 @@ struct SleepNightView: View {
                 visible = next >= total - 60 ? 0 : next
             }
             .onEnded { _ in pinchBase = 0 }
-        return SectionCard(model.loc("Verlauf", "Timeline")) {
-            VStack(alignment: .leading, spacing: 10) {
-                selectionInfo(d)
-                hypnogram(d, start: start, end: end, zoomed: zoomed, length: length)
-                    .frame(height: 130)
-                heartChart(d, start: start, end: end, zoomed: zoomed, length: length)
-                    .frame(height: 120)
-                if !d.hrv.isEmpty {
-                    hrvChart(d, start: start, end: end, zoomed: zoomed, length: length)
-                        .frame(height: 90)
-                }
-                HStack(spacing: 10) {
-                    Button { zoom(by: 0.5, total: total, start: start) } label: { Image(systemName: "plus.magnifyingglass") }
-                    Button { zoom(by: 2, total: total, start: start) } label: { Image(systemName: "minus.magnifyingglass") }
-                        .disabled(!zoomed)
-                    Button(model.loc("Ganze Nacht", "Whole night")) { resetZoom() }
-                        .disabled(!zoomed)
-                    Spacer()
-                    Text(zoomed ? model.loc("\(Fmt.hm(length / 60)) h sichtbar", "\(Fmt.hm(length / 60)) h visible") : "")
-                        .font(.caption)
-                        .foregroundStyle(Theme.textSecondary)
-                }
-                .font(.subheadline.weight(.semibold))
-                .buttonStyle(.borderless)
-                Text(zoomed
-                     ? model.loc("Mit zwei Fingern zoomen, wischen zum Scrollen. Gedrückt halten und ziehen zeigt die genaue Uhrzeit.", "Pinch to zoom, swipe to scroll. Press and drag for the exact time.")
-                     : model.loc("Antippen oder ziehen zeigt die genaue Uhrzeit und Werte. Mit zwei Fingern hineinzoomen.", "Tap or drag for the exact time and values. Pinch to zoom in."))
-                    .font(.caption2)
+        return VStack(alignment: .leading, spacing: 10 * scale) {
+            selectionInfo(d)
+            hypnogram(d, start: start, end: end, zoomed: zoomed, length: length)
+                .frame(height: 130 * scale)
+            heartChart(d, start: start, end: end, zoomed: zoomed, length: length)
+                .frame(height: 120 * scale)
+            if !d.hrv.isEmpty {
+                hrvChart(d, start: start, end: end, zoomed: zoomed, length: length)
+                    .frame(height: 90 * scale)
+            }
+            HStack(spacing: 10) {
+                Button { zoom(by: 0.5, total: total, start: start) } label: { Image(systemName: "plus.magnifyingglass") }
+                Button { zoom(by: 2, total: total, start: start) } label: { Image(systemName: "minus.magnifyingglass") }
+                    .disabled(!zoomed)
+                Button(model.loc("Ganze Nacht", "Whole night")) { resetZoom() }
+                    .disabled(!zoomed)
+                Spacer()
+                Text(zoomed ? model.loc("\(Fmt.hm(length / 60)) h sichtbar", "\(Fmt.hm(length / 60)) h visible") : "")
+                    .font(.caption)
                     .foregroundStyle(Theme.textSecondary)
             }
+            .font(.subheadline.weight(.semibold))
+            .buttonStyle(.borderless)
+            Text(zoomed
+                 ? model.loc("Mit zwei Fingern zoomen, wischen zum Scrollen. Gedrückt halten und ziehen zeigt die genaue Uhrzeit.", "Pinch to zoom, swipe to scroll. Press and drag for the exact time.")
+                 : model.loc("Antippen oder ziehen zeigt die genaue Uhrzeit und Werte. Mit zwei Fingern hineinzoomen.", "Tap or drag for the exact time and values. Pinch to zoom in."))
+                .font(.caption2)
+                .foregroundStyle(Theme.textSecondary)
         }
+        .contentShape(Rectangle())
         .simultaneousGesture(pinch)
     }
 
