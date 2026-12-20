@@ -14,6 +14,16 @@ struct SleepDetailView: View {
                     if let sleep = model.sleep(for: model.selectedDayKey), sleep.hasData {
                         let score = model.sleepScore(for: model.selectedDayKey)
                         heroCard(sleep, score: score)
+                        HStack(spacing: 10) {
+                            NavigationLink { SleepNightView() } label: {
+                                Label(model.loc("Nacht im Detail", "Night in detail"), systemImage: "waveform.path.ecg").frame(maxWidth: .infinity)
+                            }
+                            .buttonStyle(PillButtonStyle(compact: true))
+                            NavigationLink { SleepPlannerView() } label: {
+                                Label(model.loc("Schlafplaner", "Planner"), systemImage: "alarm").frame(maxWidth: .infinity)
+                            }
+                            .buttonStyle(GhostButtonStyle(compact: true))
+                        }
                         if let score { componentGrid(score) }
                         needCard(sleep)
                         if let score, let latency = score.latencyMinutes { latencyCard(latency, score.latencyClass) }

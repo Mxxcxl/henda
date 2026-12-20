@@ -20,10 +20,13 @@ struct DashboardView: View {
             .navigationTitle(Fmt.dayTitle(model.selectedDayKey))
             .navigationBarTitleDisplayMode(.large)
             .toolbar {
-                if model.demoMode {
-                    ToolbarItem(placement: .topBarLeading) {
-                        PillBadge(text: "Demo", color: Theme.yellow)
-                            .fixedSize()
+                ToolbarItem(placement: .topBarLeading) {
+                    HStack(spacing: 8) {
+                        ProfileSwitcherButton()
+                        if model.demoMode {
+                            PillBadge(text: "Demo", color: Theme.yellow)
+                                .fixedSize()
+                        }
                     }
                 }
                 ToolbarItem(placement: .topBarTrailing) {
@@ -83,6 +86,7 @@ struct DashboardView: View {
     private var content: some View {
         ScrollView {
             VStack(spacing: 14) {
+                OtherProfileBanner()
                 DayChips()
 
                 if model.syncing {

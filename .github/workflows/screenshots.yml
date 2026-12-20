@@ -83,7 +83,7 @@ jobs:
           shot() {
             xcrun simctl terminate "$UDID" de.vitalcockpit.app 2>/dev/null || true
             xcrun simctl launch "$UDID" de.vitalcockpit.app -hendaScreenshotDemo \
-              -AppleLanguages "(de)" -AppleLocale de_DE -hendaOpen "$1"
+              -AppleLanguages "(de)" -AppleLocale de_DE -hendaOpen "$1" -hendaProfile "${4:-}"
             sleep "${3:-9}"
             xcrun simctl io "$UDID" screenshot "shots/$2.png"
             # Noch im schwarzen Startbild (kleine Datei)? Kurz warten und neu fotografieren.
@@ -114,6 +114,17 @@ jobs:
           shot "henda://wetter" 19-wetter
           shot "henda://erfolge" 20-erfolge
           shot "henda://teilen" 21-teilen
+          # Henda 0.5 (synthetische Demo-Person „Papa (Demo)“)
+          shot "henda://profile" 22-profile
+          shot "henda://labor" 23-laborverlauf 9 demo-parent
+          shot "henda://labor/hba1c" 24-labor-hba1c 9 demo-parent
+          shot "henda://essensplan" 25-essensplan 9 demo-parent
+          shot "henda://koerper/arztbericht" 26-bericht-papa 9 demo-parent
+          shot "henda://schlafnacht" 27-schlafnacht
+          shot "henda://schlafplan" 28-schlafplan
+          shot "henda://henda-alter" 29-henda-alter
+          shot "henda://ki" 30-ki-fragen
+          shot "henda://koerper" 31-koerper-papa 9 demo-parent
           ls -lh shots
 
       - name: Crash reports

@@ -3,10 +3,51 @@ import Charts
 import UniformTypeIdentifiers
 
 /// Ziele innerhalb des Körper-Tabs (auch per Link henda://koerper/<ziel> erreichbar).
-enum BodyRoute: String, Hashable, CaseIterable {
-    case trends, doctor = "arztbericht", genes = "gene", labs = "blutwerte", measurements = "messungen"
-    case heart = "herz", sleep = "schlaf", dnaPlan = "dna-plan", training, nutrition = "ernaehrung"
-    case weather = "wetter", achievements = "erfolge", share = "teilen"
+enum BodyRoute: Hashable {
+    case trends, doctor, genes, labs, measurements
+    case heart, sleep, dnaPlan, training, nutrition
+    case weather, achievements, share
+    // Henda 0.5
+    case profiles, labMarker(String), sleepNight, sleepPlan, hendaAge, mealPlan, askAI
+
+    /// Kurzname für Deep-Links (henda://koerper/<slug> oder henda://<slug>).
+    var slug: String {
+        switch self {
+        case .trends: return "trends"
+        case .doctor: return "arztbericht"
+        case .genes: return "gene"
+        case .labs: return "blutwerte"
+        case .measurements: return "messungen"
+        case .heart: return "herz"
+        case .sleep: return "schlaf"
+        case .dnaPlan: return "dna-plan"
+        case .training: return "training"
+        case .nutrition: return "ernaehrung"
+        case .weather: return "wetter"
+        case .achievements: return "erfolge"
+        case .share: return "teilen"
+        case .profiles: return "profile"
+        case .labMarker(let key): return "labor-\(key)"
+        case .sleepNight: return "schlafnacht"
+        case .sleepPlan: return "schlafplan"
+        case .hendaAge: return "henda-alter"
+        case .mealPlan: return "essensplan"
+        case .askAI: return "ki"
+        }
+    }
+
+    static let simple: [BodyRoute] = [.trends, .doctor, .genes, .labs, .measurements, .heart, .sleep, .dnaPlan, .training, .nutrition,
+                                      .weather, .achievements, .share, .profiles, .sleepNight, .sleepPlan, .hendaAge, .mealPlan, .askAI]
+
+    init?(slug: String) {
+        let s = slug.lowercased()
+        if s.hasPrefix("labor-") {
+            self = .labMarker(String(s.dropFirst(6)))
+            return
+        }
+        guard let match = Self.simple.first(where: { $0.slug == s }) else { return nil }
+        self = match
+    }
 }
 
 extension BodyRoute {
@@ -17,7 +58,7 @@ extension BodyRoute {
         case .trends: TrendsView(embedded: true)
         case .doctor: DoctorReportView()
         case .genes: DNAListView()
-        case .labs: LabHistoryView()
+        case .labs: LabTrendsView()
         case .measurements: BodyHistoryView()
         case .heart: HeartView()
         case .sleep: SleepDetailView()
@@ -27,6 +68,13 @@ extension BodyRoute {
         case .weather: WeatherView()
         case .achievements: AchievementsView()
         case .share: ShareAppView()
+        case .profiles: ProfilesView()
+        case .labMarker(let key): LabMarkerView(markerKey: key)
+        case .sleepNight: SleepNightView()
+        case .sleepPlan: SleepPlannerView()
+        case .hendaAge: HendaAgeView()
+        case .mealPlan: MealPlanView()
+        case .askAI: AskAIView()
         }
     }
 }
@@ -51,6 +99,7 @@ struct BodyView: View {
                 ScrollViewReader { proxy in
                     ScrollView {
                         VStack(spacing: 14) {
+                            OtherProfileBanner(text: model.isDeviceProfileActive ? nil : model.loc("Körper-Tab von \(model.activeProfile.name): Laborwerte, Gene und Notizen gehören zu dieser Person. Fitness- und Schlafwerte unten stammen von der Uhr dieses iPhones („\(model.deviceProfileName)“).", "Body tab of \(model.activeProfile.name): labs, genes and notes belong to this person. Fitness and sleep values below come from this iPhone's watch (“\(model.deviceProfileName)”)."))
                             quickLinks
                             if importing { importingBanner }
                             if let feedback { feedbackBanner(feedback) }
@@ -89,6 +138,9 @@ struct BodyView: View {
                 route.destination
             }
             .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    ProfileSwitcherButton()
+                }
                 ToolbarItem(placement: .topBarTrailing) {
                     Menu {
                         Button { showLabSheet = true } label: { Label(model.loc("Blutwert eintragen", "Add lab value"), systemImage: "drop") }
@@ -163,6 +215,12 @@ struct BodyView: View {
 
     private var quickLinks: some View {
         let tiles: [(BodyRoute, String, String, String)] = [
+            (.labs, model.loc("Laborverlauf", "Lab history"), model.loc("Werte über Jahre", "Values over years"), "chart.line.uptrend.xyaxis"),
+            (.mealPlan, model.loc("Essensplan", "Meal plan"), model.loc("Passend zu den Werten", "Fits your labs"), "takeoutbag.and.cup.and.straw.fill"),
+            (.askAI, model.loc("KI fragen", "Ask AI"), model.loc("Mit allen Daten", "With all data"), "sparkles"),
+            (.hendaAge, model.loc("Henda-Alter", "Henda age"), model.loc("Schätzung, 9 Werte", "Estimate, 9 factors"), "hourglass"),
+            (.sleepNight, model.loc("Schlaf im Detail", "Sleep in detail"), model.loc("Phasen, Puls, HRV", "Stages, HR, HRV"), "bed.double.fill"),
+            (.sleepPlan, model.loc("Schlafplaner", "Sleep planner"), model.loc("Bedarf & Zubettgehen", "Need & bedtime"), "alarm.fill"),
             (.heart, model.loc("Herz", "Heart"), model.loc("Puls, EKG, Hebel", "HR, ECG, levers"), "heart.fill"),
             (.training, "Training", model.loc("Plan & Routinen", "Plan & routines"), "figure.run"),
             (.nutrition, model.loc("Ernährung", "Nutrition"), model.loc("Essen & Ziele", "Food & goals"), "fork.knife"),
@@ -186,7 +244,7 @@ struct BodyView: View {
     private var welcomeCard: some View {
         SectionCard(model.loc("Daten übernehmen", "Bring your data")) {
             VStack(alignment: .leading, spacing: 10) {
-                Text(model.loc("Blutwerte, Waage und Gene aus der Henda-Web-App holst du so: dort Mehr → Daten → „Als Datei sichern“ → In Dateien sichern. Dann hier „Datei einlesen“ und die Datei wählen.", "Get lab values, scale and genes from the Henda web app: there More → Data → Save as file → Save to Files. Then tap Import file here."))
+                Text(model.loc("Neu: Laborwerte als CSV (Spalten datum, name, wert …) oder eine Henda-Profil-Datei über „Datei einlesen“ laden. Blutwerte, Waage und Gene aus der Henda-Web-App holst du so: dort Mehr → Daten → „Als Datei sichern“ → In Dateien sichern. Dann hier „Datei einlesen“ und die Datei wählen.", "Get lab values, scale and genes from the Henda web app: there More → Data → Save as file → Save to Files. Then tap Import file here."))
                     .font(.subheadline)
                     .foregroundStyle(Theme.textPrimary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -240,27 +298,29 @@ struct BodyView: View {
     // MARK: - Blutwerte
 
     private var labsCard: some View {
-        let latest = model.latestLabs
-        let measured = LabDefinition.all.filter { latest[$0.key] != nil }
-        let missing = LabDefinition.all.filter { latest[$0.key] == nil }
+        let series = model.labSeries
+        let outside = series.filter { $0.latest?.status == .high || $0.latest?.status == .low }
+        let known = series.filter { s in LabDefinition.find(s.key) != nil && !outside.contains(where: { $0.key == s.key }) }
+        let shown = Array((outside + known).prefix(8))
+        let lastDay = LabTrends.drawDays(model.bodyFile.labs).first
         return SectionCard(model.loc("Blutwerte", "Lab values")) {
             VStack(alignment: .leading, spacing: 12) {
-                if measured.isEmpty {
-                    Text(model.loc("Noch keine Blutwerte. Trag sie vom Laborbefund ab – die App bewertet sie und baut daraus die Fragen für den Arzttermin.", "No lab values yet. Copy them from your lab report – the app rates them and builds questions for your doctor."))
+                if series.isEmpty {
+                    Text(model.loc("Noch keine Blutwerte. Trag sie vom Laborbefund ab oder lade eine CSV/Profil-Datei – die App zeigt dann den Verlauf über alle Jahre.", "No lab values yet. Copy them from your lab report or import a CSV/profile file – the app then shows the history over all years."))
                         .font(.footnote)
                         .foregroundStyle(Theme.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                 } else {
-                    ForEach(measured) { def in
-                        if let entry = latest[def.key] {
-                            LabRow(definition: def, entry: entry)
-                        }
-                    }
-                    if !missing.isEmpty {
-                        Text(model.loc("Nicht gemessen: ", "Not measured: ") + missing.map(\.label).joined(separator: ", "))
+                    if let lastDay {
+                        Text(model.loc("\(series.count) Werte · letzte Abnahme \(Fmt.dayShort(lastDay)) · \(outside.count) außerhalb der Referenz", "\(series.count) values · last draw \(Fmt.dayShort(lastDay)) · \(outside.count) out of range"))
                             .font(.caption)
                             .foregroundStyle(Theme.textSecondary)
-                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    ForEach(shown) { s in
+                        NavigationLink(value: BodyRoute.labMarker(s.key)) {
+                            LabSeriesRow(series: s)
+                        }
+                        .buttonStyle(.plain)
                     }
                 }
                 HStack {
@@ -272,7 +332,7 @@ struct BodyView: View {
                     Spacer()
                     if !model.bodyFile.labs.isEmpty {
                         NavigationLink(value: BodyRoute.labs) {
-                            Text(model.loc("Verlauf (\(model.bodyFile.labs.count))", "History (\(model.bodyFile.labs.count))"))
+                            Text(model.loc("Verlauf aller \(series.count) Werte", "History of all \(series.count) values"))
                         }
                     }
                 }

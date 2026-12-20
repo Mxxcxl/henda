@@ -447,7 +447,7 @@ final class AppModel {
     func rescheduleRoutineNotifications() {
         guard notificationsEnabled else { return }
         PulseNotifications.scheduleMorningReminder(language: language)
-        if let bed = bedtimeTonight?.recommendedBedtimeMinutes {
+        if let bed = sleepPlan?.bedMinutes ?? bedtimeTonight?.recommendedBedtimeMinutes {
             PulseNotifications.scheduleBedtimeReminder(bedtimeMinutes: bed, language: language)
         } else {
             PulseNotifications.cancelBedtimeReminder()
@@ -637,9 +637,11 @@ final class AppModel {
             bodyFile = bodyStore.file
         }
         addDemoProfilesIfNeeded()
-        if let wanted = defaults.string(forKey: "hendaProfile"),
+        if let wanted = defaults.string(forKey: "hendaProfile"), !wanted.isEmpty,
            let profile = profiles.first(where: { $0.id == wanted || $0.name.lowercased().hasPrefix(wanted.lowercased()) }) {
             switchProfile(to: profile.id)
+        } else if let device = deviceProfile {
+            switchProfile(to: device.id)
         }
         defaults.set(DayKey.addDays(DayKey.today(), -1), forKey: "journal.promptedFor")
         journalPromptDay = nil

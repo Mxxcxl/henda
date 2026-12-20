@@ -34,13 +34,13 @@ extension AppModel {
         bodyFile.body.last { $0.bodyFat != nil }?.bodyFat
     }
 
-    /// Gewicht für Rechnungen: letzte Messung, sonst Profilangabe.
+    /// Gewicht für Rechnungen: letzte Messung, sonst Profilangabe (der aktiven Person).
     var effectiveWeight: Double {
-        latestWeight ?? weightKg
+        personWeight ?? weightKg
     }
 
     var bmi: Double? {
-        BodyMath.bmi(weightKg: effectiveWeight, heightCm: heightCm)
+        BodyMath.bmi(weightKg: effectiveWeight, heightCm: personHeight)
     }
 
     var weightTrend: WeightTrend? {
@@ -48,7 +48,8 @@ extension AppModel {
     }
 
     var energyEstimate: EnergyEstimate? {
-        BodyMath.energy(weightKg: effectiveWeight, heightCm: heightCm, age: age, sex: sex, pal: bodyFile.pal)
+        guard let height = personHeight, let years = personAge else { return nil }
+        return BodyMath.energy(weightKg: effectiveWeight, heightCm: height, age: years, sex: personSex, pal: bodyFile.pal)
     }
 
     /// Jüngstes Vital-Alter-Ergebnis mit VO₂max (für die Fitness-Karte).
@@ -105,16 +106,18 @@ extension AppModel {
     }
 
     var bodyInputs: BodyInsightInputs {
-        BodyInsightInputs(
+        // Uhr-Daten (Schlaf, Last, Frühwarnung) gehören nur zum Profil auf diesem iPhone.
+        let device = isDeviceProfileActive
+        return BodyInsightInputs(
             labs: latestLabs,
             dna: dnaFindings,
             body: bodyFile.body,
-            heightCm: heightCm,
-            sleepOnsetMedian: sleepOnsetMedian,
-            sleepConsistency: sleepConsistencyMedian,
-            loadRatio: trainingLoad?.ratio,
-            lateHardWorkouts: lateHardWorkoutCount,
-            warningActive: healthAlert != nil
+            heightCm: personHeight ?? heightCm,
+            sleepOnsetMedian: device ? sleepOnsetMedian : nil,
+            sleepConsistency: device ? sleepConsistencyMedian : nil,
+            loadRatio: device ? trainingLoad?.ratio : nil,
+            lateHardWorkouts: device ? lateHardWorkoutCount : 0,
+            warningActive: device && healthAlert != nil
         )
     }
 
@@ -201,6 +204,10 @@ extension AppModel {
             bodyFile = bodyStore.file
             let known = dna.genotypes.count
             return BodyImportFeedback(ok: true, message: "Gene gelesen (\(dna.format)): \(known) von \(DNAPanel.variants.count) Varianten des Panels gefunden, \(dna.total.formatted()) Zeilen in der Datei. Gespeichert werden nur diese \(known) Varianten.")
+        case .profile(let bundle):
+            return importProfileBundle(bundle)
+        case .labs(let result):
+            return importLabCSV(result)
         case .failure(let message):
             return BodyImportFeedback(ok: false, message: message)
         }
@@ -336,7 +343,7 @@ extension AppModel {
             selectedTab = .live
         case "koerper", "körper", "body":
             selectedTab = .body
-            bodyPath = parts.first.flatMap(BodyRoute.init(rawValue:)).map { [$0] } ?? []
+            bodyPath = parts.first.flatMap(BodyRoute.init(slug:)).map { [$0] } ?? []
             bodyScrollTarget = url.fragment?.lowercased()
         case "trends":
             selectedTab = .body
@@ -345,9 +352,16 @@ extension AppModel {
             selectedTab = .coach
         case "mehr", "more", "einstellungen":
             selectedTab = .more
+        case "profile", "profil":
+            selectedTab = .body
+            bodyPath = [.profiles]
+        case "labor", "laborverlauf":
+            selectedTab = .body
+            bodyPath = [.labs]
+            if let key = parts.first { bodyPath.append(.labMarker(key)) }
         default:
             // Kurzform: henda://herz, henda://training, henda://ernaehrung, henda://wetter …
-            if let route = BodyRoute(rawValue: host) {
+            if let route = BodyRoute(slug: host) {
                 selectedTab = .body
                 bodyPath = [route]
             }
