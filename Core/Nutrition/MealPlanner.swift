@@ -464,7 +464,7 @@ public enum MealPlanner {
             let spicy = ["chili", "curry", "scharf", "meerrettich"].contains { text.contains($0) }
             let acidic = ["tomate", "essig", "zitrone", "limette"].contains { text.contains($0) }
             var d = 0.0
-            if spicy { d -= 1.2 }
+            if spicy { d -= slot == .dinner ? 3 : 1.2 }
             if acidic { d -= slot == .dinner ? 0.8 : 0.3 }
             if slot == .dinner {
                 d -= max(0, r.fat - 18) / 6

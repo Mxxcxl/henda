@@ -46,10 +46,16 @@ Nur synthetische Beispiele in diesem Dokument.
 | `avoid` | [String] | `gluten, milk, egg, nuts, peanut, fish, shellfish, soy, celery, mustard, sesame, pork` |
 | `diet` | String | `omnivore, flexitarian, pescetarian, vegetarian, vegan` |
 | `foodLikes`, `foodDislikes` | String | kommagetrennt |
+| `conditions` | [String] | Erkrankungen als feste Felder: `reflux, gastritis, diverticulosis, fattyLiver, sleepApnea, atrialFibrillation, hypertension, gout, kidneyDisease, diabetes` – Essensplan, Schlaf- und Trainingshinweise werten sie aus |
+| `restrictions` | [String] | Einschränkungen fürs Training: `shoulder, knee, back, hip, wrist` |
+| `medicationList` | [Medication] | siehe unten; `medications` bleibt als Freitext daneben |
 | `aiSharing` | Bool | Zustimmung, das Profil an Gemini zu senden (synchronisierbar) |
 | `createdAt` | ISO-8601 | |
 
-Unbekannte Werte in `goals`/`avoid` werden beim Lesen übersprungen.
+Unbekannte Werte in `goals`/`avoid`/`conditions`/`restrictions` werden beim Lesen übersprungen.
+
+**Medication**: `id, name, dose` („40 mg“), `schedule` („1-0-0“, „bei Bedarf“), `since` (yyyy-MM-dd, Stand/Beginn),
+`source` (z. B. „Notaufnahmebrief 26.10.2026“), `active` (Bool, Standard true).
 
 ## 3. LabEntry (Laborwert)
 
@@ -70,7 +76,8 @@ Bewertung (`status`): Laborreferenz → feste App-Regel (`LabDefinition`) → `r
 
 ## 4. BodyEntry, DNAImport
 
-- `BodyEntry`: `id, date, weight?, waist?, bodyFat?, systolic?, diastolic?`
+- `BodyEntry`: `id, date, weight?, waist?, bodyFat?, systolic?, diastolic?` sowie für Körperanalyse-Waagen
+  `visceralFat?, muscleKg?, leanKg?, source?` (Bioimpedanz = Schätzwerte; mit Datum je Messung)
 - `DNAImport`: `format, total, importedAt (ISO), genotypes {rsID: "AG"}` – nur die Varianten des Panels.
 
 ## 5. CSV für Laborwerte
