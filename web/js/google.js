@@ -30,7 +30,7 @@ export function signOut() {
   sessionStorage.removeItem('vc.google.token');
 }
 
-function loadGIS() {
+export function loadGIS() {
   if (window.google?.accounts?.oauth2) return Promise.resolve();
   return new Promise((resolve, reject) => {
     const s = document.createElement('script');

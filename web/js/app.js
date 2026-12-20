@@ -14,6 +14,7 @@ import * as A from './apple.js';
 import { CONFIG } from './config.js';
 import { authorizeUrl as pulsoidAuthorizeUrl, tokenFromRedirect } from './pulsoid.js';
 import * as PV from './plusview.js';
+import * as SU from './syncui.js';
 
 // ---------- Hilfen ----------
 
@@ -1024,6 +1025,8 @@ function viewMehr() {
       </details>
     </section>
 
+    ${SU.card()}
+
     <section class="card stack" style="gap:10px">
       <h2 class="sec" style="margin:0">Daten</h2>
       <div class="small muted">Alles liegt nur in diesem Browser auf diesem Gerät: ${store.minutes.keys().length} Tage Puls, ${store.sessions.all().length} Sitzungen. Löschst du die Browserdaten (oder die Home-Bildschirm-App), ist es weg – vorher „Als Datei sichern“.</div>
@@ -1037,7 +1040,7 @@ function viewMehr() {
 }
 
 const VIEWS = {
-  heute: () => Hx.viewHeute(S.settings, profile()),
+  heute: () => SU.statusChip() + Hx.viewHeute(S.settings, profile()),
   live: viewLive,
   stress: viewStress,
   koerper: () => K.view(S.settings, PV.hub()),
@@ -1400,7 +1403,7 @@ const actions = {
     setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   },
   wipe: () => {
-    if (!confirm('Wirklich alle Daten dieser Web-App auf diesem Gerät löschen? Das lässt sich nicht rückgängig machen.')) return;
+    if (!confirm('Wirklich alle Daten dieser Web-App auf diesem Gerät löschen? Das lässt sich nicht rückgängig machen. Der Sync wird dabei ausgeschaltet; was in Google Drive liegt, bleibt dort (unter „Sync & Backup“ löschbar, solange Sync an ist).')) return;
     store.wipeAll();
     S.settings = store.settings.get();
     S.coach.messages = [];
@@ -1449,6 +1452,7 @@ const actions = {
   ...K.actions,
   ...Hx.actions,
   ...PV.actions,
+  ...SU.actions,
 };
 
 function bind() {
@@ -1488,6 +1492,10 @@ function bind() {
       render();
       return;
     }
+    if (el.dataset.import === 'syncfile') {
+      await SU.importFile(files[0]);
+      return;
+    }
     if (el.dataset.import === 'backup') {
       await restoreBackup(files[0]);
       render();
@@ -1504,6 +1512,7 @@ function bind() {
     (ev) => {
       K.rememberOpen(ev.target);
       Hx.rememberOpen(ev.target);
+      SU.rememberOpen(ev.target);
     },
     true,
   );
@@ -1512,7 +1521,13 @@ function bind() {
     if (ev.target.id === 'coach-input') S.coach.draft = ev.target.value;
     if (ev.target.id === 'doctor-notes') store.notes.set(ev.target.value);
   });
-  document.body.addEventListener('submit', (ev) => {
+  document.body.addEventListener('submit', async (ev) => {
+    if (/^sync-/.test(ev.target.dataset.form || '')) {
+      ev.preventDefault();
+      await SU.submit(ev.target);
+      render();
+      return;
+    }
     if (ev.target.dataset.form !== 'coach') return;
     ev.preventDefault();
     sendCoach($('#coach-input').value);
@@ -1552,6 +1567,15 @@ function bind() {
   }
 }
 
+/** Nach einem Sync, der lokale Daten geändert hat: Zwischenstände neu laden. */
+function reloadFromStorage() {
+  S.settings = store.settings.get();
+  S.coach.messages = store.coach.all();
+  S.refCache = null;
+  S.restCache = null;
+  if (!userBusy()) render();
+}
+
 function init() {
   $('#tabs').innerHTML = TABS.map(([v, label, icon]) => `<button data-view="${v}" aria-current="false">${icon}${label}</button>`).join('');
   const v = location.hash.slice(1);
@@ -1571,6 +1595,7 @@ function init() {
   S.enterAt = Date.now();
   render();
   G.prepare(googleClientId());
+  SU.setup({ render: () => (userBusy() ? null : render()), onData: reloadFromStorage, clientId: googleClientId });
   setInterval(tick, 1000);
   setInterval(flushMinutes, 60000);
   if ('serviceWorker' in navigator && location.protocol === 'https:') {
