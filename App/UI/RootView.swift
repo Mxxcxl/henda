@@ -18,6 +18,12 @@ struct RootView: View {
         }
         .preferredColorScheme(.dark)
         .tint(Theme.teal)
+        .alert(model.openFileFeedback?.ok == false ? model.loc("Datei nicht eingelesen", "File not imported") : model.loc("Datei eingelesen", "File imported"),
+               isPresented: Binding(get: { model.openFileFeedback != nil }, set: { if !$0 { model.openFileFeedback = nil } })) {
+            Button("OK") { model.openFileFeedback = nil }
+        } message: {
+            Text(model.openFileFeedback?.message ?? "")
+        }
         .sheet(isPresented: Binding(
             get: { model.journalPromptDay != nil },
             set: { if !$0 { model.journalPromptDay = nil } }

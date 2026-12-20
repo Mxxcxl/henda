@@ -9,6 +9,7 @@ Gesundheits-App (WHOOP-/Bevel-ähnlich) in zwei Teilen. Sprache: Deutsch, ehrlic
 ## Bauen und testen
 - Swift-Selbsttests: `cd SelfTest && swift run vital-selftest` (macOS). In CI: `.github/workflows/tests.yml`.
 - Xcode lokal: `Tools/xcode.sh [TEAM-ID]` (erzeugt Projekt, merkt Team in `.henda-team`).
+- Aufs iPhone mit einem Befehl: `Tools/iphone.sh [TEAM-ID]` (pull, Build mit HealthKit, Installation per devicectl); Anleitung `AUF-DEM-IPHONE.md`.
 - IPA unsigniert: `.github/workflows/ipa.yml` (zwei IPAs, eine mit HealthKit).
 - Web-Tests: `node --test web/test/*.test.mjs`. Deploy: Push auf `main` → `web.yml` → `gh-pages`.
 - Web-Version erhöhen: `VC_VERSION` in `web/index.html` **und** `VERSION` in `web/sw.js`, neue Dateien in `sw.js` FILES.

@@ -154,7 +154,7 @@ struct BodyView: View {
             }
             .sheet(isPresented: $showLabSheet) { LabEntrySheet() }
             .sheet(isPresented: $showBodySheet) { BodyEntrySheet() }
-            .fileImporter(isPresented: $showImporter, allowedContentTypes: Self.importTypes, allowsMultipleSelection: false) { result in
+            .fileImporter(isPresented: $showImporter, allowedContentTypes: Self.importTypes, allowsMultipleSelection: true) { result in
                 handleImport(result)
             }
         }
@@ -165,11 +165,11 @@ struct BodyView: View {
     private func handleImport(_ result: Result<[URL], Error>) {
         switch result {
         case .success(let urls):
-            guard let url = urls.first else { return }
+            guard !urls.isEmpty else { return }
             importing = true
             feedback = nil
             Task {
-                let outcome = await model.importBodyFile(at: url)
+                let outcome = await model.importFiles(urls)
                 feedback = outcome
                 importing = false
             }

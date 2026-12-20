@@ -1,5 +1,7 @@
 # Henda – iPhone-App für den Fitbit Air
 
+> **Aufs iPhone mit einem Befehl:** siehe [AUF-DEM-IPHONE.md](AUF-DEM-IPHONE.md) (`Tools/iphone.sh`).
+
 > Früher „Vital Cockpit“. Nur der sichtbare Name und das Symbol haben sich geändert;
 > Projekt-, Ziel- und Bundle-Namen (`VitalCockpit`, `de.vitalcockpit.app`) bleiben,
 > damit bestehende Google-Anmeldedaten und Installationen weiter passen.

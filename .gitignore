@@ -15,3 +15,6 @@ xcuserdata/
 
 # Eigene Apple-Team-ID (Tools/xcode.sh)
 .henda-team
+
+# Bau-Ordner von Tools/iphone.sh
+build/

@@ -36,6 +36,10 @@ All notable changes to this project are documented here. The format is based on
   Trainings-Einschränkungen (Schulter, Knie, Rücken, Hüfte, Handgelenk); Medikamentenliste mit Dosis,
   Einnahme, Beginn und Quelle; Körperanalyse (Viszeralfett, Muskelmasse). Essensplan (z. B. Reflux →
   leichtes, mildes Abendessen), Training, Schlaf, Bericht und KI-Kontext nutzen sie.
+- **Aufs iPhone mit einem Befehl:** `Tools/iphone.sh` holt den neuesten Stand, baut mit Apple Health
+  (fällt sonst automatisch auf ohne zurück), installiert aufs angeschlossene iPhone und startet; Anleitung
+  `AUF-DEM-IPHONE.md`. Profil-Dateien, CSV und DNA-ZIP lassen sich aus Dateien/AirDrop/Mail mit
+  „Öffnen in Henda“ einlesen, mehrere Dateien auf einmal. Diagramme und Karten werden beim Antippen groß.
 - **Laborwerte in SI-Einheiten** (Vitamin D nmol/l, B12 pmol/l, ApoB g/l …) werden für die festen Regeln
   umgerechnet; die Anzeige bleibt wie im Befund.
 

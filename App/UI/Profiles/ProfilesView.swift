@@ -72,7 +72,7 @@ struct ProfilesView: View {
                 Button {
                     showImporter = true
                 } label: {
-                    Label(model.loc("Profil-Datei oder Labor-CSV einlesen", "Import profile file or lab CSV"), systemImage: "square.and.arrow.down")
+                    Label(model.loc("Dateien einlesen (mehrere möglich)", "Import files (several at once)"), systemImage: "square.and.arrow.down")
                 }
                 ShareLink(item: model.activeProfileExport, preview: SharePreview(model.activeProfileExport.fileName)) {
                     Label(model.loc("Profil „\(model.activeProfile.name)“ als Datei exportieren", "Export profile “\(model.activeProfile.name)” as file"), systemImage: "square.and.arrow.up")
@@ -88,7 +88,7 @@ struct ProfilesView: View {
             } header: {
                 Text(model.loc("Austausch", "Exchange"))
             } footer: {
-                Text(model.loc("Eine Profil-Datei (.json) bringt eine Person mit Laborverlauf, Messungen, Gene und Notizen mit; gleiche Person (Name) wird ergänzt, nicht verdoppelt. Eine CSV landet beim aktiven Profil. Die Exportdatei enthält Gesundheitsdaten – nur bewusst teilen.",
+                Text(model.loc("Tipp: Profil-Dateien kannst du auch in der Dateien-App oder per AirDrop antippen → „Henda“ wählen. Eine Profil-Datei (.json) bringt eine Person mit Laborverlauf, Messungen, Gene und Notizen mit; gleiche Person (Name) wird ergänzt, nicht verdoppelt. Eine CSV landet beim aktiven Profil. Die Exportdatei enthält Gesundheitsdaten – nur bewusst teilen.",
                                "A profile file (.json) brings a person with lab history, measurements, genes and notes; the same person (name) is updated, not duplicated. A CSV goes to the active profile. The export contains health data – share consciously."))
             }
             .listRowBackground(Theme.card)
@@ -114,12 +114,12 @@ struct ProfilesView: View {
             }
             Button(model.loc("Abbrechen", "Cancel"), role: .cancel) {}
         }
-        .fileImporter(isPresented: $showImporter, allowedContentTypes: [.json, .commaSeparatedText, .plainText, .data], allowsMultipleSelection: false) { result in
-            guard case .success(let urls) = result, let url = urls.first else { return }
+        .fileImporter(isPresented: $showImporter, allowedContentTypes: [.json, .commaSeparatedText, .plainText, .zip, .data], allowsMultipleSelection: true) { result in
+            guard case .success(let urls) = result, !urls.isEmpty else { return }
             importing = true
             feedback = nil
             Task {
-                feedback = await model.importBodyFile(at: url)
+                feedback = await model.importFiles(urls)
                 importing = false
             }
         }

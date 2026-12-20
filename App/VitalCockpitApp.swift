@@ -15,7 +15,14 @@ struct VitalCockpitApp: App {
         WindowGroup {
             RootView()
                 .environment(model)
-                .onOpenURL { url in model.handleDeepLink(url) }
+                .onOpenURL { url in
+                    if url.isFileURL {
+                        // Datei aus Dateien/AirDrop/Mail („Öffnen in Henda“) direkt einlesen.
+                        Task { await model.openSharedFile(url) }
+                    } else {
+                        model.handleDeepLink(url)
+                    }
+                }
                 .task { model.prepareScreenshotDemoIfRequested() }
                 .onChange(of: scenePhase) { _, phase in
                     switch phase {

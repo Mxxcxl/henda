@@ -56,6 +56,16 @@ targets:
         NSCameraUsageDescription: Henda nutzt die Kamera nur zum Scannen von Barcodes auf Lebensmitteln.
         NSLocationWhenInUseUsageDescription: Henda nutzt deinen ungefähren Ort nur für Wetter, UV-Index und Pollen. Der Ort wird nicht gespeichert oder weitergegeben.
         NSSupportsLiveActivities: true
+        # Profil-Dateien, Labor-CSV, Web-Sicherungen und DNA-Rohdaten per „Öffnen in Henda“ (Dateien, AirDrop, Mail).
+        CFBundleDocumentTypes:
+          - CFBundleTypeName: Henda-Gesundheitsdaten
+            LSHandlerRank: Alternate
+            LSItemContentTypes:
+              - public.json
+              - public.comma-separated-values-text
+              - public.plain-text
+              - public.zip-archive
+        LSSupportsOpeningDocumentsInPlace: false
         CFBundleURLTypes:
           - CFBundleURLName: de.vitalcockpit.app.deeplink
             CFBundleURLSchemes:

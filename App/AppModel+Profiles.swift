@@ -140,6 +140,30 @@ extension AppModel {
         return ShareJSON(data: bundle.encoded(), fileName: "henda-profil-\(slug.isEmpty ? "person" : slug)-\(DayKey.today()).json")
     }
 
+    /// Datei, die iOS an Henda übergibt (Dateien, AirDrop, Mail): einlesen, Ergebnis anzeigen, zum Körper-Tab.
+    func openSharedFile(_ url: URL) async {
+        let result = await importBodyFile(at: url)
+        // Kopien im Posteingang der App aufräumen (iOS legt sie unter Documents/Inbox ab).
+        if url.path.contains("/Inbox/") { try? FileManager.default.removeItem(at: url) }
+        openFileFeedback = result
+        if result.ok {
+            selectedTab = .body
+            bodyPath = [.profiles]
+        }
+    }
+
+    /// Mehrere Dateien nacheinander einlesen (z. B. alle Profil-Dateien auf einmal).
+    func importFiles(_ urls: [URL]) async -> BodyImportFeedback {
+        var messages: [String] = []
+        var allOK = true
+        for url in urls {
+            let result = await importBodyFile(at: url)
+            allOK = allOK && result.ok
+            messages.append(urls.count > 1 ? "\(url.lastPathComponent): \(result.message)" : result.message)
+        }
+        return BodyImportFeedback(ok: allOK, message: messages.joined(separator: "\n\n"))
+    }
+
     // MARK: - Demo (nur Bildschirmfotos)
 
     /// Synthetische zweite Person für Simulator-Bildschirmfotos (keine echten Daten).
