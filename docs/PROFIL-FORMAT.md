@@ -46,7 +46,7 @@ Nur synthetische Beispiele in diesem Dokument.
 | `avoid` | [String] | `gluten, milk, egg, nuts, peanut, fish, shellfish, soy, celery, mustard, sesame, pork` |
 | `diet` | String | `omnivore, flexitarian, pescetarian, vegetarian, vegan` |
 | `foodLikes`, `foodDislikes` | String | kommagetrennt |
-| `conditions` | [String] | Erkrankungen als feste Felder: `reflux, gastritis, diverticulosis, fattyLiver, sleepApnea, atrialFibrillation, hypertension, gout, kidneyDisease, diabetes` – Essensplan, Schlaf- und Trainingshinweise werten sie aus |
+| `conditions` | [String] | Erkrankungen als feste Felder: `reflux, gastritis, diverticulosis, fattyLiver, sleepApnea, atrialFibrillation, hypertension, gout, kidneyDisease, diabetes, hypercholesterolemia` – Essensplan, Schlaf- und Trainingshinweise werten sie aus |
 | `restrictions` | [String] | Einschränkungen fürs Training: `shoulder, knee, back, hip, wrist` |
 | `medicationList` | [Medication] | siehe unten; `medications` bleibt als Freitext daneben |
 | `aiSharing` | Bool | Zustimmung, das Profil an Gemini zu senden (synchronisierbar) |
@@ -54,7 +54,7 @@ Nur synthetische Beispiele in diesem Dokument.
 
 Unbekannte Werte in `goals`/`avoid`/`conditions`/`restrictions` werden beim Lesen übersprungen.
 
-**Medication**: `id, name, dose` („40 mg“), `schedule` („1-0-0“, „bei Bedarf“), `since` (yyyy-MM-dd, Stand/Beginn),
+**Medication**: `id, name, dose` („40 mg“), `schedule` („1-0-0“, „bei Bedarf“), `since` (yyyy-MM-dd, Therapiebeginn – leer lassen, wenn unbekannt; ein Angabedatum gehört in `source`),
 `source` (z. B. „Notaufnahmebrief 26.10.2026“), `active` (Bool, Standard true).
 
 ## 3. LabEntry (Laborwert)

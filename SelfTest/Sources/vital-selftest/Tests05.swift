@@ -343,8 +343,11 @@ func runTests05() {
         }
         check(rp.meals.allSatisfy { !$0.recipe.tags.contains(.highPurine) }, "Gicht \(day): keine purinreichen Gerichte")
     }
+    let cholProfile = PersonProfile(name: "Testperson C", conditions: [.hypercholesterolemia])
+    check(MealPlanner.focus(MealContext(profile: cholProfile, labs: ["ldl": LabEntry(date: "2026-01-01", key: "ldl", value: 90, refMax: 116)]))
+            .contains { $0.kind == .ldl }, "Erhöhtes Cholesterin als Erkrankung → Fett-Schwerpunkt auch bei gutem LDL unter Medikament")
     refluxProfile.medications = "Freitext-Hinweis"
-    check(refluxProfile.medicationsText.contains("Testmittel 40 mg 1-0-0 (seit/Stand 2026-10-26, Testbrief)") && refluxProfile.medicationsText.contains("Freitext-Hinweis"),
+    check(refluxProfile.medicationsText.contains("Testmittel 40 mg 1-0-0 (seit 2026-10-26, Testbrief)") && refluxProfile.medicationsText.contains("Freitext-Hinweis"),
           "Medikamentenliste mit Datum und Quelle als Text")
     let enc = JSONEncoder()
     enc.dateEncodingStrategy = .iso8601

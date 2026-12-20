@@ -67,6 +67,7 @@ public enum Allergen: String, Codable, CaseIterable, Sendable, Identifiable {
 /// Erkrankungen, die Essensplan, Schlaf und Training gezielt berücksichtigen (Laborwerte reichen dafür nicht).
 public enum HealthCondition: String, Codable, CaseIterable, Sendable, Identifiable {
     case reflux, gastritis, diverticulosis, fattyLiver, sleepApnea, atrialFibrillation, hypertension, gout, kidneyDisease, diabetes
+    case hypercholesterolemia
 
     public var id: String { rawValue }
 
@@ -82,6 +83,7 @@ public enum HealthCondition: String, Codable, CaseIterable, Sendable, Identifiab
         case .gout: return "Gicht"
         case .kidneyDisease: return "Nierenerkrankung"
         case .diabetes: return "Diabetes"
+        case .hypercholesterolemia: return "Erhöhtes Cholesterin"
         }
     }
 }
@@ -156,7 +158,7 @@ public struct MedicationEntry: Codable, Sendable, Identifiable, Equatable {
     public var text: String {
         var t = [name, dose, schedule].filter { !$0.isEmpty }.joined(separator: " ")
         var extra: [String] = []
-        if let since { extra.append("seit/Stand \(since)") }
+        if let since { extra.append("seit \(since)") }
         if !source.isEmpty { extra.append(source) }
         if !active { extra.append("abgesetzt") }
         if !extra.isEmpty { t += " (\(extra.joined(separator: ", ")))" }

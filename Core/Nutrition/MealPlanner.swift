@@ -235,6 +235,11 @@ public enum MealPlanner {
             out.append(MealFocus(kind: .sugar, because: HealthCondition.diabetes.label, action: "Wenig Zucker und Weißmehl, viele Ballaststoffe.",
                                  doctorHint: "Bei Diabetes-Medikamenten (v. a. Insulin, Sulfonylharnstoffe) Kohlenhydrat-Änderungen mit dem Arzt abstimmen."))
         }
+        if c.contains(.hypercholesterolemia) && !has.contains(.ldl) {
+            out.append(MealFocus(kind: .ldl, because: HealthCondition.hypercholesterolemia.label,
+                                 action: "Wenig gesättigte Fette (Butter, Wurst, Käse), mehr Hafer, Hülsenfrüchte, Nüsse, Fisch – auch wenn das LDL unter Medikamenten schon gut ist.",
+                                 doctorHint: nil))
+        }
         if c.contains(.atrialFibrillation) {
             out.append(MealFocus(kind: .atrialFibrillation, because: HealthCondition.atrialFibrillation.label,
                                  action: "Alkohol meiden, Koffein mäßig. Bei Gerinnungshemmern (z. B. Marcumar) Vitamin-K-Menge gleichmäßig halten.", doctorHint: nil))
