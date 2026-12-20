@@ -289,3 +289,26 @@ h1 { letter-spacing: -.3px; }
 /* Henda Web 1.6: Sync-Status */
 .sync-chip { display: inline-flex; align-items: center; gap: 6px; border: 0; background: none; padding: 4px 0; font-size: 12px; min-height: 28px; text-align: left; }
 .sync-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; flex: none; }
+
+/* Henda Web 1.6: interaktive Diagramme */
+.ichart { position: relative; }
+.ichart svg { display: block; touch-action: pan-y; user-select: none; -webkit-user-select: none; overflow: visible; }
+.ichart-read { min-height: 34px; color: var(--muted); margin-bottom: 4px; line-height: 1.35; }
+.ichart-read b { color: var(--text); }
+.ichart-zoom { display: flex; gap: 6px; margin-top: 6px; flex-wrap: wrap; }
+.ichart-zoom .btn { min-height: 34px; min-width: 40px; padding: 0 10px; font-size: 14px; }
+.ich-grid { stroke: rgba(255, 255, 255, .07); stroke-width: 1; }
+.ich-ax { fill: var(--muted); font-size: 9px; font-family: inherit; }
+.ich-band { fill: rgba(47, 214, 115, .10); stroke: rgba(47, 214, 115, .35); stroke-dasharray: 3 3; stroke-width: 1; }
+.ich-cross { stroke: #f4f4f5; stroke-width: 1; stroke-dasharray: 2 2; }
+.pchips { display: flex; gap: 8px; overflow-x: auto; padding: 2px 0 10px; scrollbar-width: none; }
+.pchips::-webkit-scrollbar { display: none; }
+.pchip { flex: none; border: 1px solid var(--stroke); background: var(--card); border-radius: 99px; padding: 0 14px; min-height: 36px; font-size: 14px; display: inline-flex; align-items: center; gap: 6px; }
+.pchip[aria-pressed="true"] { background: #f4f4f5; color: #070708; border-color: #f4f4f5; font-weight: 650; }
+.lab-row { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; padding: 10px 0; border-top: 1px solid var(--stroke); width: 100%; background: none; border-left: 0; border-right: 0; border-bottom: 0; text-align: left; }
+.lab-row:first-of-type { border-top: 0; }
+.lab-row .v { font-variant-numeric: tabular-nums; font-weight: 650; text-align: right; }
+.lab-row .s { grid-column: 1 / -1; display: flex; gap: 8px; flex-wrap: wrap; font-size: 12px; color: var(--muted); }
+.cmp { font-size: 12px; font-weight: 600; }
+.mealcard { border-top: 1px solid var(--stroke); padding-top: 10px; margin-top: 4px; }
+.why { font-size: 12px; color: var(--muted); margin-top: 4px; }

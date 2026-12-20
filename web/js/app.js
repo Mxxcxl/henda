@@ -15,6 +15,8 @@ import { CONFIG } from './config.js';
 import { authorizeUrl as pulsoidAuthorizeUrl, tokenFromRedirect } from './pulsoid.js';
 import * as PV from './plusview.js';
 import * as SU from './syncui.js';
+import * as PF from './profilview.js';
+import * as CH from './chart.js';
 
 // ---------- Hilfen ----------
 
@@ -1043,7 +1045,7 @@ const VIEWS = {
   heute: () => SU.statusChip() + Hx.viewHeute(S.settings, profile()),
   live: viewLive,
   stress: viewStress,
-  koerper: () => K.view(S.settings, PV.hub()),
+  koerper: () => K.view(S.settings, PF.chips() + PV.hub()),
   coach: viewCoach,
   mehr: viewMehr,
   // Unterseiten ohne eigenen Tab
@@ -1058,10 +1060,13 @@ const VIEWS = {
   wetter: PV.viewWetter,
   erfolge: PV.viewErfolge,
   schlaf: PV.viewSchlaf,
+  profil: PF.viewProfil,
+  labor: PF.viewLabor,
+  marker: PF.viewMarker,
 };
 const TAB_IDS = TABS.map((t) => t[0]);
-const PARENT = { atmen: 'stress', laufband: 'live', trends: 'heute', bericht: 'heute', training: 'koerper', player: 'koerper', kraft: 'koerper', ernaehrung: 'koerper', wetter: 'koerper', erfolge: 'koerper', schlaf: 'koerper' };
-const TAB_LABEL = Object.fromEntries(TABS.map((t) => [t[0], t[1]]));
+const PARENT = { ...PF.PARENTS, atmen: 'stress', laufband: 'live', trends: 'heute', bericht: 'heute', training: 'koerper', player: 'koerper', kraft: 'koerper', ernaehrung: 'koerper', wetter: 'koerper', erfolge: 'koerper', schlaf: 'koerper' };
+const TAB_LABEL = { ...Object.fromEntries(TABS.map((t) => [t[0], t[1]])), labor: 'Laborwerte', profil: 'Profile' };
 
 /** Feld im Hauptbereich, in dem gerade getippt wird (Text, Zahl, Auswahl), sonst null. */
 function focusedField() {
@@ -1091,7 +1096,8 @@ function render() {
   const main = $('#main');
   const keep = focusedField();
   const sub = !TAB_IDS.includes(S.view);
-  const backTo = sub ? (S.prevView && S.prevView !== S.view ? S.prevView : PARENT[S.view]) : null;
+  const up = PARENT[S.view];
+  const backTo = sub ? (up && !TAB_IDS.includes(up) ? up : S.prevView && S.prevView !== S.view ? S.prevView : up) : null;
   // Animation nur beim ersten Zeichnen nach einem Seitenwechsel (das Neuzeichnen direkt danach zählt mit).
   main.classList.toggle('enter', Date.now() - (S.enterAt || 0) < 120);
   main.innerHTML = (sub ? Hx.backButton(backTo, TAB_LABEL[backTo] || 'Zurück') : '') + VIEWS[S.view]();
@@ -1109,7 +1115,8 @@ function render() {
     }
   }
   $('#alert').innerHTML = S.alert ? `<div class="banner err" role="alert">${esc(S.alert)} <button class="btn" style="min-height:32px;margin-left:8px" data-act="alert-close">OK</button></div>` : '';
-  const active = sub ? PARENT[S.view] : S.view;
+  let active = S.view;
+  while (!TAB_IDS.includes(active) && PARENT[active]) active = PARENT[active];
   document.querySelectorAll('nav.tabs button').forEach((b) => b.setAttribute('aria-current', b.dataset.view === active ? 'page' : 'false'));
   if (S.view === 'coach') {
     const chat = $('#chat');
@@ -1453,6 +1460,7 @@ const actions = {
   ...Hx.actions,
   ...PV.actions,
   ...SU.actions,
+  ...PF.actions,
 };
 
 function bind() {
@@ -1467,6 +1475,12 @@ function bind() {
     render();
   });
   document.body.addEventListener('change', (ev) => {
+    const pf = ev.target.closest('[data-pf]');
+    if (pf) {
+      PF.onChange(pf);
+      if (pf.type === 'checkbox' || pf.tagName === 'SELECT' || pf.type === 'date') render();
+      return;
+    }
     const el = ev.target.closest('[data-set]');
     if (!el) return;
     const key = el.dataset.set;
@@ -1490,6 +1504,10 @@ function bind() {
         S.appleMsg = { ok: false, text: e.message };
       }
       render();
+      return;
+    }
+    if (el.dataset.import === 'labcsv' || el.dataset.import === 'profilefile') {
+      await PF.importFile(el.dataset.import, files[0]);
       return;
     }
     if (el.dataset.import === 'syncfile') {
@@ -1567,6 +1585,29 @@ function bind() {
   }
 }
 
+/** Das Profil „auf diesem Gerät“ speist weiter die bisherigen Einstellungen (Alter, Geschlecht, Größe, Gewicht). */
+function profileToSettings(p, key) {
+  if (!p.thisDevice) return;
+  const patch = {};
+  if (key === 'sex') patch.sex = p.sex;
+  if (key === 'heightCm' && p.heightCm) patch.heightCm = p.heightCm;
+  if (key === 'weightKg' && p.weightKg) patch.weightKg = p.weightKg;
+  if (key === 'birthDate') {
+    const d = /^(\d{4})-(\d{2})-(\d{2})$/.exec(p.birthDate || '');
+    if (d) {
+      const now = new Date();
+      let age = now.getFullYear() - Number(d[1]);
+      if (now.getMonth() + 1 < Number(d[2]) || (now.getMonth() + 1 === Number(d[2]) && now.getDate() < Number(d[3]))) age -= 1;
+      if (age > 0 && age < 120) patch.age = age;
+    }
+  }
+  if (Object.keys(patch).length) {
+    S.settings = store.settings.set(patch);
+    S.refCache = null;
+    S.restCache = null;
+  }
+}
+
 /** Nach einem Sync, der lokale Daten geändert hat: Zwischenstände neu laden. */
 function reloadFromStorage() {
   S.settings = store.settings.get();
@@ -1590,6 +1631,8 @@ function init() {
     settings: () => S.settings,
     log: (t) => log(t, '#F2F2F2'),
   });
+  PF.setup({ render, go, onProfileChange: profileToSettings, onSwitch: () => (S.refCache = null) });
+  CH.bind(document);
   SU.setup({ render: () => (userBusy() ? null : render()), onData: reloadFromStorage, clientId: googleClientId });
   bind();
   PV.bind();

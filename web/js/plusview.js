@@ -141,6 +141,7 @@ function ring(fraction, { size = 120, stroke = 10, label = '', sub = '', color =
 
 export function hub() {
   const tiles = [
+    ['labor', 'Laborwerte', 'Verlauf & Vergleich', 'pulse'],
     ['training', 'Training', 'Plan & Intervalle', 'run'],
     ['ernaehrung', 'Ernährung', 'Essen & Ziele', 'fork'],
     ['schlaf', 'Schlafwert', 'Nacht & Bedarf', 'moon'],
