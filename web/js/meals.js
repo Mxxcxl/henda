@@ -416,7 +416,45 @@ export function dayIndex(dayKey) {
   return Math.trunc(new Date(y, m - 1, d).getTime() / 1000 / 86400);
 }
 
-export function plan(ctx, dayKey, recipes = RECIPES) {
+const pad2 = (n) => String(n).padStart(2, '0');
+function keyOf(d) {
+  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+}
+/** Montag der Woche (lokal) zu einem Tag yyyy-MM-dd. */
+export function mondayOf(dayKey) {
+  const [y, m, d] = dayKey.split('-').map(Number);
+  const date = new Date(y, m - 1, d);
+  date.setDate(date.getDate() - ((date.getDay() + 6) % 7));
+  return keyOf(date);
+}
+function addDaysKey(dayKey, n) {
+  const [y, m, d] = dayKey.split('-').map(Number);
+  return keyOf(new Date(y, m - 1, d + n));
+}
+/** Schwerpunkte, bei denen Fisch (Omega-3, Vitamin D) etwa 2× pro Woche hilft. */
+const FISH_KINDS = ['ldl', 'hdl', 'triglycerides', 'vitaminD', 'omega3Gene'];
+
+/**
+ * Abwechslung über die Woche: gestern gegessen −3, in den letzten 3 Tagen −1,5, schon 2× diese Woche −5;
+ * etwa 2× Fisch pro Woche, wenn ein passender Schwerpunkt da ist (bei Reflux nur mittags).
+ */
+function variety(r, slot, dayNo, state, kinds) {
+  let d = 0;
+  const reasons = [];
+  const days = state.uses.get(r.id) || [];
+  if (days.includes(dayNo - 1)) d -= 3;
+  else if (days.some((x) => dayNo - x <= 3)) d -= 1.5;
+  if (days.length >= 2) d -= 5;
+  const fishWanted = FISH_KINDS.some((k) => kinds.has(k));
+  const fishSlot = kinds.has('reflux') ? slot === 'lunch' : slot === 'lunch' || slot === 'dinner';
+  if (fishWanted && fishSlot && r.source === 'fish' && state.fish < 2 && dayNo >= 1 && !state.fishDays.includes(dayNo - 1)) {
+    d += 2.5;
+    reasons.push('Fisch etwa 2× pro Woche (Omega-3, Vitamin D)');
+  }
+  return { d, reasons };
+}
+
+function planDay(ctx, dayKey, dayNo, state, recipes) {
   const focusList = focus(ctx);
   const target = targetKcal(ctx, focusList);
   const kinds = new Set(focusList.map((f) => f.kind));
@@ -442,21 +480,49 @@ export function plan(ctx, dayKey, recipes = RECIPES) {
     const slotKcal = target.kcal * shares(kinds)[slot];
     const scored = allowed
       .filter((r) => r.slots.includes(slot) && !used.has(r.id))
-      .map((r) => ({ recipe: r, ...score(r, slot, kinds, focusList, likes, ctx) }))
+      .map((r) => {
+        const base = score(r, slot, kinds, focusList, likes, ctx);
+        const v = variety(r, slot, dayNo, state, kinds);
+        return { recipe: r, score: base.score + v.d, reasons: [...base.reasons, ...v.reasons] };
+      })
       .sort((a, b) => (a.score === b.score ? (a.recipe.id < b.recipe.id ? -1 : 1) : b.score - a.score));
     if (!scored.length) return;
     const best = scored[0].score;
     const pool = [];
-    for (const c of scored) if (c.score >= best - 1.5 && pool.length < 6) pool.push(c);
+    for (const c of scored) if (c.score >= best - 2 && pool.length < 6) pool.push(c);
     const pick = pool[(((di + slotIndex * 3) % pool.length) + pool.length) % pool.length];
     used.add(pick.recipe.id);
     const portion = Math.round(clamp(slotKcal / pick.recipe.kcal, 0.75, 1.5) * 4) / 4;
     meals.push({ slot, recipe: pick.recipe, portion, reasons: pick.reasons, score: pick.score, kcal: pick.recipe.kcal * portion, protein: pick.recipe.protein * portion, carbs: pick.recipe.carbs * portion, fat: pick.recipe.fat * portion, fiber: pick.recipe.fiber * portion });
   });
+  for (const m of meals) {
+    state.uses.set(m.recipe.id, [...(state.uses.get(m.recipe.id) || []), dayNo]);
+    if (m.recipe.source === 'fish') {
+      state.fish++;
+      state.fishDays.push(dayNo);
+    }
+  }
   return {
     dayKey, targetKcal: target.kcal, kcalNote: target.note, focus: focusList, meals, excludedCount: excluded,
     totalKcal: meals.reduce((a, m) => a + m.kcal, 0), totalProtein: meals.reduce((a, m) => a + m.protein, 0), totalFiber: meals.reduce((a, m) => a + m.fiber, 0),
   };
+}
+
+/** Ganze Woche (Montag bis Sonntag) mit Abwechslung; gleiche Regeln wie MealPlanner.week in der App. */
+export function week(ctx, mondayKey, recipes = RECIPES) {
+  const state = { uses: new Map(), fish: 0, fishDays: [] };
+  const out = [];
+  for (let i = 0; i < 7; i++) out.push(planDay(ctx, addDaysKey(mondayKey, i), i, state, recipes));
+  return out;
+}
+
+/** Plan für einen Tag – Teil des Wochenplans dieser Woche (damit sich Gerichte nicht täglich wiederholen). */
+export function plan(ctx, dayKey, recipes = RECIPES) {
+  const monday = mondayOf(dayKey);
+  const [y1, m1, d1] = monday.split('-').map(Number);
+  const [y2, m2, d2] = dayKey.split('-').map(Number);
+  const n = Math.round((new Date(y2, m2 - 1, d2) - new Date(y1, m1 - 1, d1)) / 86400000);
+  return week(ctx, monday, recipes)[n];
 }
 
 /** Text für „Mit KI abwandeln“ (Gemini). */
