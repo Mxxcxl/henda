@@ -18,6 +18,7 @@ Nur synthetische Beispiele in diesem Dokument.
   "body": [ … BodyEntry … ],
   "dna": { … DNAImport … },
   "herkunft": { … Herkunft … },
+  "genbericht": { … DNA-Übersicht … },
   "notes": "Freitext für den Arzt"
 }
 ```
@@ -119,4 +120,18 @@ Ungültige Einträge fallen einzeln weg.
 | `places` | `[{name, lon, lat}]` – Punkte auf der Karte |
 | `parts` | `[{name, percent, plusMinus?, note}]` – Bausteine der Mischung |
 | `lines` | `[{side: father/mother, group, title, note, countries}]` – hier Stufe 4 besonders häufig … 1 selten |
+| `parents` | `[{name, side?, note, regions: [{name, percent}]}]` – höchstens zwei Elternteile (Web ab 1.7.2, iPhone ab 0.5.4). `side` = father/mother nur, wenn bekannt. Anteile an der ganzen eigenen DNA; `name` muss einer Region aus `regions` entsprechen |
 | `facts` | `[{from: both/mother/father, title, value, note, sure: high/medium/low}]` |
+
+## DNA-Übersicht (`genbericht`, iPhone ab 0.5.4; im Web noch nicht)
+
+Fertiger Bericht für die Seite „DNA-Übersicht“. Henda rechnet nichts. iPhone: `GeneReport` in
+`Core/Body/GeneReport.swift`, gespeichert in der Körper-Datei des Profils. Ungültige Einträge fallen einzeln weg.
+
+| Feld | Inhalt |
+|---|---|
+| `date`, `source`, `headline`, `summary`, `limits` | Text; `limits` sagt, wie genau der Bericht ist |
+| `sections` | `[{title, intro?, compare?, scale?, items?, note?}]` – der erste Abschnitt ist aufgeklappt |
+| `compare` | `[{label, count, of}]` – „23 von 100“ als Punkte-Bild, `of` höchstens 1000 |
+| `scale` | `[{name, value}]` – Lage in Standardabweichungen (−3 … 3): ab 1 „höher“, ab −1 „niedriger“ |
+| `items` | `[{title, text?, tag?, status?: high/watch/good}]` – `tag` z. B. „gut belegt“ |

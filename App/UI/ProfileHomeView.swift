@@ -49,6 +49,7 @@ struct ProfileHomeView: View {
         case .genes: return "Gen-Daten"
         case .dnaPlan: return "DNA-Plan"
         case .origin: return "Herkunft als Karte"
+        case .geneReport: return "DNA-Übersicht"
         case .mealPlan: return "Essensplan"
         case .askAI: return "KI fragen · persönlicher Verlauf"
         case .sleep, .sleepNight: return route == .sleep ? "Schlaf" : "Schlaf im Detail"

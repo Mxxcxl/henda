@@ -23,7 +23,10 @@ struct VitalCockpitApp: App {
                         model.handleDeepLink(url)
                     }
                 }
-                .task { model.prepareScreenshotDemoIfRequested() }
+                .task {
+                    model.prepareScreenshotDemoIfRequested()
+                    await model.importDeliveredFiles()
+                }
                 .onChange(of: scenePhase) { _, phase in
                     switch phase {
                     case .background:

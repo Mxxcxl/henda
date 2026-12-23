@@ -335,4 +335,6 @@ h1 { letter-spacing: -.3px; }
 .oleg { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--muted); }
 .oleg span { display: inline-flex; align-items: center; gap: 6px; } .oleg i { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
 .oinfo { min-height: 44px; line-height: 1.4; }
+.osplit { display: flex; gap: 2px; height: 10px; border-radius: 5px; overflow: hidden; } .osplit i { min-width: 3px; }
+.odot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 8px; }
 .opart { display: flex; flex-direction: column; gap: 6px; } .ofact { border-top: 1px solid var(--stroke); padding-top: 10px; } .ofact:first-of-type { border-top: 0; padding-top: 0; }

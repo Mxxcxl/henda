@@ -8,7 +8,7 @@ enum BodyRoute: Hashable {
     case heart, sleep, dnaPlan, training, nutrition
     case weather, achievements, share
     // Henda 0.5
-    case profiles, labMarker(String), sleepNight, sleepPlan, hendaAge, mealPlan, askAI, summaries, documents, origin
+    case profiles, labMarker(String), sleepNight, sleepPlan, hendaAge, mealPlan, askAI, summaries, documents, origin, geneReport
 
     /// Kurzname für Deep-Links (henda://koerper/<slug> oder henda://<slug>).
     var slug: String {
@@ -36,11 +36,12 @@ enum BodyRoute: Hashable {
         case .summaries: return "rueckblick"
         case .documents: return "dokumente"
         case .origin: return "herkunft"
+        case .geneReport: return "dna-uebersicht"
         }
     }
 
     static let simple: [BodyRoute] = [.trends, .doctor, .genes, .labs, .measurements, .heart, .sleep, .dnaPlan, .training, .nutrition,
-                                      .weather, .achievements, .share, .profiles, .sleepNight, .sleepPlan, .hendaAge, .mealPlan, .askAI, .summaries, .documents, .origin]
+                                      .weather, .achievements, .share, .profiles, .sleepNight, .sleepPlan, .hendaAge, .mealPlan, .askAI, .summaries, .documents, .origin, .geneReport]
 
     init?(slug: String) {
         let s = slug.lowercased()
@@ -81,6 +82,7 @@ extension BodyRoute {
         case .summaries: PeriodSummaryView()
         case .documents: ProfileDocumentsView()
         case .origin: OriginView()
+        case .geneReport: GeneReportView()
         }
     }
 }
@@ -225,6 +227,7 @@ struct BodyView: View {
             (.documents, model.loc("Originalbefunde", "Original reports"), model.loc("Alle Dokumente dieses Profils", "All documents for this profile"), "doc.text.magnifyingglass"),
             (.labs, model.loc("Laborverlauf", "Lab history"), model.loc("Werte über Jahre", "Values over years"), "chart.line.uptrend.xyaxis"),
             (.origin, model.loc("Herkunft", "Origins"), model.loc("Karte, Vater, Mutter", "Map, father, mother"), "globe.europe.africa.fill"),
+            (.geneReport, model.loc("DNA-Übersicht", "DNA overview"), model.loc("Risiken, Medikamente", "Risks, medication"), "list.clipboard.fill"),
             (.mealPlan, model.loc("Essensplan", "Meal plan"), model.loc("Passend zu den Werten", "Fits your labs"), "takeoutbag.and.cup.and.straw.fill"),
             (.askAI, model.loc("KI fragen", "Ask AI"), model.loc("Mit allen Daten", "With all data"), "sparkles"),
             (.hendaAge, model.loc("Henda-Alter", "Henda age"), model.loc("Schätzung, 9 Werte", "Estimate, 9 factors"), "hourglass"),
@@ -473,6 +476,12 @@ struct BodyView: View {
     private var genesCard: some View {
         SectionCard(model.loc("Gene", "Genes")) {
             VStack(alignment: .leading, spacing: 12) {
+                if model.bodyFile.genbericht != nil {
+                    NavigationLink(value: BodyRoute.geneReport) {
+                        Label(model.loc("DNA-Übersicht öffnen", "Open DNA overview"), systemImage: "list.clipboard.fill")
+                            .font(.subheadline.weight(.semibold))
+                    }
+                }
                 if let dna = model.bodyFile.dna {
                     let findings = model.dnaFindings
                     let attention = findings.filter { $0.flag == .attention }

@@ -11,6 +11,10 @@
 # Einstellungen → Datenschutz & Sicherheit → Entwicklermodus an.
 # Nach 7 Tagen läuft die App ab (kostenlose Apple-ID): einfach diesen Befehl erneut starten –
 # deine Daten bleiben erhalten.
+#
+# Eigene Daten gleich mitgeben: Profil-Dateien (*.json) und Befunde (*.pdf) in den Ordner „henda-import“ NEBEN diesem Ordner legen.
+# Sie liegen damit nie in diesem öffentlichen Repo. Henda liest sie beim Start ein; auf dem Mac wandern sie
+# danach nach „henda-import/gesendet“.
 set -euo pipefail
 export PATH="$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"
 cd "$(dirname "$0")/.."
@@ -43,7 +47,12 @@ TEAM=""
 if [ -d .git ]; then
   if [ -z "$(git status --porcelain --untracked-files=no)" ]; then
     say "Hole den neuesten Stand …"
+    before="$(git rev-parse HEAD)"
     git pull --ff-only || echo "Hinweis: git pull ging nicht – baue den vorhandenen Stand."
+    # Kam eine neue Fassung dieses Skripts mit, damit weitermachen (höchstens einmal).
+    if [ "$before" != "$(git rev-parse HEAD)" ] && [ -z "${HENDA_NEUSTART:-}" ]; then
+      HENDA_NEUSTART=1 exec Tools/iphone.sh
+    fi
   else
     echo "Hinweis: lokale Änderungen vorhanden – kein git pull, baue den vorhandenen Stand."
   fi
@@ -148,11 +157,53 @@ ACTUAL_BUNDLE_ID="$(plutil -extract CFBundleIdentifier raw -o - "$APP/Info.plist
 # 4. Installieren und starten.
 say "Installiere auf $NAME …"
 xcrun devicectl device install app --device "$UDID" "$APP" || fail "Installation fehlgeschlagen. iPhone entsperren und Entwicklermodus prüfen."
+
+# 5. Eigene Profil-Dateien direkt in die App legen.
+IMPORT_DIR="${HENDA_IMPORT:-$(cd .. && pwd)/henda-import}"
+DELIVERED=0
+for file in "$IMPORT_DIR"/*.json "$IMPORT_DIR"/*.pdf; do
+  [ -f "$file" ] || continue
+  [ "$DELIVERED" -gt 0 ] || say "Lege deine Dateien in die App …"
+  name="$(basename "$file")"
+  if xcrun devicectl device copy to --device "$UDID" --domain-type appDataContainer --domain-identifier "$BUNDLE_ID" \
+    --source "$file" --destination "Documents/henda-import-$name" >/dev/null; then
+    DELIVERED=$((DELIVERED + 1))
+    mkdir -p "$IMPORT_DIR/gesendet"
+    mv "$file" "$IMPORT_DIR/gesendet/$name"
+    echo "Übertragen: $name"
+  else
+    echo "Hinweis: $name ließ sich nicht übertragen. iPhone entsperren und erneut starten."
+  fi
+done
+
 say "Starte Henda …"
+STARTED=1
 if ! xcrun devicectl device process launch --device "$UDID" "$BUNDLE_ID" >/dev/null 2>&1; then
+  STARTED=0
   echo "Start ging nicht automatisch. Beim allerersten Mal auf dem iPhone:"
   echo "  Einstellungen → Allgemein → VPN & Geräteverwaltung → deinem Entwicklerprofil vertrauen,"
   echo "  dann Henda antippen."
+fi
+
+if [ "$DELIVERED" -gt 0 ] && [ "$STARTED" = "1" ]; then
+  # Henda löscht jede Datei nach dem Einlesen. Danach den neuen Stand sichern.
+  say "Prüfe das Einlesen …"
+  for _ in 1 2 3 4 5 6; do
+    sleep 4
+    xcrun devicectl device info files --device "$UDID" --domain-type appDataContainer --domain-identifier "$BUNDLE_ID" \
+      --subdirectory Documents > "$TMPDIR_HENDA/files.txt" 2>/dev/null || { echo "?" > "$TMPDIR_HENDA/files.txt"; break; }
+    grep -q 'henda-import-' "$TMPDIR_HENDA/files.txt" || break
+  done
+  if grep -Eq 'henda-import-|^[?]$' "$TMPDIR_HENDA/files.txt"; then
+    echo "Noch nicht bestätigt. iPhone entsperren und Henda öffnen, dann liest es die Daten ein."
+  else
+    echo "Eingelesen."
+  fi
+  xcrun devicectl device copy from --device "$UDID" --domain-type appDataContainer --domain-identifier "$BUNDLE_ID" \
+    --source 'Library/Application Support/VitalCockpit' --destination "build/backups/iphone-$(date +%Y%m%d-%H%M%S)-nach-import" >/dev/null \
+    || echo "Hinweis: Sicherung nach dem Einlesen ging nicht."
+elif [ "$DELIVERED" -gt 0 ]; then
+  echo "Deine Daten liegen schon in der App. Sie werden beim nächsten Öffnen eingelesen."
 fi
 
 printf '\n\033[32m✓ Fertig.\033[0m Henda ist auf %s%s.\n' "$NAME" "$([ "$HEALTH" = "1" ] && echo " (mit Apple Health)" || echo " (ohne Apple Health)")"

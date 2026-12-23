@@ -6,6 +6,7 @@ struct OriginView: View {
     @Environment(AppModel.self) private var model
     @State private var layer: OriginLayer?
     @State private var selected: String?
+    @State private var parent: String?
     @State private var wide = false
     @State private var confirmRemove = false
 
@@ -30,6 +31,7 @@ struct OriginView: View {
         .onChange(of: model.activeProfileID) { _, _ in
             layer = nil
             selected = nil
+            parent = nil
             wide = false
         }
         .confirmationDialog(model.loc("Herkunft von diesem iPhone entfernen?", "Remove origins from this iPhone?"), isPresented: $confirmRemove, titleVisibility: .visible) {
@@ -62,6 +64,7 @@ struct OriginView: View {
             SectionCard { Text(data.summary).font(.subheadline).fixedSize(horizontal: false, vertical: true) }
         }
         if !data.regions.isEmpty { regionsCard(data) }
+        if !data.parents.isEmpty { parentsCard(data, proxy: proxy) }
         if !data.parts.isEmpty { partsCard(data) }
         ForEach(data.lines) { line in lineCard(line, proxy: proxy) }
         ForEach(OriginData.Parent.allCases, id: \.self) { parent in
@@ -88,6 +91,8 @@ struct OriginView: View {
 
     private func mapCard(_ data: OriginData, layers: [OriginLayer], current: OriginLayer) -> some View {
         let countries = current.countries(in: data)
+        let half = current == .regions ? parent.flatMap { name in data.parents.first { $0.name == name }?.name } : nil
+        let regions = current == .regions ? data.shown(for: half) : []
         return SectionCard {
             VStack(alignment: .leading, spacing: 12) {
                 if !data.headline.isEmpty {
@@ -101,7 +106,14 @@ struct OriginView: View {
                     }
                     .pickerStyle(.segmented)
                 }
-                OriginMap(data: data, layer: current, countries: countries, selected: selected, wide: wide) { hit in
+                if current == .regions, !data.parents.isEmpty {
+                    Picker(model.loc("Regionen von", "Regions from"), selection: Binding(get: { half }, set: { parent = $0; selected = nil })) {
+                        Text(model.loc("Beide", "Both")).tag(String?.none)
+                        ForEach(data.parents) { Text($0.name).tag(String?.some($0.name)) }
+                    }
+                    .pickerStyle(.segmented)
+                }
+                OriginMap(data: data, layer: current, countries: countries, regions: regions, selected: selected, wide: wide) { hit in
                     selected = selected == hit ? nil : hit
                 }
                 .overlay(alignment: .bottomTrailing) {
@@ -115,8 +127,8 @@ struct OriginView: View {
                         .padding(8)
                 }
                 if current != .regions { legend(current) }
-                info(data, current: current, countries: countries)
-                chips(data, current: current, countries: countries)
+                info(regions, current: current, countries: countries)
+                chips(regions, current: current, countries: countries)
             }
         }
     }
@@ -135,9 +147,9 @@ struct OriginView: View {
     }
 
     @ViewBuilder
-    private func info(_ data: OriginData, current: OriginLayer, countries: [OriginData.Country]) -> some View {
+    private func info(_ regions: [OriginData.Shown], current: OriginLayer, countries: [OriginData.Country]) -> some View {
         VStack(alignment: .leading, spacing: 3) {
-            if current == .regions, let region = data.regions.first(where: { $0.name == selected }) {
+            if current == .regions, let region = regions.first(where: { $0.id == selected })?.region {
                 Text("**\(region.name)** · \(OriginFormat.percent(region.percent))")
                 if let note = region.note, !note.isEmpty { Text(note).font(.footnote).foregroundStyle(Theme.textSecondary) }
             } else if let country = countries.first(where: { $0.code == selected }) {
@@ -154,9 +166,9 @@ struct OriginView: View {
         .frame(maxWidth: .infinity, minHeight: 40, alignment: .topLeading)
     }
 
-    private func chips(_ data: OriginData, current: OriginLayer, countries: [OriginData.Country]) -> some View {
+    private func chips(_ regions: [OriginData.Shown], current: OriginLayer, countries: [OriginData.Country]) -> some View {
         let items: [(id: String, title: String)] = current == .regions
-            ? data.regions.map { ($0.name, $0.name) }
+            ? regions.map { ($0.id, $0.id) }
             : countries.map { ($0.code, OriginFormat.country($0.code)) }
         return ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
@@ -227,6 +239,71 @@ struct OriginView: View {
 
     // MARK: - Eltern
 
+    private func parentsCard(_ data: OriginData, proxy: ScrollViewProxy) -> some View {
+        SectionCard(model.loc("Nach Eltern getrennt", "Split by parent")) {
+            VStack(alignment: .leading, spacing: 18) {
+                ForEach(data.parents) { half in
+                    halfRow(half, shown: data.shown(for: half.name).sorted { $0.region.percent > $1.region.percent }) {
+                        layer = .regions
+                        parent = half.name
+                        selected = nil
+                        withAnimation { proxy.scrollTo("karte", anchor: .top) }
+                    }
+                }
+                Text(model.loc("Anteile an deiner ganzen DNA. Jeder Elternteil gibt etwa die Hälfte.", "Shares of your whole DNA. Each parent gives about half."))
+                    .font(.caption2)
+                    .foregroundStyle(Theme.textSecondary)
+            }
+            .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private func halfRow(_ half: OriginData.Half, shown: [OriginData.Shown], onMap: @escaping () -> Void) -> some View {
+        let sum = max(0.1, shown.reduce(0) { $0 + $1.region.percent })
+        let side: String
+        switch half.side {
+        case .father: side = model.loc("Vater", "Father")
+        case .mother: side = model.loc("Mutter", "Mother")
+        case nil: side = model.loc("Vater oder Mutter: unklar", "Father or mother: unknown")
+        }
+        return VStack(alignment: .leading, spacing: 6) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(half.name).font(.subheadline.weight(.semibold))
+                Spacer(minLength: 8)
+                Text(side).font(.caption2).foregroundStyle(Theme.textSecondary)
+            }
+            GeometryReader { geo in
+                let free = max(0, geo.size.width - 2 * CGFloat(max(0, shown.count - 1)))
+                HStack(spacing: 2) {
+                    ForEach(shown) { item in
+                        Rectangle()
+                            .fill(OriginLayer.regionColor(item.index))
+                            .frame(width: free * CGFloat(item.region.percent / sum))
+                    }
+                }
+            }
+            .frame(height: 10)
+            .clipShape(Capsule())
+            .accessibilityHidden(true)
+            ForEach(shown) { item in
+                HStack(spacing: 8) {
+                    Circle().fill(OriginLayer.regionColor(item.index)).frame(width: 9, height: 9)
+                    Text(item.region.name)
+                    Spacer(minLength: 8)
+                    Text(OriginFormat.percent(item.region.percent)).monospacedDigit()
+                }
+                .font(.footnote)
+                .accessibilityElement(children: .combine)
+            }
+            if let note = half.note, !note.isEmpty {
+                Text(note).font(.footnote).foregroundStyle(Theme.textSecondary)
+            }
+            Button(model.loc("Auf der Karte", "On the map"), action: onMap)
+                .buttonStyle(GhostButtonStyle(compact: true))
+                .padding(.top, 2)
+        }
+    }
+
     private func lineCard(_ line: OriginData.Line, proxy: ScrollViewProxy) -> some View {
         SectionCard(line.side == .father ? model.loc("Vaterlinie", "Father's line") : model.loc("Mutterlinie", "Mother's line")) {
             VStack(alignment: .leading, spacing: 6) {
@@ -288,7 +365,7 @@ enum OriginFormat {
     static func number(_ value: Double) -> String {
         value == value.rounded() ? String(Int(value)) : String(format: "%.1f", value)
     }
-    static func percent(_ value: Double) -> String { number(value) + " %" }
+    static func percent(_ value: Double) -> String { (value > 0 && value < 1 ? "< 1" : number(value)) + " %" }
     static func country(_ code: String) -> String {
         Locale(identifier: Fmt.language.localeIdentifier).localizedString(forRegionCode: code) ?? code
     }
@@ -361,6 +438,7 @@ private struct OriginMap: View {
     let data: OriginData
     let layer: OriginLayer
     let countries: [OriginData.Country]
+    let regions: [OriginData.Shown]
     let selected: String?
     let wide: Bool
     let onTap: (String) -> Void
@@ -393,7 +471,7 @@ private struct OriginMap: View {
 
     private var accessibilityText: String {
         let names = layer == .regions
-            ? data.regions.map { "\($0.name) \(OriginFormat.percent($0.percent))" }
+            ? regions.map { "\($0.region.name) \(OriginFormat.percent($0.region.percent))" }
             : countries.map { OriginFormat.country($0.code) }
         return (Fmt.language == .de ? "Karte: " : "Map: ") + names.joined(separator: ", ")
     }
@@ -401,7 +479,7 @@ private struct OriginMap: View {
     private func hit(_ p: CGPoint) -> String? {
         if layer == .regions {
             // Kleinste Fläche zuerst, damit überdeckte Regionen erreichbar bleiben.
-            return data.regions.sorted { $0.width * $0.height < $1.width * $1.height }
+            return regions.map(\.region).sorted { $0.width * $0.height < $1.width * $1.height }
                 .first { OriginPaths.region($0).contains(p) }?.name
         }
         return countries.first { OriginPaths.country($0.code)?.contains(p, eoFill: true) ?? false }?.code
@@ -435,7 +513,7 @@ private struct OriginMap: View {
         func point(_ p: WorldMap.Point) -> CGPoint { CGPoint(x: p.x, y: p.y).applying(transform) }
 
         if layer == .regions {
-            let areas = data.regions.enumerated().map { (index: $0.offset, region: $0.element, path: OriginPaths.region($0.element).applying(transform)) }
+            let areas = regions.map { (index: $0.index, region: $0.region, path: OriginPaths.region($0.region).applying(transform)) }
             for area in areas.sorted(by: { $0.region.width * $0.region.height > $1.region.width * $1.region.height }) {
                 let color = OriginLayer.regionColor(area.index)
                 let on = area.region.name == selected

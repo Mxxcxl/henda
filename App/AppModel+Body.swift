@@ -170,6 +170,11 @@ extension AppModel {
         bodyFile = bodyStore.file
     }
 
+    func removeGeneReport() {
+        bodyStore.setGeneReport(nil)
+        bodyFile = bodyStore.file
+    }
+
     func setDoctorNotes(_ text: String) {
         bodyStore.setNotes(text)
         bodyFile = bodyStore.file
@@ -258,7 +263,7 @@ struct ShareProfile: Transferable {
     static var transferRepresentation: some TransferRepresentation {
         DataRepresentation(exportedContentType: .json) { item in
             ProfileBundle(profile: item.profile, labs: item.body.labs, body: item.body.body,
-                          dna: item.body.dna, herkunft: item.body.herkunft, notes: item.body.notes.isEmpty ? nil : item.body.notes).encoded()
+                          dna: item.body.dna, herkunft: item.body.herkunft, genbericht: item.body.genbericht, notes: item.body.notes.isEmpty ? nil : item.body.notes).encoded()
         }.suggestedFileName { $0.fileName }
     }
 }

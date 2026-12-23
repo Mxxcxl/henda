@@ -24,6 +24,18 @@ public enum DemoBody {
         return content
     }
 
+    // MARK: - DNA-Übersicht (erfunden, nur für Demo und Bildschirmfotos)
+
+    static var demoGeneReport: GeneReport? {
+        let json = #"""
+        {"date":"2026-01-02","source":"Demo, erfunden","headline":"Beispiel-Bericht (Demo)","summary":"Erfundenes Beispiel, keine echte Person.","limits":"Erfundenes Beispiel.",
+         "sections":[{"title":"Das Wichtigste","items":[{"title":"Beispiel A: erhöht","text":"Demo-Text.","tag":"gut belegt","status":"high"},{"title":"Beispiel B: beachten","text":"Demo-Text.","status":"watch"},{"title":"Beispiel C: gut","text":"Demo-Text.","status":"good"}]},
+                     {"title":"Vergleich","intro":"Demo-Text.","compare":[{"label":"Beispielgruppe 1","count":12,"of":100},{"label":"Beispielgruppe 2","count":30,"of":100},{"label":"Seltenes Beispiel","count":4,"of":1000}]},
+                     {"title":"Tendenzen","scale":[{"name":"Beispiel höher","value":1.8},{"name":"Beispiel normal","value":0.2},{"name":"Beispiel niedriger","value":-2.1}],"note":"Demo-Text."}]}
+        """#
+        return try? JSONDecoder().decode(GeneReport.self, from: Data(json.utf8))
+    }
+
     // MARK: - Herkunft (erfunden, nur für Demo und Bildschirmfotos)
 
     static var demoOrigin: OriginData? {
@@ -37,6 +49,8 @@ public enum DemoBody {
          "countries":[{"code":"PT","level":4,"note":"Demo-Text."},{"code":"ES","level":3},{"code":"IT","level":2},{"code":"FR","level":2},{"code":"MA","level":1}],
          "places":[{"name":"Lissabon","lon":-9.14,"lat":38.72}],
          "parts":[{"name":"Baustein A","percent":60,"plusMinus":4,"note":"Demo-Text."},{"name":"Baustein B","percent":40}],
+         "parents":[{"name":"Elternteil 1","note":"Demo-Text.","regions":[{"name":"Portugal","percent":46},{"name":"Bretagne","percent":4}]},
+                    {"name":"Elternteil 2","regions":[{"name":"Zentralspanien","percent":25},{"name":"Norditalien","percent":16},{"name":"Portugal","percent":9}]}],
          "lines":[{"side":"father","group":"X1","title":"Demo-Linie","note":"Demo-Text.","countries":[{"code":"ES","level":4},{"code":"FR","level":2}]},
                   {"side":"mother","group":"Z9","note":"Demo-Text.","countries":[{"code":"IT","level":4},{"code":"PT","level":2}]}],
          "facts":[{"from":"both","title":"Beispiel","value":"Von beiden Eltern.","note":"Demo-Text.","sure":"high"},{"from":"mother","title":"Beispiel","value":"Von der Mutter.","sure":"medium"},{"from":"father","title":"Beispiel","value":"Vom Vater.","sure":"low"}]}
@@ -93,7 +107,7 @@ public enum DemoBody {
             BodyEntry(id: "demo-pb\(i)", date: DayKey.addDays(today, -90 * (3 - i)), weight: 88.5 - Double(i) * 0.8,
                       systolic: 142 - Double(i) * 3, diastolic: 88 - Double(i))
         }
-        return ProfileBundle(profile: profile, labs: labs, body: body, herkunft: demoOrigin, notes: "Demo-Notiz: Werte sind erfunden.")
+        return ProfileBundle(profile: profile, labs: labs, body: body, herkunft: demoOrigin, genbericht: demoGeneReport, notes: "Demo-Notiz: Werte sind erfunden.")
     }
 }
 

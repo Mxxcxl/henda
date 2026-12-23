@@ -6,6 +6,15 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+### Herkunft nach Eltern getrennt, Daten direkt vom Mac (Web 1.7.2 und iPhone 0.5.4)
+
+- Die Regionen lassen sich nach Elternteil umschalten; eine neue Karte zeigt, wer welche Region beigetragen hat.
+  Neues Feld `parents` in `herkunft`. Ob Vater oder Mutter, bleibt offen, solange es nicht bekannt ist.
+- Neue Seite „DNA-Übersicht“ (iPhone): fertiger Bericht aus der Profil-Datei (Feld `genbericht`) mit Abschnitten zum
+  Aufklappen, Punkte-Bildern und Tendenzen. Als Schätzung gekennzeichnet, pro Person entfernbar.
+- `Tools/iphone.sh` überträgt Profil-Dateien und PDFs aus dem Ordner „henda-import“ (neben dem Repo, nie darin) direkt in die
+  App. Henda liest sie beim Start einmal ein und löscht die Kopie auf dem iPhone.
+
 ### Schlaf als eigener Tab (Web 1.7.1 und iPhone 0.5.3)
 
 - „Schlaf“ steht jetzt direkt in der unteren Leiste; Schlafdetails und Schlafplaner führen dorthin zurück.

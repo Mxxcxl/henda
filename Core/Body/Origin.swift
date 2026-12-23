@@ -15,6 +15,7 @@ public struct OriginData: Codable, Sendable, Equatable {
     public var parts: [Part] = []
     public var lines: [Line] = []
     public var facts: [Fact] = []
+    public var parents: [Half] = []
 
     /// Heutige Region mit Anteil; die Fläche ist eine grobe Ellipse (Mitte in Grad, Maße in Längengraden).
     public struct Region: Codable, Sendable, Equatable, Identifiable {
@@ -86,6 +87,30 @@ public struct OriginData: Codable, Sendable, Equatable {
         }
     }
 
+    /// Was ein Elternteil beigetragen hat. `side` fehlt, solange offen ist, ob es Vater oder Mutter ist.
+    /// Anteile beziehen sich auf die ganze eigene DNA; Fläche und Farbe stehen bei der gleichnamigen Region.
+    public struct Half: Codable, Sendable, Equatable, Identifiable {
+        public struct Share: Codable, Sendable, Equatable, Identifiable {
+            public var name: String
+            public var percent: Double
+            public var id: String { name }
+        }
+
+        public var name: String
+        public var side: Side?
+        public var note: String?
+        public var regions: [Share]
+        public var id: String { name }
+
+        public init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            name = try c.decode(String.self, forKey: .name)
+            side = try? c.decode(Side.self, forKey: .side)
+            note = try? c.decode(String.self, forKey: .note)
+            regions = c.lossyList(Share.self, forKey: .regions).filter { $0.percent > 0 && $0.percent <= 100 }.sorted { $0.percent > $1.percent }
+        }
+    }
+
     public enum Parent: String, Codable, Sendable, CaseIterable { case both, mother, father }
     public enum Certainty: String, Codable, Sendable { case high, medium, low }
 
@@ -117,7 +142,7 @@ public struct OriginData: Codable, Sendable, Equatable {
 
     public init() {}
 
-    enum CodingKeys: String, CodingKey { case date, source, headline, summary, limits, regions, countries, places, parts, lines, facts }
+    enum CodingKeys: String, CodingKey { case date, source, headline, summary, limits, regions, countries, places, parts, lines, facts, parents }
 
     /// Tolerant: kaputte oder unbekannte Einträge fallen einzeln weg.
     public init(from decoder: Decoder) throws {
@@ -136,6 +161,14 @@ public struct OriginData: Codable, Sendable, Equatable {
         var sides = Set<String>()
         lines = c.lossyList(Line.self, forKey: .lines).filter { !$0.group.isEmpty && sides.insert($0.id).inserted }
         facts = c.lossyList(Fact.self, forKey: .facts).filter { !$0.title.isEmpty }
+        let known = Set(regions.map(\.name))
+        var names = Set<String>()
+        parents = c.lossyList(Half.self, forKey: .parents).prefix(2).map { half in
+            var half = half
+            half.regions.removeAll { !known.contains($0.name) }
+            return half
+        }
+        .filter { !$0.name.isEmpty && !$0.regions.isEmpty && names.insert($0.name).inserted }
     }
 
     static func clean(_ list: [Country]) -> [Country] {
@@ -148,14 +181,33 @@ public struct OriginData: Codable, Sendable, Equatable {
     public var isEmpty: Bool { regions.isEmpty && countries.isEmpty && parts.isEmpty && lines.isEmpty && facts.isEmpty }
 
     public func line(_ side: Side) -> Line? { lines.first { $0.side == side } }
+
+    /// Region mit fester Farbnummer; mit Elternteil nur dessen Regionen und Anteile.
+    public struct Shown: Sendable, Equatable, Identifiable {
+        public var index: Int
+        public var region: Region
+        public var id: String { region.name }
+    }
+
+    public func shown(for parent: String?) -> [Shown] {
+        let all = regions.enumerated().map { Shown(index: $0.offset, region: $0.element) }
+        guard let half = parents.first(where: { $0.name == parent }) else { return all }
+        return all.compactMap { item in
+            guard let share = half.regions.first(where: { $0.name == item.region.name }) else { return nil }
+            var item = item
+            item.region.percent = share.percent
+            return item
+        }
+    }
 }
 
-private struct Lossy<T: Decodable>: Decodable {
+struct Lossy<T: Decodable>: Decodable {
     let value: T?
     init(from decoder: Decoder) throws { value = try? T(from: decoder) }
 }
 
-private extension KeyedDecodingContainer {
+extension KeyedDecodingContainer {
+    /// Liste lesen, einzelne kaputte Einträge überspringen.
     func lossyList<T: Decodable>(_ type: T.Type, forKey key: Key) -> [T] {
         ((try? decode([Lossy<T>].self, forKey: key)) ?? []).compactMap(\.value)
     }

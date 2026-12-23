@@ -9,6 +9,7 @@
 //   places:    [{name, lon, lat}],
 //   parts:     [{name, percent, plusMinus?, note}],
 //   lines:     [{side: 'father'|'mother', group, title, note, countries: [{code, level, note}]}],
+//   parents:   [{name, side?: 'father'|'mother', note, regions: [{name, percent}]}], // welcher Elternteil welche Region gab
 //   facts:     [{from: 'both'|'mother'|'father', title, value, note, sure: 'high'|'medium'|'low'}],
 // }
 
@@ -20,7 +21,7 @@ const str = (v, max = 600) => (typeof v === 'string' ? v.trim().slice(0, max) : 
 const list = (v, max = 60) => (Array.isArray(v) ? v.filter(isObj).slice(0, max) : []);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const dateDE = (k) => (/^\d{4}-\d{2}-\d{2}$/.test(k || '') ? `${k.slice(8, 10)}.${k.slice(5, 7)}.${k.slice(0, 4)}` : '');
-const de = (n, d = 0) => n.toLocaleString('de-DE', { minimumFractionDigits: 0, maximumFractionDigits: d });
+const de = (n, d = 0) => (n > 0 && n < 1 && !d ? '< 1' : n.toLocaleString('de-DE', { minimumFractionDigits: 0, maximumFractionDigits: d }));
 
 export const LEVELS = { 4: 'am ähnlichsten', 3: 'sehr ähnlich', 2: 'verwandt', 1: 'kleine, alte Spur' };
 export const LINE_LEVELS = { 4: 'besonders häufig', 3: 'häufig', 2: 'kommt vor', 1: 'selten' };
@@ -66,6 +67,13 @@ export function normalizeOrigin(o) {
     }).filter((l) => l && (l.group || l.title)),
     facts: list(o.facts).map((f) => ({ from: f.from in FROM ? f.from : 'both', title: str(f.title, 80), value: str(f.value, 80), note: str(f.note), sure: f.sure in SURE ? f.sure : 'low' })).filter((f) => f.title),
   };
+  // Höchstens zwei Elternteile; nur Regionen, die es oben auch gibt (dort stehen Fläche und Farbe).
+  const seen = new Set();
+  out.parents = list(o.parents, 2).map((p) => ({
+    name: str(p.name, 40), side: p.side === 'father' || p.side === 'mother' ? p.side : null, note: str(p.note),
+    regions: list(p.regions, 30).map((r) => ({ name: str(r.name, 60), percent: Number(r.percent) }))
+      .filter((r) => fin(r.percent) && r.percent > 0 && r.percent <= 100 && out.regions.some((q) => q.name === r.name)).sort((a, b) => b.percent - a.percent),
+  })).filter((p) => p.name && p.regions.length && !seen.has(p.name) && seen.add(p.name));
   return out.regions.length || out.countries.length || out.parts.length || out.lines.length || out.facts.length ? out : null;
 }
 
@@ -133,10 +141,17 @@ export function windowFor(data, wide = false, layer = 'all') {
   return [(x0 + x1) / 2 - w / 2, (y0 + y1) / 2 - h / 2, w, h].map(Math.round);
 }
 
+/** Regionen mit fester Farbnummer; mit Elternteil nur dessen Regionen und Anteile. */
+export function regionsFor(data, parent = null) {
+  const own = data.parents?.find((p) => p.name === parent);
+  const all = data.regions.map((r, i) => ({ ...r, i }));
+  return own ? all.map((r) => ({ ...r, percent: own.regions.find((q) => q.name === r.name)?.percent || 0 })).filter((r) => r.percent) : all;
+}
+
 /** Länder der gewählten Ebene. */
 export const layerCountries = (data, layer) => (layer === 'regions' ? [] : layer === 'all' ? data.countries : data.lines.find((l) => l.side === layer)?.countries || []);
 
-export function mapSVG(data, { layer = 'all', selected = null, wide = false, labels = true } = {}) {
+export function mapSVG(data, { layer = 'all', selected = null, wide = false, labels = true, parent = null } = {}) {
   const box = windowFor(data, wide, layer);
   const marks = layerCountries(data, layer);
   const by = new Map(marks.map((c) => [c.code, c]));
@@ -154,7 +169,7 @@ export function mapSVG(data, { layer = 'all', selected = null, wide = false, lab
     return `<text x="${x.toFixed(0)}" y="${y.toFixed(0)}" font-size="${size.toFixed(1)}"${cls && ` class="${cls}"`}>${esc(t)}</text>`;
   };
   const texts = [];
-  const regions = layer === 'regions' ? data.regions.map((r, i) => ({ ...r, i, at: project(r.lon, r.lat) })) : [];
+  const regions = layer === 'regions' ? regionsFor(data, parent).map((r) => ({ ...r, at: project(r.lon, r.lat) })) : [];
   if (labels && !wide) {
     for (const r of [...regions].sort((a, b) => (b.name === selected) - (a.name === selected) || a.i - b.i).filter((q) => q.i < 3 || q.name === selected)) {
       // Passt der Name nicht, steht nur der Anteil in der Fläche.
@@ -201,12 +216,12 @@ export function mapSVG(data, { layer = 'all', selected = null, wide = false, lab
 
 // ---------- Ansicht ----------
 
-const UI = { layer: null, code: null, wide: false };
+const UI = { layer: null, code: null, wide: false, parent: null };
 let APP = { chips: () => '', current: () => ({ name: '', data: null }), remove: () => {} };
 export function setup(app) {
   APP = { ...APP, ...app };
 }
-export const resetView = () => Object.assign(UI, { layer: null, code: null, wide: false });
+export const resetView = () => Object.assign(UI, { layer: null, code: null, wide: false, parent: null });
 
 function legend(layer) {
   const t = layer === 'all' ? LEVELS : LINE_LEVELS;
@@ -225,7 +240,9 @@ export function viewHerkunft() {
   const layer = layers.includes(UI.layer) ? UI.layer : layers[0] || 'all';
   const marks = layerCountries(data, layer);
   const sel = marks.find((c) => c.code === UI.code) || null;
-  const reg = layer === 'regions' ? data.regions.find((r) => r.name === UI.code) || null : null;
+  const parent = layer === 'regions' ? data.parents.find((p) => p.name === UI.parent) || null : null;
+  const regions = layer === 'regions' ? regionsFor(data, parent?.name) : [];
+  const reg = regions.find((r) => r.name === UI.code) || null;
   const words = layer === 'all' ? LEVELS : LINE_LEVELS;
   const line = data.lines.find((l) => l.side === layer);
   return `${head}
@@ -233,7 +250,8 @@ export function viewHerkunft() {
     ${layers.length ? `<section class="card stack" style="gap:12px">
       ${data.headline ? `<div class="ohead">${esc(data.headline)}</div>` : ''}
       ${layers.length > 1 ? `<div class="seg pill-seg" role="group" aria-label="Karte zeigt">${layers.map((l) => `<button data-act="ork-ebene" data-id="${l}" aria-pressed="${l === layer}">${LAYERS[l]}</button>`).join('')}</div>` : ''}
-      <div class="omapbox">${mapSVG(data, { layer, selected: reg?.name || sel?.code || null, wide: UI.wide })}
+      ${layer === 'regions' && data.parents.length ? `<div class="seg pill-seg" role="group" aria-label="Regionen von">${[null, ...data.parents].map((p) => `<button data-act="ork-eltern" data-name="${esc(p?.name || '')}" aria-pressed="${(p?.name || null) === (parent?.name || null)}">${p ? esc(p.name) : 'Beide'}</button>`).join('')}</div>` : ''}
+      <div class="omapbox">${mapSVG(data, { layer, selected: reg?.name || sel?.code || null, wide: UI.wide, parent: parent?.name })}
         <button class="ozoom press" data-act="ork-zoom" aria-pressed="${UI.wide}">${UI.wide ? 'Näher' : 'Ganze Welt'}</button></div>
       ${layer === 'regions' ? '' : legend(layer)}
       <div class="oinfo" aria-live="polite">${reg
@@ -241,7 +259,7 @@ export function viewHerkunft() {
         : sel
         ? `<b>${esc(countryName(sel.code))}</b> <span class="muted">· ${words[sel.level]}</span>${sel.note ? `<div class="small">${esc(sel.note)}</div>` : ''}`
         : `<span class="small muted">${layer === 'regions' ? 'Tippe auf eine Region.' : line ? esc(`${line.group}: tippe auf ein Land.`) : 'Tippe auf ein Land.'}</span>`}</div>
-      <div class="pchips" style="flex-wrap:wrap;overflow:visible;padding:0">${data.regions.length && layer === 'regions' ? data.regions.map((r) => `<button class="pchip press" data-act="ork-region" data-name="${esc(r.name)}" aria-pressed="${r.name === reg?.name}">${esc(r.name)}</button>`).join('') : ''}${marks.map((c) => `<button class="pchip press" data-act="ork-land" data-code="${c.code}" aria-pressed="${c.code === sel?.code}">${esc(countryName(c.code))}</button>`).join('')}</div>
+      <div class="pchips" style="flex-wrap:wrap;overflow:visible;padding:0">${regions.length ? regions.map((r) => `<button class="pchip press" data-act="ork-region" data-name="${esc(r.name)}" aria-pressed="${r.name === reg?.name}">${esc(r.name)}</button>`).join('') : ''}${marks.map((c) => `<button class="pchip press" data-act="ork-land" data-code="${c.code}" aria-pressed="${c.code === sel?.code}">${esc(countryName(c.code))}</button>`).join('')}</div>
     </section>` : ''}
 
     ${data.summary ? `<section class="card small">${esc(data.summary)}</section>` : ''}
@@ -249,6 +267,18 @@ export function viewHerkunft() {
     ${data.regions.length ? `<section class="card stack" style="gap:12px"><h2 class="sec" style="margin:0">Heutige Regionen</h2>
       ${data.regions.map((r, i) => `<div class="opart"><div class="between"><b>${esc(r.name)}</b><span class="num">${de(r.percent)} %</span></div>
         <div class="bar" role="presentation"><i style="width:${Math.max(1, r.percent)}%;background:${regionColor(i)}"></i></div>${r.note ? `<div class="small muted">${esc(r.note)}</div>` : ''}</div>`).join('')}</section>` : ''}
+
+    ${data.parents.length ? `<section class="card stack" style="gap:16px"><h2 class="sec" style="margin:0">Nach Eltern getrennt</h2>
+      ${data.parents.map((p) => {
+        const own = regionsFor(data, p.name).sort((a, b) => b.percent - a.percent);
+        const sum = own.reduce((t, r) => t + r.percent, 0);
+        return `<div class="opart"><div class="between"><b>${esc(p.name)}</b><span class="tiny muted">${p.side ? (p.side === 'father' ? 'Vater' : 'Mutter') : 'Vater oder Mutter: unklar'}</span></div>
+          <div class="osplit" role="presentation">${own.map((r) => `<i style="flex:${(r.percent / sum).toFixed(4)};background:${regionColor(r.i)}"></i>`).join('')}</div>
+          ${own.map((r) => `<div class="between small"><span><i class="odot" style="background:${regionColor(r.i)}"></i>${esc(r.name)}</span><span class="num">${de(r.percent)} %</span></div>`).join('')}
+          ${p.note ? `<div class="small muted">${esc(p.note)}</div>` : ''}
+          <button class="btn" style="align-self:flex-start;min-height:36px" data-act="ork-eltern" data-name="${esc(p.name)}" data-top="1">Auf der Karte</button></div>`;
+      }).join('')}
+      <div class="tiny muted">Anteile an deiner ganzen DNA. Jeder Elternteil gibt etwa die Hälfte.</div></section>` : ''}
 
     ${data.parts.length ? `<section class="card stack" style="gap:12px"><h2 class="sec" style="margin:0">Alte Bausteine</h2>
       ${data.parts.map((p) => `<div class="opart"><div class="between"><b>${esc(p.name)}</b><span class="num">${de(p.percent)} %${p.plusMinus ? `<span class="tiny muted"> ± ${de(p.plusMinus)}</span>` : ''}</span></div>
@@ -275,6 +305,12 @@ export const PARENTS = { herkunft: 'koerper' };
 export const actions = {
   'ork-ebene': (el) => {
     UI.layer = el.dataset.id;
+    UI.code = null;
+    if (el.dataset.top) setTimeout(() => document.querySelector('.omapbox')?.scrollIntoView({ block: 'center' }), 0);
+  },
+  'ork-eltern': (el) => {
+    UI.layer = 'regions';
+    UI.parent = el.dataset.name || null;
     UI.code = null;
     if (el.dataset.top) setTimeout(() => document.querySelector('.omapbox')?.scrollIntoView({ block: 'center' }), 0);
   },

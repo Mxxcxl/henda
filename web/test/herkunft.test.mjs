@@ -108,3 +108,25 @@ test('Neue Dateien liegen im Offline-Speicher, Versionen passen zusammen', () =>
   for (const f of ['./js/herkunft.js', './js/weltkarte.js']) assert.ok(sw.includes(`'${f}'`));
   assert.ok(sw.includes(html.match(/VC_VERSION = '([\d.]+)'/)[1]));
 });
+
+test('Regionen lassen sich nach Eltern trennen, Farben bleiben gleich, Unbekanntes fällt weg', () => {
+  const o = H.normalizeOrigin({ ...SAMPLE, parents: [
+    { name: 'Elternteil 1', regions: [{ name: '<i>Portugal</i>', percent: 48 }, { name: 'gibt es nicht', percent: 2 }] },
+    { name: 'Elternteil 2', side: 'mother', note: '<b>Text</b>', regions: [{ name: 'Klein', percent: 0.4 }, { name: '<i>Portugal</i>', percent: 22 }] },
+    { name: 'Elternteil 3', regions: [{ name: 'Klein', percent: 1 }] }] });
+  assert.deepEqual(o.parents.map((p) => [p.name, p.side, p.regions.length]), [['Elternteil 1', null, 1], ['Elternteil 2', 'mother', 2]]);
+  assert.deepEqual(H.normalizeOrigin(o), o);
+  assert.deepEqual(H.regionsFor(o, 'Elternteil 2').map((r) => [r.i, r.percent]), [[0, 22], [1, 0.4]]);
+  H.setup({ chips: () => '', current: () => ({ name: 'Testperson A', data: o }) });
+  H.resetView();
+  assert.match(H.viewHerkunft(), /Nach Eltern getrennt/);
+  assert.match(H.viewHerkunft(), /&lt; 1 %|< 1 %/);
+  H.actions['ork-eltern']({ dataset: { name: 'Elternteil 1' } });
+  let html = H.viewHerkunft();
+  assert.equal((html.match(/<ellipse class="oregion/g) || []).length, 1);
+  assert.doesNotMatch(html, /<b>Text<\/b>/);
+  H.actions['ork-eltern']({ dataset: { name: '' } });
+  assert.equal((H.viewHerkunft().match(/<ellipse class="oregion/g) || []).length, 2);
+  // Ohne Aufteilung bleibt alles wie vorher.
+  assert.deepEqual(H.normalizeOrigin(SAMPLE).parents, []);
+});

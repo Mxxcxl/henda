@@ -201,6 +201,40 @@ extension AppModel {
         }
     }
 
+    /// Dateien, die `Tools/iphone.sh` vom Mac direkt in die App gelegt hat (Documents/henda-import-*).
+    /// Profil-Dateien (JSON) werden eingelesen, PDFs kommen zu den Originalbefunden des Profils auf diesem iPhone.
+    /// Jede wird genau einmal übernommen und danach aus dem Eingang gelöscht; das Original bleibt auf dem Mac.
+    func importDeliveredFiles() async {
+        let folder = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+        let names = ((try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? [])
+            .filter { $0.hasPrefix("henda-import-") && ($0.hasSuffix(".json") || $0.hasSuffix(".pdf")) }
+            .sorted()
+        guard !names.isEmpty else { return }
+        var messages: [String] = []
+        var allOK = true
+        for name in names {
+            let url = folder.appendingPathComponent(name)
+            let result: BodyImportFeedback
+            if name.hasSuffix(".pdf") {
+                let title = String(name.dropFirst("henda-import-".count))
+                let ok = (try? Data(contentsOf: url)).map { addProfileDocument($0, name: title, to: deviceProfile?.id ?? activeProfileID) } ?? false
+                result = BodyImportFeedback(ok: ok, message: ok
+                    ? loc("\(title) liegt jetzt bei den Originalbefunden.", "\(title) is now in your original reports.")
+                    : loc("\(title) ließ sich nicht ablegen.", "\(title) could not be stored."))
+            } else {
+                result = await importBodyFile(at: url)
+            }
+            try? FileManager.default.removeItem(at: url)
+            allOK = allOK && result.ok
+            messages.append(result.message)
+        }
+        openFileFeedback = BodyImportFeedback(ok: allOK, message: messages.joined(separator: "\n\n"))
+        if allOK {
+            selectedTab = .body
+            bodyPath = []
+        }
+    }
+
     /// Mehrere Dateien nacheinander einlesen (z. B. alle Profil-Dateien auf einmal).
     func importFiles(_ urls: [URL]) async -> BodyImportFeedback {
         let targetProfileID = activeProfileID

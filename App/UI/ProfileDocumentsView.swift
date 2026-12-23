@@ -8,8 +8,10 @@ struct ProfileDocument: Codable, Identifiable {
 }
 
 extension AppModel {
-    var profileDocumentsDirectory: URL {
-        let safe = activeProfileID.addingPercentEncoding(withAllowedCharacters: .alphanumerics.union(CharacterSet(charactersIn: "-"))) ?? activeProfileID
+    var profileDocumentsDirectory: URL { documentsDirectory(for: activeProfileID) }
+
+    func documentsDirectory(for id: String) -> URL {
+        let safe = id.addingPercentEncoding(withAllowedCharacters: .alphanumerics.union(CharacterSet(charactersIn: "-"))) ?? id
         return store.fileURL.deletingLastPathComponent().appendingPathComponent("documents-" + safe, isDirectory: true)
     }
     var profileDocuments: [ProfileDocument] {
@@ -19,6 +21,32 @@ extension AppModel {
         performanceCache.documents[activeProfileID] = loaded
         return loaded
     }
+    /// Legt eine Datei zu den Originalbefunden eines Profils. Gleicher Name wird ersetzt, alles andere bleibt.
+    func addProfileDocument(_ data: Data, name: String, to id: String) -> Bool {
+        let root = documentsDirectory(for: id)
+        let manifest = root.appendingPathComponent("index.json")
+        var list: [ProfileDocument] = []
+        if FileManager.default.fileExists(atPath: manifest.path) {
+            // Ein unlesbares Verzeichnis nie überschreiben.
+            guard let known = Self.loadJSON(manifest) as [ProfileDocument]? else { return false }
+            list = known
+        }
+        let path = "unterlagen/" + (name as NSString).lastPathComponent
+        let target = root.appendingPathComponent(path)
+        do {
+            try FileManager.default.createDirectory(at: target.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try data.write(to: target, options: [.atomic, .completeFileProtection])
+            if !list.contains(where: { $0.relativePath == path }) {
+                list.append(ProfileDocument(id: UUID().uuidString, name: target.lastPathComponent, relativePath: path))
+                try JSONEncoder().encode(list).write(to: manifest, options: [.atomic, .completeFileProtection])
+            }
+        } catch {
+            return false
+        }
+        performanceCache.documents[id] = nil
+        return true
+    }
+
     func documentURL(_ document: ProfileDocument) -> URL? {
         let root = profileDocumentsDirectory.resolvingSymlinksInPath()
         let url = root.appendingPathComponent(document.relativePath).resolvingSymlinksInPath()
