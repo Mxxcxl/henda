@@ -14,6 +14,7 @@ All notable changes to this project are documented here. The format is based on
   Aufklappen, Punkte-Bildern und Tendenzen. Als Schätzung gekennzeichnet, pro Person entfernbar.
 - `Tools/iphone.sh` überträgt Profil-Dateien und PDFs aus dem Ordner „henda-import“ (neben dem Repo, nie darin) direkt in die
   App. Henda liest sie beim Start einmal ein und löscht die Kopie auf dem iPhone.
+- `Tools/iphone.sh` baut zuerst und wartet dann auf das entsperrte iPhone, statt beim Sichern abzubrechen.
 
 ### Schlaf als eigener Tab (Web 1.7.1 und iPhone 0.5.3)
 

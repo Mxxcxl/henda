@@ -97,16 +97,6 @@ fi
 [[ "$BUNDLE_ID" =~ ^de\.vitalcockpit\.app(\.[A-Za-z0-9-]+)*$ ]] || fail "Ungültige Henda-Bundle-ID."
 
 mkdir -p build
-if [ "$app_count" = "1" ]; then
-  BACKUP="build/backups/iphone-$(date +%Y%m%d-%H%M%S)"
-  say "Sichere deine gespeicherten App-Daten …"
-  xcrun devicectl device copy from --device "$UDID" --domain-type appDataContainer --domain-identifier "$BUNDLE_ID" \
-    --source 'Library/Application Support' --destination "$BACKUP/ApplicationSupport" \
-    || fail "Datensicherung fehlgeschlagen. iPhone entsperren und erneut starten."
-  xcrun devicectl device copy from --device "$UDID" --domain-type appDataContainer --domain-identifier "$BUNDLE_ID" \
-    --source Library/Preferences --destination "$BACKUP/Preferences" \
-    || fail "Einstellungssicherung fehlgeschlagen. iPhone entsperren und erneut starten."
-fi
 
 # 3. Projekt erzeugen; Apple Health (HealthKit) gleich mit eintragen.
 say "Erzeuge das Xcode-Projekt …"
@@ -154,11 +144,34 @@ fi
 ACTUAL_BUNDLE_ID="$(plutil -extract CFBundleIdentifier raw -o - "$APP/Info.plist")"
 [ "$ACTUAL_BUNDLE_ID" = "$BUNDLE_ID" ] || fail "Die gebaute Bundle-ID passt nicht zur vorhandenen App. Installation abgebrochen."
 
-# 4. Installieren und starten.
+# 4. App-Daten sichern – erst jetzt, weil das iPhone dafür entsperrt sein muss und beim Bauen meist wieder sperrt.
+if [ "$app_count" = "1" ]; then
+  BACKUP="build/backups/iphone-$(date +%Y%m%d-%H%M%S)"
+  say "Sichere deine gespeicherten App-Daten …"
+  save_folder() {
+    xcrun devicectl device copy from --device "$UDID" --domain-type appDataContainer --domain-identifier "$BUNDLE_ID" \
+      --source "$1" --destination "$BACKUP/$2" >"$TMPDIR_HENDA/backup.txt" 2>&1
+  }
+  tries=0
+  until save_folder 'Library/Application Support' ApplicationSupport && save_folder Library/Preferences Preferences; do
+    rm -rf "$BACKUP"
+    tries=$((tries + 1))
+    if [ "$tries" = "1" ]; then
+      echo "Bitte das iPhone entsperren und offen lassen. Ich warte bis zu 20 Minuten."
+    elif [ "$tries" -ge 120 ]; then
+      cat "$TMPDIR_HENDA/backup.txt"
+      fail "Datensicherung fehlgeschlagen, es wurde nichts installiert. iPhone entsperren und erneut starten."
+    fi
+    sleep 8
+  done
+  echo "Gesichert: $BACKUP"
+fi
+
+# 5. Installieren und starten.
 say "Installiere auf $NAME …"
 xcrun devicectl device install app --device "$UDID" "$APP" || fail "Installation fehlgeschlagen. iPhone entsperren und Entwicklermodus prüfen."
 
-# 5. Eigene Profil-Dateien direkt in die App legen.
+# 6. Eigene Profil-Dateien direkt in die App legen.
 IMPORT_DIR="${HENDA_IMPORT:-$(cd .. && pwd)/henda-import}"
 DELIVERED=0
 for file in "$IMPORT_DIR"/*.json "$IMPORT_DIR"/*.pdf; do
