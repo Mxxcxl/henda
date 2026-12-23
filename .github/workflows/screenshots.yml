@@ -93,46 +93,19 @@ jobs:
               xcrun simctl io "$UDID" screenshot "shots/$2.png"
             done
           }
-          shot "henda://heute" 01-heute 12
-          shot "henda://koerper" 02-koerper
-          shot "henda://koerper#blutwerte" 03-koerper-blutwerte
-          shot "henda://koerper#fitness" 04-koerper-fitness
-          shot "henda://koerper#gene" 05-koerper-gene
-          shot "henda://koerper#daten" 06-koerper-daten
-          shot "henda://koerper/arztbericht" 07-arztbericht
-          shot "henda://koerper/gene" 08-gene-liste
-          shot "henda://koerper/blutwerte" 09-blutwerte-verlauf
-          shot "henda://trends" 10-trends
-          shot "henda://live" 11-live
-          shot "henda://coach" 12-coach
-          shot "henda://mehr" 13-mehr
-          shot "henda://schlaf" 14-schlaf
-          shot "henda://herz" 15-herz
-          shot "henda://dna-plan" 16-dna-plan
-          shot "henda://training" 17-training
-          shot "henda://ernaehrung" 18-ernaehrung
-          shot "henda://wetter" 19-wetter
-          shot "henda://erfolge" 20-erfolge
-          shot "henda://teilen" 21-teilen
           # Henda 0.5 (synthetische Demo-Person „Papa (Demo)“)
-          shot "henda://profile" 22-profile
-          shot "henda://labor" 23-laborverlauf 9 demo-parent
-          shot "henda://labor/hba1c" 24-labor-hba1c 9 demo-parent
-          shot "henda://essensplan" 25-essensplan 9 demo-parent
-          shot "henda://koerper/arztbericht" 26-bericht-papa 9 demo-parent
-          shot "henda://schlafnacht" 27-schlafnacht
-          shot "henda://schlafplan" 28-schlafplan
-          shot "henda://henda-alter" 29-henda-alter
-          shot "henda://ki" 30-ki-fragen
           shot "henda://koerper" 31-koerper-papa 9 demo-parent
           shot "henda://herkunft" 36-herkunft 9 demo-parent
           shot "henda://dna-uebersicht" 37-dna-uebersicht 9 demo-parent
           # „Antippen → groß“ (Vollbild bzw. aufgeklappt, per #gross geöffnet)
-          shot "henda://labor/hba1c#gross" 32-labor-gross 11 demo-parent
-          shot "henda://schlafnacht#gross" 33-schlafnacht-gross 11
-          shot "henda://henda-alter#gross" 34-henda-alter-offen 10
-          shot "henda://essensplan#gross" 35-essensplan-offen 10 demo-parent
           ls -lh shots
+
+      - name: Bilder auf Hilfszweig (nur dieser Zweig)
+        run: |
+          mkdir -p /tmp/s && for i in 31 36 37; do cp shots/$i-*.png /tmp/s/; done
+          cd /tmp/s && for f in *.png; do sips -Z 1400 "$f" >/dev/null; done
+          git init -q && git checkout -q -b claude-tmp-shots && git add . && git -c user.name=ci -c user.email=ci@example.com commit -qm "Demo-Bilder"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" claude-tmp-shots
 
       - name: Crash reports
         if: always()
