@@ -143,3 +143,4 @@ jobs:
             --title "Simulator-Screenshots ${GITHUB_RUN_ID}" \
             --notes "Automatisch erzeugt (Demo-Daten). Entwurf, nicht öffentlich – kann gelöscht werden." \
             --repo "$GITHUB_REPOSITORY"
+# Lauf 2
