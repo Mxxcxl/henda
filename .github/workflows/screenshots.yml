@@ -83,7 +83,7 @@ jobs:
           shot() {
             xcrun simctl terminate "$UDID" de.vitalcockpit.app 2>/dev/null || true
             xcrun simctl launch "$UDID" de.vitalcockpit.app -hendaScreenshotDemo \
-              -AppleLanguages "(de)" -AppleLocale de_DE -hendaOpen "$1" -hendaProfile "${4:-}"
+              -AppleLanguages "(de)" -AppleLocale de_DE -hendaOpen "$1" -hendaProfile "${4:-}" ${EXTRA:-}
             sleep "${3:-9}"
             xcrun simctl io "$UDID" screenshot "shots/$2.png"
             # Noch im schwarzen Startbild (kleine Datei)? Kurz warten und neu fotografieren.
@@ -93,44 +93,12 @@ jobs:
               xcrun simctl io "$UDID" screenshot "shots/$2.png"
             done
           }
-          shot "henda://heute" 01-heute 12
-          shot "henda://koerper" 02-koerper
-          shot "henda://koerper#blutwerte" 03-koerper-blutwerte
-          shot "henda://koerper#fitness" 04-koerper-fitness
-          shot "henda://koerper#gene" 05-koerper-gene
-          shot "henda://koerper#daten" 06-koerper-daten
-          shot "henda://koerper/arztbericht" 07-arztbericht
-          shot "henda://koerper/gene" 08-gene-liste
-          shot "henda://koerper/blutwerte" 09-blutwerte-verlauf
-          shot "henda://trends" 10-trends
-          shot "henda://live" 11-live
-          shot "henda://coach" 12-coach
-          shot "henda://mehr" 13-mehr
-          shot "henda://schlaf" 14-schlaf
-          shot "henda://herz" 15-herz
-          shot "henda://dna-plan" 16-dna-plan
-          shot "henda://training" 17-training
-          shot "henda://ernaehrung" 18-ernaehrung
-          shot "henda://wetter" 19-wetter
-          shot "henda://erfolge" 20-erfolge
-          shot "henda://teilen" 21-teilen
-          # Henda 0.5 (synthetische Demo-Person „Papa (Demo)“)
-          shot "henda://profile" 22-profile
-          shot "henda://labor" 23-laborverlauf 9 demo-parent
-          shot "henda://labor/hba1c" 24-labor-hba1c 9 demo-parent
-          shot "henda://essensplan" 25-essensplan 9 demo-parent
-          shot "henda://koerper/arztbericht" 26-bericht-papa 9 demo-parent
-          shot "henda://schlafnacht" 27-schlafnacht
-          shot "henda://schlafplan" 28-schlafplan
-          shot "henda://henda-alter" 29-henda-alter
-          shot "henda://ki" 30-ki-fragen
-          shot "henda://koerper" 31-koerper-papa 9 demo-parent
-          shot "henda://herkunft" 36-herkunft 9 demo-parent
-          # „Antippen → groß“ (Vollbild bzw. aufgeklappt, per #gross geöffnet)
-          shot "henda://labor/hba1c#gross" 32-labor-gross 11 demo-parent
-          shot "henda://schlafnacht#gross" 33-schlafnacht-gross 11
-          shot "henda://henda-alter#gross" 34-henda-alter-offen 10
-          shot "henda://essensplan#gross" 35-essensplan-offen 10 demo-parent
+          shot "henda://koerper" 01-koerper 14 demo-parent
+          shot "henda://herkunft" 02-regionen 10 demo-parent
+          EXTRA="-hendaLayer countries" shot "henda://herkunft" 03-laender 10 demo-parent
+          EXTRA="-hendaLayer father" shot "henda://herkunft" 04-vater 10 demo-parent
+          EXTRA="-hendaScroll unten" shot "henda://herkunft" 05-unten 10 demo-parent
+          shot "henda://herkunft" 06-leer 10
           ls -lh shots
 
       - name: Crash reports
@@ -160,12 +128,8 @@ jobs:
           path: shots
           retention-days: 7
 
-      - name: Draft release with screenshots
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Demo-Bilder in Hilfszweig legen
         run: |
-          gh release create "screenshots-${GITHUB_RUN_ID}" shots/*.png \
-            --draft --target "$GITHUB_SHA" \
-            --title "Simulator-Screenshots ${GITHUB_RUN_ID}" \
-            --notes "Automatisch erzeugt (Demo-Daten). Entwurf, nicht öffentlich – kann gelöscht werden." \
-            --repo "$GITHUB_REPOSITORY"
+          mkdir out && cd shots && for f in *.png; do sips -Z 1400 "$f" --out "../out/$f" >/dev/null; done && cd ../out
+          git init -q && git checkout -q -b claude-tmp-shots && git add . && git -c user.name=ci -c user.email=ci@example.invalid commit -q -m "Demo-Bilder"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" claude-tmp-shots

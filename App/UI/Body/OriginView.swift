@@ -4,7 +4,7 @@ import SwiftUI
 /// Zeigt nur, was in der Profil-Datei steht. Die Karte liegt in der App und lädt nichts nach.
 struct OriginView: View {
     @Environment(AppModel.self) private var model
-    @State private var layer: OriginLayer?
+    @State private var layer: OriginLayer? = UserDefaults.standard.string(forKey: "hendaLayer").flatMap(OriginLayer.init(rawValue:))
     @State private var selected: String?
     @State private var wide = false
     @State private var confirmRemove = false
@@ -24,6 +24,7 @@ struct OriginView: View {
                     .padding(.horizontal, 16)
                     .padding(.bottom, 24)
                 }
+                .defaultScrollAnchor(UserDefaults.standard.string(forKey: "hendaScroll") == "unten" ? .bottom : .top)
             }
         }
         .navigationTitle(model.loc("Herkunft", "Origins"))
