@@ -20,6 +20,7 @@ import * as CH from './chart.js';
 import * as V5 from './v05.js';
 import { interpretDNA } from './health.js';
 import * as PR from './profiles.js';
+import * as HK from './herkunft.js';
 import { renderForProfile } from './profile-scope.js';
 
 // ---------- Hilfen ----------
@@ -1072,9 +1073,10 @@ const VIEWS = {
   schlafplan: V5.viewSchlafplan,
   essen: V5.viewEssen,
   ki: V5.viewKI,
+  herkunft: HK.viewHerkunft,
 };
 const TAB_IDS = TABS.map((t) => t[0]);
-const PARENT = { ...PF.PARENTS, ...V5.PARENTS, atmen: 'stress', laufband: 'live', trends: 'heute', bericht: 'heute', training: 'koerper', player: 'koerper', kraft: 'koerper', ernaehrung: 'koerper', wetter: 'koerper', erfolge: 'koerper', schlaf: 'koerper' };
+const PARENT = { ...PF.PARENTS, ...V5.PARENTS, ...HK.PARENTS, atmen: 'stress', laufband: 'live', trends: 'heute', bericht: 'heute', training: 'koerper', player: 'koerper', kraft: 'koerper', ernaehrung: 'koerper', wetter: 'koerper', erfolge: 'koerper', schlaf: 'koerper' };
 const TAB_LABEL = { ...Object.fromEntries(TABS.map((t) => [t[0], t[1]])), labor: 'Laborwerte', profil: 'Profile' };
 
 /** Feld im Hauptbereich, in dem gerade getippt wird (Text, Zahl, Auswahl), sonst null. */
@@ -1474,6 +1476,7 @@ const actions = {
   ...SU.actions,
   ...PF.actions,
   ...V5.actions,
+  ...HK.actions,
 };
 
 function bind() {
@@ -1660,7 +1663,8 @@ function init() {
     settings: () => S.settings,
     log: (t) => log(t, '#F2F2F2'),
   });
-  PF.setup({ render, go, onProfileChange: profileToSettings, onSwitch: () => (S.refCache = null) });
+  PF.setup({ render, go, onProfileChange: profileToSettings, onSwitch: () => { S.refCache = null; HK.resetView(); } });
+  HK.setup({ chips: () => PF.chips(), current: () => { const p = PR.active(localStorage); return { name: p.name, data: PR.originOf(localStorage, p.id) }; } });
   CH.bind(document);
   V5.setup({
     render: renderSoon,

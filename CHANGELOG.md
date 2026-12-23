@@ -6,6 +6,14 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+### Web 1.7.0: Herkunft als Karte
+
+- Neue Seite „Herkunft“ unter Körper: Karte mit antippbaren Ländern, umschaltbar zwischen Ähnlichkeit,
+  Vaterlinie und Mutterlinie, dazu die Mischung in Prozent und Merkmale von Mutter und Vater.
+- Die Daten kommen aus der Profil-Datei (Feld `herkunft`). Henda rechnet nichts selbst und lädt nichts nach;
+  die Kartendaten (Natural Earth, gemeinfrei) liegen in der App und gehen auch offline.
+- Alles ist als Schätzung gekennzeichnet. Die iPhone-App zeigt die Seite noch nicht.
+
 ### iPhone 0.5.2: flüssigere Profilwechsel und Ansichten
 
 - Bereits geladene Körperdaten, Laborverläufe, Dokumentlisten und Ernährungs-/Trainingsdateien

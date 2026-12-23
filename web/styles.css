@@ -312,3 +312,24 @@ h1 { letter-spacing: -.3px; }
 .cmp { font-size: 12px; font-weight: 600; }
 .mealcard { border-top: 1px solid var(--stroke); padding-top: 10px; margin-top: 4px; }
 .why { font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+/* Herkunft: Karte aus der DNA */
+.ohead { font-size: 20px; font-weight: 700; letter-spacing: -.2px; line-height: 1.25; }
+.omapbox { position: relative; border-radius: 16px; overflow: hidden; background: #0b0b0d; }
+.omap { display: block; width: 100%; height: auto; }
+.oland { fill: #242428; stroke: #0b0b0d; stroke-width: .6; vector-effect: non-scaling-stroke; }
+.ol { stroke: #0b0b0d; stroke-width: .8; vector-effect: non-scaling-stroke; cursor: pointer; }
+.osel { fill: none; stroke: #fff; stroke-width: 2; vector-effect: non-scaling-stroke; pointer-events: none; }
+[data-layer="all"] { --o4: #8cc0ff; --o3: #4a8fe0; --o2: #2f5f9a; --o1: #28425f; }
+[data-layer="father"] { --o4: #ffc07f; --o3: #dc8a3c; --o2: #96602c; --o1: #5c4226; }
+[data-layer="mother"] { --o4: #c4baff; --o3: #8f80ea; --o2: #6055a6; --o1: #423c6c; }
+.ol4 { fill: var(--o4); background: var(--o4); } .ol3 { fill: var(--o3); background: var(--o3); }
+.ol2 { fill: var(--o2); background: var(--o2); } .ol1 { fill: var(--o1); background: var(--o1); }
+.olabel, .oplace { pointer-events: none; }
+.olabel text { fill: #fff; text-anchor: middle; font-weight: 650; font-family: inherit; paint-order: stroke; stroke: rgba(7, 7, 8, .8); stroke-width: 3px; vector-effect: non-scaling-stroke; }
+.oplace circle { fill: #070708; stroke: #fff; stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.ozoom { position: absolute; right: 8px; bottom: 8px; min-height: 36px; padding: 0 12px; border-radius: 99px; border: 1px solid rgba(255, 255, 255, .18); background: rgba(17, 17, 19, .86); font-size: 13px; }
+.oleg { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--muted); }
+.oleg span { display: inline-flex; align-items: center; gap: 6px; } .oleg i { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+.oinfo { min-height: 44px; line-height: 1.4; }
+.opart { display: flex; flex-direction: column; gap: 6px; } .ofact { border-top: 1px solid var(--stroke); padding-top: 10px; } .ofact:first-of-type { border-top: 0; padding-top: 0; }

@@ -5,10 +5,12 @@
 //   vc.profiles        Liste von PersonProfile ohne isThisDevice (wird synchronisiert)
 //   vc.labs            Liste von LabEntry + profileId (wird synchronisiert)
 //   vc.dna             {profileId: DNAImport} für andere Personen (wird synchronisiert)
+//   vc.herkunft        {profileId: Herkunft aus der DNA} (wird wie vc.dna synchronisiert, wenn Sync an ist)
 //   vc.profile.device  id des Profils „auf diesem Gerät“ (nur dieses Gerät)
 //   vc.profile.active  gerade gezeigtes Profil (nur dieses Gerät)
 
 import * as L from './labs.js';
+import { normalizeOrigin } from './herkunft.js';
 
 const PREFIX = 'vc.';
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
@@ -203,6 +205,7 @@ export function removeProfile(storage, id) {
     delete dna[id];
     write(storage, 'dna', dna);
   }
+  setOrigin(storage, id, null);
   if (activeId(storage) === id) setActive(storage, deviceId(storage));
   return true;
 }
@@ -277,6 +280,7 @@ export function removeBody(storage, profileId, id) {
 }
 
 export function clearPersonData(storage, profileId) {
+  setOrigin(storage, profileId, null);
   write(storage, 'labs', allLabs(storage).filter((entry) => entry.profileId !== profileId));
   if (profileId === deviceId(storage)) {
     write(storage, 'health.labs', []); write(storage, 'health.body', []); write(storage, 'health.dna', null);
@@ -286,6 +290,17 @@ export function clearPersonData(storage, profileId) {
     delete bodies[profileId]; delete dna[profileId];
     write(storage, 'bodies', bodies); write(storage, 'dna', dna);
   }
+}
+
+/** Herkunft aus der DNA (siehe herkunft.js), sonst null. */
+export const originOf = (storage, profileId) => normalizeOrigin((read(storage, 'herkunft', {}) || {})[profileId]);
+export function setOrigin(storage, profileId, origin) {
+  const all = read(storage, 'herkunft', {}) || {};
+  const next = normalizeOrigin(origin);
+  if (!next && !(profileId in all)) return true;
+  if (next) all[profileId] = next;
+  else delete all[profileId];
+  return write(storage, 'herkunft', all);
 }
 
 export function dnaOf(storage, profileId) {
@@ -328,11 +343,11 @@ export function parseBundle(input) {
   const labs = (Array.isArray(d.labs) ? d.labs : [])
     .filter((e) => isObj(e) && typeof e.key === 'string' && typeof e.date === 'string' && fin(e.value))
     .map((e) => L.clean({ id: String(e.id || `${e.date}-${e.key}`), date: e.date, key: e.key, value: e.value, name: e.name, group: e.group, unit: e.unit, refMin: e.refMin, refMax: e.refMax, refText: e.refText, rating: e.rating, lab: e.lab, note: e.note, display: e.display }));
-  return { profile, labs, body: Array.isArray(d.body) ? d.body : [], dna: isObj(d.dna) ? d.dna : null, notes: typeof d.notes === 'string' ? d.notes : null };
+  return { profile, labs, body: Array.isArray(d.body) ? d.body : [], dna: isObj(d.dna) ? d.dna : null, notes: typeof d.notes === 'string' ? d.notes : null, herkunft: normalizeOrigin(d.herkunft) };
 }
 
 /** Profil-Datei erzeugen (isThisDevice und aiSharing immer false, wie in der App). */
-export function makeBundle(profile, labs, { dna = null, notes = null, body = [] } = {}) {
+export function makeBundle(profile, labs, { dna = null, notes = null, body = [], herkunft = null } = {}) {
   return {
     format: BUNDLE_FORMAT,
     version: BUNDLE_VERSION,
@@ -342,6 +357,7 @@ export function makeBundle(profile, labs, { dna = null, notes = null, body = [] 
     labs: labs.filter((l) => !l.legacy).map(({ profileId, legacy, ...l }) => l),
     body: body.map(normalizeBody).filter(Boolean),
     ...(dna ? { dna } : {}),
+    ...(normalizeOrigin(herkunft) ? { herkunft: normalizeOrigin(herkunft) } : {}),
     ...(notes ? { notes } : {}),
   };
 }
@@ -395,5 +411,8 @@ export function importBundle(storage, bundle) {
   if (r.updated) parts.push(`${r.updated} aktualisiert`);
   if (bodyAdded) parts.push(`${bodyAdded} Messungen`);
   if (dna) parts.push('Gen-Varianten');
-  return { id: target.id, created: !existing, added: r.added, updated: r.updated, bodyAdded, dna, text: `${parts.join(', ')}.` };
+  const herkunft = Boolean(bundle.herkunft) && setOrigin(storage, target.id, bundle.herkunft);
+  if (herkunft) parts.push('Herkunft');
+  else if (bundle.herkunft) parts.push('Herkunft nicht gespeichert (Speicher voll)');
+  return { id: target.id, created: !existing, added: r.added, updated: r.updated, bodyAdded, dna, herkunft, text: `${parts.join(', ')}.` };
 }
