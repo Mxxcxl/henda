@@ -409,7 +409,6 @@ private struct OriginMap: View {
 
     private func draw(_ context: inout GraphicsContext, size: CGSize, transform: CGAffineTransform) {
         let border = Color(hex: 0x0B0B0D)
-        let marked = Set(countries.map(\.code))
         let land = OriginPaths.land.applying(transform)
         context.fill(land, with: .color(Color(hex: 0x242428)), style: FillStyle(eoFill: true))
         context.stroke(land, with: .color(layer == .regions ? Color(hex: 0x4A4A52) : border), lineWidth: 0.6)
@@ -465,7 +464,7 @@ private struct OriginMap: View {
             context.fill(path, with: .color(layer.color(country.level)), style: FillStyle(eoFill: true))
             context.stroke(path, with: .color(border), lineWidth: 0.8)
         }
-        if let selected, marked.contains(selected), let path = OriginPaths.country(selected)?.applying(transform) {
+        if let selected, countries.contains(where: { $0.code == selected }), let path = OriginPaths.country(selected)?.applying(transform) {
             context.stroke(path, with: .color(.white), lineWidth: 2)
         }
         guard !wide else { return }
