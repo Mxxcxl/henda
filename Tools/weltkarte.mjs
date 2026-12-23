@@ -1,5 +1,6 @@
 // Erzeugt web/js/weltkarte.js aus Natural Earth (gemeinfrei, über das Paket world-atlas, 1:50 Mio.).
 // Aufruf (in Tools/): npm i --no-save world-atlas@2 topojson-client topojson-simplify i18n-iso-countries && node weltkarte.mjs > ../web/js/weltkarte.js
+// Für die iPhone-App: node weltkarte.mjs --swift > ../Core/Body/WorldMapData.swift
 import { readFileSync } from 'node:fs';
 import { feature } from 'topojson-client';
 import { presimplify, simplify } from 'topojson-simplify';
@@ -8,7 +9,7 @@ import iso from 'i18n-iso-countries';
 const W = 4000; // Breite der ganzen Welt in Karteneinheiten (Mercator)
 const topo = JSON.parse(readFileSync(new URL('./node_modules/world-atlas/countries-50m.json', import.meta.url)));
 const pre = presimplify(topo);
-const simple = simplify(pre, Number(process.argv[2] || 0.01));
+const simple = simplify(pre, 0.01);
 const clampLat = (a) => Math.max(-57, Math.min(80, a));
 const x = (lon) => Math.round(((lon + 180) / 360) * W);
 const y = (lat) => Math.round(W / 2 - (W / (2 * Math.PI)) * Math.log(Math.tan(Math.PI / 4 + (clampLat(lat) * Math.PI) / 360)));
@@ -49,10 +50,26 @@ for (const f of feature(simple, simple.objects.countries).features) {
   if (d) out.push([code || '', d]);
 }
 out.sort((a, b) => (a[0] < b[0] ? -1 : 1));
-console.log(`// Weltkarte: vereinfachte Ländergrenzen aus Natural Earth 1:50 Mio. (gemeinfrei). Erzeugt mit Tools/weltkarte.mjs – nicht von Hand ändern.
-// Mercator, ganze Welt = ${W} Einheiten breit. Grenzen sind vereinfacht und keine politische Aussage.
+const head = 'Weltkarte: vereinfachte Ländergrenzen aus Natural Earth 1:50 Mio. (gemeinfrei). Erzeugt mit Tools/weltkarte.mjs – nicht von Hand ändern.';
+const sub = `Mercator, ganze Welt = ${W} Einheiten breit. Grenzen sind vereinfacht und keine politische Aussage.`;
+const named = out.filter((o) => o[0]);
+const rest = out.filter((o) => !o[0]).map((o) => o[1]).join('');
+if (process.argv.includes('--swift')) {
+  console.log(`// ${head}
+// ${sub}
+enum WorldMapData {
+    static let width = ${W}.0
+    static let land: [String: String] = [
+${named.map(([c, d]) => `        "${c}": "${d}",`).join('\n')}
+    ]
+    static let other = "${rest}"
+}`);
+} else {
+  console.log(`// ${head}
+// ${sub}
 export const WORLD_WIDTH = ${W};
 export const LAND = {
-${out.filter((o) => o[0]).map(([c, d]) => `  ${c}: '${d}',`).join('\n')}
+${named.map(([c, d]) => `  ${c}: '${d}',`).join('\n')}
 };
-export const OTHER = '${out.filter((o) => !o[0]).map((o) => o[1]).join('')}';`);
+export const OTHER = '${rest}';`);
+}

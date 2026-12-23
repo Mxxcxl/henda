@@ -8,7 +8,7 @@ enum BodyRoute: Hashable {
     case heart, sleep, dnaPlan, training, nutrition
     case weather, achievements, share
     // Henda 0.5
-    case profiles, labMarker(String), sleepNight, sleepPlan, hendaAge, mealPlan, askAI, summaries, documents
+    case profiles, labMarker(String), sleepNight, sleepPlan, hendaAge, mealPlan, askAI, summaries, documents, origin
 
     /// Kurzname für Deep-Links (henda://koerper/<slug> oder henda://<slug>).
     var slug: String {
@@ -35,11 +35,12 @@ enum BodyRoute: Hashable {
         case .askAI: return "ki"
         case .summaries: return "rueckblick"
         case .documents: return "dokumente"
+        case .origin: return "herkunft"
         }
     }
 
     static let simple: [BodyRoute] = [.trends, .doctor, .genes, .labs, .measurements, .heart, .sleep, .dnaPlan, .training, .nutrition,
-                                      .weather, .achievements, .share, .profiles, .sleepNight, .sleepPlan, .hendaAge, .mealPlan, .askAI, .summaries, .documents]
+                                      .weather, .achievements, .share, .profiles, .sleepNight, .sleepPlan, .hendaAge, .mealPlan, .askAI, .summaries, .documents, .origin]
 
     init?(slug: String) {
         let s = slug.lowercased()
@@ -79,6 +80,7 @@ extension BodyRoute {
         case .askAI: AskAIView()
         case .summaries: PeriodSummaryView()
         case .documents: ProfileDocumentsView()
+        case .origin: OriginView()
         }
     }
 }
@@ -222,6 +224,7 @@ struct BodyView: View {
             (.summaries, model.loc("Wochen & Monate", "Weeks & months"), model.loc("Rückblick & Normalbereiche", "Summary & reference ranges"), "calendar"),
             (.documents, model.loc("Originalbefunde", "Original reports"), model.loc("Alle Dokumente dieses Profils", "All documents for this profile"), "doc.text.magnifyingglass"),
             (.labs, model.loc("Laborverlauf", "Lab history"), model.loc("Werte über Jahre", "Values over years"), "chart.line.uptrend.xyaxis"),
+            (.origin, model.loc("Herkunft", "Origins"), model.loc("Karte, Vater, Mutter", "Map, father, mother"), "globe.europe.africa.fill"),
             (.mealPlan, model.loc("Essensplan", "Meal plan"), model.loc("Passend zu den Werten", "Fits your labs"), "takeoutbag.and.cup.and.straw.fill"),
             (.askAI, model.loc("KI fragen", "Ask AI"), model.loc("Mit allen Daten", "With all data"), "sparkles"),
             (.hendaAge, model.loc("Henda-Alter", "Henda age"), model.loc("Schätzung, 9 Werte", "Estimate, 9 factors"), "hourglass"),

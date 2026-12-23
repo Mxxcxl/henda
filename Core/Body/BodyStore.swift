@@ -5,13 +5,15 @@ public struct BodyFile: Codable, Sendable, Equatable {
     public var labs: [LabEntry] = []
     public var body: [BodyEntry] = []
     public var dna: DNAImport?
+    /// Herkunft aus der DNA (fertiges Ergebnis aus einer Profil-Datei).
+    public var herkunft: OriginData?
     public var notes: String = ""
     /// Aktivitätsfaktor für den Energiebedarf.
     public var pal: Double = 1.55
 
     public init() {}
 
-    enum CodingKeys: String, CodingKey { case labs, body, dna, notes, pal }
+    enum CodingKeys: String, CodingKey { case labs, body, dna, herkunft, notes, pal }
 
     // Tolerant laden: fehlende Felder (ältere Dateien) bekommen Standardwerte.
     public init(from decoder: Decoder) throws {
@@ -19,6 +21,7 @@ public struct BodyFile: Codable, Sendable, Equatable {
         labs = try c.decodeIfPresent([LabEntry].self, forKey: .labs) ?? []
         body = try c.decodeIfPresent([BodyEntry].self, forKey: .body) ?? []
         dna = try c.decodeIfPresent(DNAImport.self, forKey: .dna)
+        herkunft = try? c.decodeIfPresent(OriginData.self, forKey: .herkunft)
         notes = try c.decodeIfPresent(String.self, forKey: .notes) ?? ""
         pal = try c.decodeIfPresent(Double.self, forKey: .pal) ?? 1.55
     }
@@ -112,6 +115,11 @@ public final class BodyStore {
 
     public func setDNA(_ dna: DNAImport?) {
         file.dna = dna
+        save()
+    }
+
+    public func setOrigin(_ origin: OriginData?) {
+        file.herkunft = origin.flatMap { $0.isEmpty ? nil : $0 }
         save()
     }
 

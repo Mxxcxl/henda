@@ -325,8 +325,11 @@ h1 { letter-spacing: -.3px; }
 [data-layer="mother"] { --o4: #c4baff; --o3: #8f80ea; --o2: #6055a6; --o1: #423c6c; }
 .ol4 { fill: var(--o4); background: var(--o4); } .ol3 { fill: var(--o3); background: var(--o3); }
 .ol2 { fill: var(--o2); background: var(--o2); } .ol1 { fill: var(--o1); background: var(--o1); }
+.oregion { fill: var(--c); fill-opacity: .5; stroke: var(--c); stroke-width: 1.2; vector-effect: non-scaling-stroke; cursor: pointer; } .oregion.on { fill-opacity: .8; stroke: #fff; stroke-width: 2; }
 .olabel, .oplace { pointer-events: none; }
 .olabel text { fill: #fff; text-anchor: middle; font-weight: 650; font-family: inherit; paint-order: stroke; stroke: rgba(7, 7, 8, .8); stroke-width: 3px; vector-effect: non-scaling-stroke; }
+.olabel .dim { fill: #9a9aa3; font-weight: 500; }
+[data-layer="regions"] .oland { stroke: #4a4a52; }
 .oplace circle { fill: #070708; stroke: #fff; stroke-width: 1.5; vector-effect: non-scaling-stroke; }
 .ozoom { position: absolute; right: 8px; bottom: 8px; min-height: 36px; padding: 0 12px; border-radius: 99px; border: 1px solid rgba(255, 255, 255, .18); background: rgba(17, 17, 19, .86); font-size: 13px; }
 .oleg { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--muted); }

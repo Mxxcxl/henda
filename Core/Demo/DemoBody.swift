@@ -24,6 +24,26 @@ public enum DemoBody {
         return content
     }
 
+    // MARK: - Herkunft (erfunden, nur für Demo und Bildschirmfotos)
+
+    static var demoOrigin: OriginData? {
+        let json = #"""
+        {"date":"2026-01-02","source":"Demo, erfunden","headline":"Zu rund 80 % Portugal und Spanien (Demo)","summary":"Erfundenes Beispiel, keine echte Person.",
+         "limits":"Erfundenes Beispiel.",
+         "regions":[{"name":"Portugal","percent":55,"note":"Demo-Text.","lon":-8,"lat":39.6,"width":4,"height":6,"turn":0},
+                    {"name":"Zentralspanien","percent":25,"lon":-4,"lat":40,"width":7,"height":6,"turn":0},
+                    {"name":"Norditalien","percent":16,"lon":9.5,"lat":45.2,"width":7,"height":3.5,"turn":0},
+                    {"name":"Bretagne","percent":4,"lon":-3,"lat":48.2,"width":3.5,"height":2,"turn":0}],
+         "countries":[{"code":"PT","level":4,"note":"Demo-Text."},{"code":"ES","level":3},{"code":"IT","level":2},{"code":"FR","level":2},{"code":"MA","level":1}],
+         "places":[{"name":"Lissabon","lon":-9.14,"lat":38.72}],
+         "parts":[{"name":"Baustein A","percent":60,"plusMinus":4,"note":"Demo-Text."},{"name":"Baustein B","percent":40}],
+         "lines":[{"side":"father","group":"X1","title":"Demo-Linie","note":"Demo-Text.","countries":[{"code":"ES","level":4},{"code":"FR","level":2}]},
+                  {"side":"mother","group":"Z9","note":"Demo-Text.","countries":[{"code":"IT","level":4},{"code":"PT","level":2}]}],
+         "facts":[{"from":"both","title":"Beispiel","value":"Von beiden Eltern.","note":"Demo-Text.","sure":"high"},{"from":"mother","title":"Beispiel","value":"Von der Mutter.","sure":"medium"},{"from":"father","title":"Beispiel","value":"Vom Vater.","sure":"low"}]}
+        """#
+        return try? JSONDecoder().decode(OriginData.self, from: Data(json.utf8))
+    }
+
     // MARK: - Zweite Person (Henda 0.5, nur synthetisch)
 
     public static let parentProfileID = "demo-parent"
@@ -73,7 +93,7 @@ public enum DemoBody {
             BodyEntry(id: "demo-pb\(i)", date: DayKey.addDays(today, -90 * (3 - i)), weight: 88.5 - Double(i) * 0.8,
                       systolic: 142 - Double(i) * 3, diastolic: 88 - Double(i))
         }
-        return ProfileBundle(profile: profile, labs: labs, body: body, notes: "Demo-Notiz: Werte sind erfunden.")
+        return ProfileBundle(profile: profile, labs: labs, body: body, herkunft: demoOrigin, notes: "Demo-Notiz: Werte sind erfunden.")
     }
 }
 

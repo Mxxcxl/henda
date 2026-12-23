@@ -1609,6 +1609,7 @@ check(Pulsoid.realtimeURL(token: "   ") == nil, "Ohne Token keine Verbindung")
 
 runTests05()
 runPeriodSummaryTests()
+runOriginTests()
 
 // MARK: Ergebnis
 

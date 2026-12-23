@@ -14,6 +14,7 @@ class MemoryStorage {
 // Erfundene Beispieldaten, keine echte Person.
 const SAMPLE = {
   date: '2026-01-02', headline: 'Beispiel', limits: 'Nur ein Beispiel.',
+  regions: [{ name: 'Klein', percent: 5, lon: -3, lat: 48, width: 3, height: 2 }, { name: '<i>Portugal</i>', percent: 70, note: 'Text', lon: -8, lat: 39.6, width: 4, height: 6, turn: 10 }, { name: 'kaputt', percent: 120, lon: 0, lat: 0, width: 3, height: 3 }],
   countries: [{ code: 'pt', level: 4, note: '<b>Test</b>' }, { code: 'ES', level: 3 }, { code: 'ES', level: 1 }, { code: 'ZZ', level: 4 }, { code: 'FR', level: 9 }],
   places: [{ name: 'Lissabon', lon: -9.1, lat: 38.7 }, { name: 'kaputt', lon: 'x', lat: 1 }],
   parts: [{ name: 'A', percent: 60, plusMinus: 4 }, { name: 'B', percent: 140 }],
@@ -25,6 +26,7 @@ const file = (id = 'test-a', name = 'Testperson A') => ({ format: 'henda-profil'
 test('Herkunft wird geprüft: unbekannte Länder, falsche Stufen und Prozente fallen raus', () => {
   const o = H.normalizeOrigin(SAMPLE);
   assert.deepEqual(o.countries.map((c) => [c.code, c.level]), [['PT', 4], ['ES', 3]]);
+  assert.deepEqual(o.regions.map((r) => r.percent), [70, 5]);
   assert.equal(o.places.length, 1);
   assert.deepEqual(o.parts.map((p) => p.name), ['A']);
   assert.deepEqual(o.lines.map((l) => l.side), ['mother']);
@@ -59,6 +61,13 @@ test('Karte zeigt die Länder der gewählten Ebene, Texte sind entschärft', () 
   H.setup({ chips: () => '', current: () => ({ name: 'Testperson A', data: o }) });
   H.resetView();
   let html = H.viewHerkunft();
+  // Mit Regionen beginnt die Karte dort.
+  assert.equal((html.match(/<ellipse class="oregion/g) || []).length, 2);
+  assert.doesNotMatch(html, /<i>Portugal/);
+  H.actions['ork-region']({ dataset: { name: 'Klein' } });
+  assert.match(H.viewHerkunft(), /oregion on" data-act="ork-region" data-name="Klein"/);
+  H.actions['ork-ebene']({ dataset: { id: 'all' } });
+  html = H.viewHerkunft();
   assert.match(html, /class="ol ol4" data-act="ork-land" data-code="PT"/);
   assert.match(html, /Portugal/);
   H.actions['ork-land']({ dataset: { code: 'PT' } });

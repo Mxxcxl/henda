@@ -1664,7 +1664,7 @@ function init() {
     log: (t) => log(t, '#F2F2F2'),
   });
   PF.setup({ render, go, onProfileChange: profileToSettings, onSwitch: () => { S.refCache = null; HK.resetView(); } });
-  HK.setup({ chips: () => PF.chips(), current: () => { const p = PR.active(localStorage); return { name: p.name, data: PR.originOf(localStorage, p.id) }; } });
+  HK.setup({ chips: () => PF.chips(), current: () => { const p = PR.active(localStorage); return { name: p.name, data: PR.originOf(localStorage, p.id) }; }, remove: () => PR.setOrigin(localStorage, PR.active(localStorage).id, null) });
   CH.bind(document);
   V5.setup({
     render: renderSoon,

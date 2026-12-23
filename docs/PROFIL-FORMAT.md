@@ -17,7 +17,7 @@ Nur synthetische Beispiele in diesem Dokument.
   "labs": [ … LabEntry … ],
   "body": [ … BodyEntry … ],
   "dna": { … DNAImport … },
-  "herkunft": { … Herkunft, nur Web … },
+  "herkunft": { … Herkunft … },
   "notes": "Freitext für den Arzt"
 }
 ```
@@ -104,15 +104,17 @@ keine Minutenwerte. Sie gehören immer zum Profil mit `isThisDevice` auf dem Que
 - Rezepte: `docs/rezepte.json` (aus `Core/Nutrition/Recipes.swift` erzeugt; der Selbsttest prüft Gleichstand).
 - Henda-Alter: Formel, Gewichte und Kalibrierpunkte in `Core/Metrics/HendaAge.swift`.
 
-## Herkunft (`herkunft`, nur Web ab 1.7)
+## Herkunft (`herkunft`, Web ab 1.7, iPhone ab 0.5.3)
 
 Fertiges Ergebnis einer Herkunftsschätzung für die Seite „Herkunft“ (Karte, Vater- und Mutterlinie). Henda rechnet
-nichts selbst und wertet keine Rohdatei aus. Die iPhone-App ignoriert das Feld. Prüfung: `normalizeOrigin` in
-`web/js/herkunft.js`; Speicher `vc.herkunft` `{profileId: …}`.
+nichts selbst und wertet keine Rohdatei aus. Web: `normalizeOrigin` in `web/js/herkunft.js`, Speicher `vc.herkunft`
+`{profileId: …}`. iPhone: `OriginData` in `Core/Body/Origin.swift`, gespeichert in der Körper-Datei des Profils.
+Ungültige Einträge fallen einzeln weg.
 
 | Feld | Inhalt |
 |---|---|
 | `date`, `source`, `headline`, `summary`, `limits` | Text; `limits` sagt, wie genau die Schätzung ist |
+| `regions` | `[{name, percent, note, lon, lat, width, height, turn}]` – heutige Regionen als grobe Ellipsen: Mitte und Maße in Grad, `turn` im Uhrzeigersinn |
 | `countries` | `[{code, level, note}]` – ISO-Code mit 2 Buchstaben, Stufe 4 am ähnlichsten … 1 kleine, alte Spur |
 | `places` | `[{name, lon, lat}]` – Punkte auf der Karte |
 | `parts` | `[{name, percent, plusMinus?, note}]` – Bausteine der Mischung |
