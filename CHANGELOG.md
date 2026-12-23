@@ -6,6 +6,10 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+### Schlaf als eigener Tab (Web 1.7.1 und iPhone 0.5.3)
+
+- „Schlaf“ steht jetzt direkt in der unteren Leiste; Schlafdetails und Schlafplaner führen dorthin zurück.
+
 ### Web 1.7.0 und iPhone 0.5.3: Herkunft als Karte
 
 - Neue Seite „Herkunft“ unter Körper: Karte zum Antippen, umschaltbar zwischen Regionen, Ländern,

@@ -52,6 +52,23 @@ struct MainTabs: View {
                 .id(model.activeProfileID)
                 .tabItem { Label("Live", systemImage: "heart.circle.fill") }
                 .tag(AppTab.live)
+            DeviceProfileGate {
+                NavigationStack {
+                    SleepDetailView()
+                        .safeAreaInset(edge: .top) {
+                            DayChips()
+                                .padding(.horizontal, 16)
+                                .padding(.vertical, 8)
+                                .background(Theme.bg)
+                        }
+                        .toolbar {
+                            ToolbarItem(placement: .topBarLeading) { ProfileSwitcherButton() }
+                        }
+                }
+            }
+                .id(model.activeProfileID)
+                .tabItem { Label(model.loc("Schlaf", "Sleep"), systemImage: "moon.fill") }
+                .tag(AppTab.sleep)
             BodyView()
                 .id(model.activeProfileID)
                 .tabItem { Label(model.loc("Körper", "Body"), systemImage: "figure.stand") }

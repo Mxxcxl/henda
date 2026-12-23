@@ -6,7 +6,7 @@ import UIKit
 
 /// Tabs der App.
 enum AppTab: Hashable {
-    case today, live, body, coach, more
+    case today, live, sleep, body, coach, more
 }
 
 /// Zentrales App-Modell: hält Store, Auth, Einstellungen und die berechneten
