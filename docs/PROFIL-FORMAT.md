@@ -31,7 +31,8 @@ Nur synthetische Beispiele in diesem Dokument.
 - Datumswerte: Tage als `yyyy-MM-dd`, Zeitpunkte als ISO-8601 (UTC, `Z`).
 - Beim Export wird `isThisDevice` immer `false` und `aiSharing` immer `false` geschrieben.
 - Import: gleiche `profile.id` → dasselbe Profil; sonst gleicher Name (ohne Groß/Klein) → dasselbe Profil;
-  sonst neues Profil. Laborwerte mit gleichem `key` + `date` werden ersetzt, neue angehängt.
+  sonst gleiches Geburtsdatum und Geschlecht (iPhone ab 0.6) → dasselbe Profil; sonst neues Profil.
+  Ein Name in der Datei überschreibt den Namen in der App; leerer Name lässt ihn stehen. Laborwerte mit gleichem `key` + `date` werden ersetzt, neue angehängt.
 
 ## 2. PersonProfile
 
@@ -151,5 +152,9 @@ Ungültige Einträge fallen einzeln weg. `findings` und `links` ersetzen immer d
 | `links` | `[{from, to, text}]` – Zusammenhang zwischen zwei Regionen |
 | `scans` | `[{id, date, time?, source?, weight, fatKg?, fatPct?, muscleKg?, skeletalKg?, leanKg?, waterKg?, proteinKg?, boneKg?, visceralFat?, bmr?, metabolicAge?, score?, segments?}]` – Körperanalyse einer Waage (Bioimpedanz, Schätzwerte). Gleiche `id` wird ersetzt |
 | `segments` | `{armL, armR, rumpf, beinL, beinR}` mit `{muscleKg, musclePct, muscleStd, muscleRating, fatKg, fatPct, fatStd, fatRating}` – Prozent = Anteil am Richtwert der Waage, `…Rating`: `low, normal, high` |
+
+`replaces` (`[id]`, iPhone): doppelte Profile derselben Person. Henda übernimmt erst Laborwerte, Messungen,
+Körperanalysen und Gen-Daten und löscht dann das doppelte Profil. Angehängte Dokumente vorher selbst sichern.
+Das Profil auf diesem Gerät wird nie gelöscht.
 
 Eine Körperanalyse gleicht den Eintrag mit derselben `id` in `body` an (iPhone): Der Bericht der Waage zählt.

@@ -20,6 +20,8 @@ All notable changes to this project are documented here. The format is based on
 - Essen fotografieren: Das iPhone schlägt Lebensmittel vor, eingetragen wird erst nach der Auswahl. Gemischte Teller
   kann die eigene KI (Gemini oder Claude) erkennen, erst nach Zustimmung.
 - Behoben: „Groß anzeigen“ zeigte ein leeres Diagramm. Das Vergrößern der Nacht und der Figur bleibt jetzt unter den Fingern.
+- Behoben: Beim Einlesen entsteht kein zweites Profil mehr, wenn die Person in der App anders heißt. Doppelte Profile
+  lassen sich über die Profil-Datei zusammenführen (Feld `replaces`).
 - Behoben: Eine Körperanalyse berichtigt den Eintrag vom selben Bericht, wenn dort ein falscher Wert stand.
 
 ### Herkunft nach Eltern getrennt, Daten direkt vom Mac (Web 1.7.2 und iPhone 0.5.4)

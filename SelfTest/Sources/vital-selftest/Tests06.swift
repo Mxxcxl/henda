@@ -81,6 +81,24 @@ func runTests06() {
     check(extra?.weight == nil && extra?.bodyFat == 27 && extra?.muscleKg == 54, "Gewicht vom selben Tag wird nicht doppelt gezählt")
     try? FileManager.default.removeItem(at: folder)
 
+    section("Doppelte Profile")
+    let people = FileManager.default.temporaryDirectory.appendingPathComponent("henda-doppelt-\(UUID().uuidString)")
+    let profileStore = ProfileStore(directory: people)
+    profileStore.upsert(PersonProfile(id: "lang-1", name: "Testperson C", birthday: "1950-02-03", sex: .male))
+    let known = ProfileBundle(profile: PersonProfile(id: "kurz", name: "Anderer Name", birthday: "1950-02-03", sex: .male), labs: [])
+    check(profileStore.importBundle(known).profileID == "lang-1" && profileStore.profiles.count == 1, "gleiches Geburtsdatum und Geschlecht → kein zweites Profil")
+    let stranger = ProfileBundle(profile: PersonProfile(id: "kurz", name: "Kurz"), labs: [], body: [BodyEntry(id: "w", date: "2026-01-02", weight: 70)],
+                              scans: [BodyScan(id: "s", date: "2026-01-03", weight: 70)])
+    check(profileStore.importBundle(stranger).createdProfile && profileStore.profiles.count == 2, "ohne Geburtsdatum bleibt es ein eigenes Profil")
+    var fix = ProfileBundle(profile: PersonProfile(id: "lang-1", name: "Testperson C"), labs: [])
+    fix.replaces = ["kurz", "lang-1", "gibtsnicht"]
+    let fixFile = (try? ProfileBundle.decode(fix.encoded())) ?? fix
+    let fixed = profileStore.importBundle(fixFile)
+    let merged = profileStore.bodyStore(for: profileStore.profiles[0]).file
+    check(fixed.replaced == ["kurz"] && profileStore.profiles.map(\.id) == ["lang-1"], "doppeltes Profil geht im richtigen auf")
+    check(merged.body.contains { $0.id == "w" } && merged.scans.map(\.id) == ["s"], "dabei gehen keine Messungen verloren")
+    try? FileManager.default.removeItem(at: people)
+
     section("Wochenplan")
     func context(_ p: PersonProfile, weight: Double, height: Double, age: Int, loss: Double? = nil, labs: [String: LabEntry] = [:]) -> MealContext {
         MealContext(profile: p, labs: labs, weightKg: weight, heightCm: height, age: age, weightLossPercent: loss)

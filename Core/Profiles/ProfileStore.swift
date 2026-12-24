@@ -119,12 +119,34 @@ public final class ProfileStore {
         return store
     }
 
-    /// Profil zu einem importierten Bündel finden: gleiche ID, sonst gleicher Name.
+    /// Profil zu einem importierten Bündel finden: gleiche ID, sonst gleicher Name, sonst gleiches Geburtsdatum und Geschlecht.
+    /// So entsteht kein zweites Profil, wenn jemand ein Profil in der App umbenannt oder selbst angelegt hat.
     public func match(for incoming: PersonProfile) -> PersonProfile? {
         if let p = file.profiles.first(where: { $0.id == incoming.id }) { return p }
         let name = incoming.name.trimmingCharacters(in: .whitespaces).lowercased()
         let candidates = file.profiles.filter { !$0.isThisDevice && $0.name.trimmingCharacters(in: .whitespaces).lowercased() == name }
-        return candidates.count == 1 ? candidates[0] : nil
+        if candidates.count == 1 { return candidates[0] }
+        guard candidates.isEmpty, let birthday = incoming.birthday, !birthday.isEmpty, incoming.sex != .unspecified else { return nil }
+        let same = file.profiles.filter { !$0.isThisDevice && $0.birthday == birthday && $0.sex == incoming.sex }
+        return same.count == 1 ? same[0] : nil
+    }
+
+    /// Doppeltes Profil derselben Person auflösen: erst alle Daten übernehmen, dann das doppelte löschen.
+    private func absorb(_ id: String, into target: PersonProfile) -> Bool {
+        guard id != target.id, let double = file.profiles.first(where: { $0.id == id }), !double.isThisDevice else { return false }
+        let from = bodyStore(for: double).file
+        let body = bodyStore(for: target)
+        _ = body.upsertLabs(from.labs.filter { lab in !body.file.labs.contains { $0.key == lab.key && $0.date == lab.date } })
+        for entry in from.body where !body.file.body.contains(where: { $0.id == entry.id }) { body.addBody(entry) }
+        body.addScans(from.scans.filter { scan in !body.file.scans.contains { $0.id == scan.id } })
+        if body.file.findings.isEmpty { body.setFindings(from.findings, links: from.links) }
+        if body.file.dna == nil, let dna = from.dna { body.setDNA(dna) }
+        if body.file.herkunft == nil, let origin = from.herkunft { body.setOrigin(origin) }
+        if body.file.genbericht == nil, let report = from.genbericht { body.setGeneReport(report) }
+        if !from.notes.isEmpty, !body.file.notes.contains(from.notes) {
+            body.setNotes(body.file.notes.isEmpty ? from.notes : body.file.notes + "\n\n" + from.notes)
+        }
+        return delete(id: id)
     }
 
     /// Übernimmt ein Profil-Bündel: vorhandenes Profil aktualisieren (Laborwerte zusammenführen) oder neu anlegen.
@@ -171,6 +193,7 @@ public final class ProfileStore {
         if let notes = bundle.notes?.trimmingCharacters(in: .whitespacesAndNewlines), !notes.isEmpty, !body.file.notes.contains(notes) {
             body.setNotes(body.file.notes.isEmpty ? notes : body.file.notes + "\n\n" + notes)
         }
+        summary.replaced = (bundle.replaces ?? []).filter { absorb($0, into: target) }
         return summary
     }
 }
@@ -215,6 +238,8 @@ public struct ProfileImportSummary: Sendable, Equatable {
     public var geneReportImported = false
     public var findings = 0
     public var scans = 0
+    /// Kennungen doppelter Profile, die in diesem aufgegangen sind.
+    public var replaced: [String] = []
 
     public init() {}
 
@@ -228,7 +253,8 @@ public struct ProfileImportSummary: Sendable, Equatable {
         if originImported { parts.append("Herkunft") }
         if geneReportImported { parts.append("DNA-Übersicht") }
         if findings > 0 { parts.append("\(findings) Punkte für die Körperfigur") }
-        if scans > 0 { parts.append("\(scans) Körperanalysen") }
+        if scans > 0 { parts.append(scans == 1 ? "1 Körperanalyse" : "\(scans) Körperanalysen") }
+        if !replaced.isEmpty { parts.append("doppeltes Profil zusammengeführt") }
         return parts.joined(separator: ", ") + "."
     }
 }
@@ -279,6 +305,8 @@ public struct ProfileBundle: Codable, Sendable {
     public var links: [BodyLink]?
     public var scans: [BodyScan]?
     public var notes: String?
+    /// Kennungen doppelter Profile derselben Person: Daten übernehmen, dann löschen.
+    public var replaces: [String]?
 
     public init(profile: PersonProfile, labs: [LabEntry], body: [BodyEntry] = [], dna: DNAImport? = nil,
                 herkunft: OriginData? = nil, genbericht: GeneReport? = nil, findings: [BodyFinding]? = nil, links: [BodyLink]? = nil,
@@ -299,7 +327,7 @@ public struct ProfileBundle: Codable, Sendable {
         self.notes = notes
     }
 
-    enum CodingKeys: String, CodingKey { case format, version, exportedAt, app, profile, labs, body, dna, herkunft, genbericht, findings, links, scans, notes }
+    enum CodingKeys: String, CodingKey { case format, version, exportedAt, app, profile, labs, body, dna, herkunft, genbericht, findings, links, scans, notes, replaces }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -317,6 +345,7 @@ public struct ProfileBundle: Codable, Sendable {
         links = ((try? c.decodeIfPresent(LossyList<BodyLink>.self, forKey: .links)) ?? nil)?.elements
         scans = ((try? c.decodeIfPresent(LossyList<BodyScan>.self, forKey: .scans)) ?? nil)?.elements
         notes = try c.decodeIfPresent(String.self, forKey: .notes)
+        replaces = try? c.decodeIfPresent([String].self, forKey: .replaces)
     }
 
     public func encoded() -> Data {

@@ -162,6 +162,10 @@ extension AppModel {
 
     func importProfileBundle(_ bundle: ProfileBundle) -> BodyImportFeedback {
         let summary = profileStore.importBundle(bundle)
+        for id in summary.replaced {
+            performanceCache.removeProfile(id)
+            try? FileManager.default.removeItem(at: askURL(for: id))
+        }
         profiles = profileStore.profiles
         if summary.profileID == activeProfileID {
             loadBodyForActiveProfile()
