@@ -74,7 +74,7 @@ struct LiveHRChart: View {
                 .chartXAxis {
                     AxisMarks(values: .automatic(desiredCount: 4)) { _ in
                         AxisGridLine().foregroundStyle(Theme.stroke)
-                        AxisValueLabel(format: .dateTime.hour().minute())
+                        AxisValueLabel(format: .dateTime.hour().minute().locale(Fmt.locale))
                             .foregroundStyle(Theme.textSecondary)
                     }
                 }

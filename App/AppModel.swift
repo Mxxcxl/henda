@@ -210,6 +210,9 @@ final class AppModel {
     var profiles: [PersonProfile] = []
     var activeProfileID = ""
     var profileArchiveRevision = 0
+    /// Steigt, wenn Nächte einer anderen Person dazukommen (AppModel+Guest.swift).
+    var guestRevision = 0
+    var importingExport = false
     var summaryCalculationRevision: UInt64 = 0
     var nutritionRevision: UInt64 = 0
     @ObservationIgnored var performanceCache = AppPerformanceCache()
@@ -404,13 +407,13 @@ final class AppModel {
     }
 
     var availableKeys: [String] {
-        isDeviceProfileActive ? store.sortedKeys : []
+        shownStore?.sortedKeys ?? []
     }
 
     // MARK: - Zugriff für Views
 
     func record(for key: String) -> DayRecord? {
-        isDeviceProfileActive ? store.days[key] : nil
+        shownStore?.days[key]
     }
 
     func recovery(for key: String) -> RecoveryResult? {
@@ -418,7 +421,7 @@ final class AppModel {
     }
 
     func sleep(for key: String) -> SleepAnalysis? {
-        isDeviceProfileActive ? sleepAnalyses[key] : nil
+        shownSleep[key]
     }
 
     func strain(for key: String) -> StrainResult? {
@@ -519,17 +522,17 @@ final class AppModel {
     /// Health-Monitor-Status für den ausgewählten Tag.
     var healthStatuses: [HealthMetricStatus] {
         guard let record = selectedRecord else { return [] }
-        let history = store.history(before: selectedDayKey, days: 45)
+        let history = shownStore?.history(before: selectedDayKey, days: 45) ?? []
         return HealthMonitor.evaluate(today: record, history: history)
     }
 
     /// Werte einer Metrik der letzten `count` Tage bis zum ausgewählten Tag.
     func trend(_ count: Int, endingAt key: String? = nil, _ value: (DayRecord) -> Double?) -> [(key: String, value: Double)] {
-        guard isDeviceProfileActive else { return [] }
+        guard let own = shownStore else { return [] }
         let end = key ?? selectedDayKey
         let start = DayKey.addDays(end, -(count - 1))
         return DayKey.keys(from: start, to: end).compactMap { dayKey in
-            guard let record = store.days[dayKey], let v = value(record) else { return nil }
+            guard let record = own.days[dayKey], let v = value(record) else { return nil }
             return (dayKey, v)
         }
     }
@@ -607,8 +610,10 @@ final class AppModel {
         recomputeStress()
         recomputePaceOfAging()
 
-        if store.days[selectedDayKey] == nil, let last = keys.last {
-            selectedDayKey = last
+        if isDeviceProfileActive || guestDays == nil {
+            if store.days[selectedDayKey] == nil, let last = keys.last { selectedDayKey = last }
+        } else if shownSleep[selectedDayKey]?.hasData != true {
+            settleSelectedDay()
         }
 
         // Tages-Snapshot für die Widgets aktualisieren.
@@ -670,6 +675,7 @@ final class AppModel {
             bodyFile = bodyStore.file
         }
         addDemoProfilesIfNeeded()
+        setDemoGuestNights()
         if let wanted = defaults.string(forKey: "hendaProfile"), !wanted.isEmpty,
            let profile = profiles.first(where: { $0.id == wanted || $0.name.lowercased().hasPrefix(wanted.lowercased()) }) {
             switchProfile(to: profile.id)

@@ -78,6 +78,33 @@ final class GestureTests: XCTestCase {
         shot(app, "t-figur-tipp")
     }
 
+    /// Nach dem Antippen ist die Figur vergrößert. Die Seite muss sich trotzdem scrollen lassen, auch über der Figur.
+    func testZoomedFigureNeverBlocksScrolling() {
+        let app = open("figur")
+        let web = app.webViews.firstMatch
+        XCTAssertTrue(web.waitForExistence(timeout: 20))
+        sleep(3)
+        web.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3)).tap()
+        XCTAssertTrue(app.buttons["Ganz zeigen"].waitForExistence(timeout: 4))
+        for round in 0..<3 {
+            let before = web.frame.minY
+            web.coordinate(withNormalizedOffset: CGVector(dx: 0.45, dy: 0.75)).press(forDuration: 0.03, thenDragTo: web.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.25)))
+            sleep(1)
+            XCTAssertLessThan(web.frame.minY, before - 60, "Runde \(round): nach unten scrollen")
+            if round == 0 { shot(app, "t-figur-scroll") }
+            app.swipeDown()
+            app.swipeDown()
+            sleep(1)
+        }
+        // Zwei Finger bewegen nur die Figur, danach geht Scrollen weiter.
+        let rest = web.frame.minY
+        web.pinch(withScale: 1.8, velocity: 2)
+        XCTAssertEqual(web.frame.minY, rest, accuracy: 25)
+        web.coordinate(withNormalizedOffset: CGVector(dx: 0.45, dy: 0.75)).press(forDuration: 0.03, thenDragTo: web.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.25)))
+        sleep(1)
+        XCTAssertLessThan(web.frame.minY, rest - 60, "nach dem Aufziehen scrollen")
+    }
+
     func testHomeScrollsAcrossTheFigure() {
         let app = open("heute")
         let web = app.webViews.firstMatch

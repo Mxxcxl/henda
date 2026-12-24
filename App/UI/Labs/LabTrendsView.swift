@@ -380,7 +380,7 @@ struct LabMarkerView: View {
             .chartXAxis {
                 AxisMarks(values: .automatic(desiredCount: expanded ? 6 : 5)) { _ in
                     AxisGridLine().foregroundStyle(Theme.stroke)
-                    AxisValueLabel(format: years == 1 ? .dateTime.month(.abbreviated) : .dateTime.year(), centered: false).foregroundStyle(Theme.textSecondary)
+                    AxisValueLabel(format: (years == 1 ? Date.FormatStyle.dateTime.month(.abbreviated) : Date.FormatStyle.dateTime.year()).locale(Fmt.locale), centered: false).foregroundStyle(Theme.textSecondary)
                 }
             }
             .chartYAxis {

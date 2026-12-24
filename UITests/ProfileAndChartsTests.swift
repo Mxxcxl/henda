@@ -10,10 +10,11 @@ final class ProfileAndChartsTests: XCTestCase {
         #endif
     }
 
-    private func open(_ route: String, parent: Bool = false) -> XCUIApplication {
+    private func open(_ route: String, parent: Bool = false, extra: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = ["-hendaScreenshotDemo", "-hendaOpen", "henda://" + route]
         if parent { app.launchArguments += ["-hendaProfile", "demo-parent"] }
+        app.launchArguments += extra
         app.launch()
         return app
     }
@@ -75,6 +76,18 @@ final class ProfileAndChartsTests: XCTestCase {
             XCTAssertTrue(app.staticTexts[title].exists, title)
         }
         XCTAssertFalse(app.staticTexts["Letzter Schlaf"].exists)
+    }
+
+    /// Nächte aus dem Export einer anderen Person: eigene Schlafseite, eigene Tage, nichts gemischt.
+    func testOtherProfileShowsItsOwnNights() {
+        let app = open("nacht", parent: true, extra: ["-hendaGuestNights"])
+        XCTAssertTrue(app.staticTexts["SCHLAFWERT"].waitForExistence(timeout: 20))
+        XCTAssertFalse(app.buttons["Schlafplaner"].exists)
+        for _ in 0..<14 where !app.buttons["Neuen Export einlesen"].exists { app.swipeUp() }
+        XCTAssertTrue(app.buttons["Neuen Export einlesen"].exists)
+        app.terminate()
+        let empty = open("nacht", parent: true)
+        XCTAssertTrue(empty.buttons["Export auswählen"].waitForExistence(timeout: 20))
     }
 
     func testRepeatedProfileSwitchesRemainResponsiveAndIsolated() {

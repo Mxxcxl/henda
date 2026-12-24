@@ -49,18 +49,24 @@ struct MainTabs: View {
                 .id(model.activeProfileID)
                 .tabItem { Label(model.loc("Heute", "Today"), systemImage: "house.fill") }
                 .tag(AppTab.today)
-            DeviceProfileGate {
-                NavigationStack {
-                    SleepDetailView()
-                        .safeAreaInset(edge: .top) {
-                            DayChips()
-                                .padding(.horizontal, 16)
-                                .padding(.vertical, 8)
-                                .background(Theme.bg)
-                        }
-                        .toolbar {
-                            ToolbarItem(placement: .topBarLeading) { ProfileSwitcherButton() }
-                        }
+            NavigationStack {
+                Group {
+                    if model.hasNights {
+                        SleepDetailView()
+                            .safeAreaInset(edge: .top) {
+                                DayChips()
+                                    .padding(.horizontal, 16)
+                                    .padding(.vertical, 8)
+                                    .background(Theme.bg)
+                            }
+                    } else {
+                        GuestSleepStart()
+                            .navigationTitle(model.loc("Schlaf", "Sleep"))
+                            .navigationBarTitleDisplayMode(.inline)
+                    }
+                }
+                .toolbar {
+                    ToolbarItem(placement: .topBarLeading) { ProfileSwitcherButton() }
                 }
             }
                 .id(model.activeProfileID)

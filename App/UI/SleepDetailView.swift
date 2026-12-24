@@ -22,16 +22,22 @@ struct SleepDetailView: View {
                     } else if let sleep = model.sleep(for: model.selectedDayKey), sleep.hasData {
                         let score = model.sleepScore(for: model.selectedDayKey)
                         nightCard(sleep)
+                        if !model.isDeviceProfileActive {
+                            GuestBreathingCard()
+                            ProfileHealthNotice(topic: .sleep)
+                        }
                         heroCard(sleep, score: score)
                         HStack(spacing: 10) {
                             NavigationLink { SleepNightView() } label: {
                                 Label(model.loc("Nacht im Detail", "Night in detail"), systemImage: "waveform.path.ecg").frame(maxWidth: .infinity)
                             }
                             .buttonStyle(PillButtonStyle(compact: true))
-                            NavigationLink { SleepPlannerView() } label: {
-                                Label(model.loc("Schlafplaner", "Planner"), systemImage: "alarm").frame(maxWidth: .infinity)
+                            if model.isDeviceProfileActive {
+                                NavigationLink { SleepPlannerView() } label: {
+                                    Label(model.loc("Schlafplaner", "Planner"), systemImage: "alarm").frame(maxWidth: .infinity)
+                                }
+                                .buttonStyle(GhostButtonStyle(compact: true))
                             }
-                            .buttonStyle(GhostButtonStyle(compact: true))
                         }
                         if let score { componentGrid(score) }
                         needCard(sleep)
@@ -48,6 +54,7 @@ struct SleepDetailView: View {
                     } else {
                         EmptyDataHint(text: model.loc("Kein Schlaf für diesen Tag erfasst.", "No sleep recorded for this day."))
                     }
+                    GuestSleepSource()
                 }
                 .padding(.horizontal, 16)
                 .padding(.bottom, 24)
@@ -90,7 +97,7 @@ struct SleepDetailView: View {
                 }
                 RangeBar(value: sleep.sleptMinutes, range: range)
                 Text(model.loc("Normal sind 7 bis \(BodyFormat.de((range.upper ?? 540) / 60, 0)) Stunden.", "Normal: 7 to \(BodyFormat.de((range.upper ?? 540) / 60, 0)) hours.")
-                     + (detail?.efficiency.map { model.loc(" Du warst \(NightTimeline.duration(detail?.inBedMinutes ?? 0)) im Bett und hast \(BodyFormat.de($0, 0)) % davon geschlafen.", " In bed \(NightTimeline.duration(detail?.inBedMinutes ?? 0)), \(BodyFormat.de($0, 0)) % asleep.") } ?? ""))
+                     + (detail?.efficiency.map { model.loc(model.isDeviceProfileActive ? " Du warst \(NightTimeline.duration(detail?.inBedMinutes ?? 0)) im Bett und hast \(BodyFormat.de($0, 0)) % davon geschlafen." : " Im Bett: \(NightTimeline.duration(detail?.inBedMinutes ?? 0)), davon \(BodyFormat.de($0, 0)) % geschlafen.", " In bed \(NightTimeline.duration(detail?.inBedMinutes ?? 0)), \(BodyFormat.de($0, 0)) % asleep.") } ?? ""))
                     .font(.footnote)
                     .foregroundStyle(Theme.textSecondary)
                 if let detail { NightTimeline(night: detail, showsCurves: false) }
@@ -267,7 +274,7 @@ struct SleepDetailView: View {
                         }
                     }
                 }
-                Text(model.loc("Bedarf = deine Basis + ein Teil der Schlafschuld + Zuschlag nach hoher Belastung.",
+                Text(model.loc(model.isDeviceProfileActive ? "Bedarf = deine Basis + ein Teil der Schlafschuld + Zuschlag nach hoher Belastung." : "Bedarf = 7:36 h Basis + ein Teil der Schlafschuld. Belastung am Tag ist nicht eingerechnet.",
                                "Need = your base + part of the debt + extra after high strain."))
                     .font(.caption2)
                     .foregroundStyle(Theme.textTertiary)
@@ -533,7 +540,7 @@ struct NightChartCard: View {
         .chartXSelection(value: $selected)
         .chartXAxis {
             AxisMarks(values: .stride(by: .hour, count: 2)) { _ in
-                AxisValueLabel(format: .dateTime.hour())
+                AxisValueLabel(format: .dateTime.hour().locale(Fmt.locale))
                     .foregroundStyle(Theme.textSecondary)
             }
         }

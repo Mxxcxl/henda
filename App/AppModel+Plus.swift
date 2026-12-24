@@ -50,10 +50,10 @@ extension AppModel {
     // MARK: - Schlafwert
 
     func sleepScore(for key: String) -> SleepScore? {
-        guard isDeviceProfileActive, let analysis = sleepAnalyses[key], analysis.hasData else { return nil }
-        let record = store.days[key]
+        guard let own = shownStore, let analysis = shownSleep[key], analysis.hasData else { return nil }
+        let record = own.days[key]
         return SleepScoreEngine.compute(analysis: analysis, session: record?.mainSleep,
-                                        nightRecords: [store.days[DayKey.addDays(key, -1)], record],
+                                        nightRecords: [own.days[DayKey.addDays(key, -1)], record],
                                         language: language)
     }
 

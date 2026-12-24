@@ -13,7 +13,7 @@ final class FigureController: NSObject, WKScriptMessageHandler, WKNavigationDele
     private(set) var ready = false
     /// Gerät kann die Figur nicht zeichnen.
     private(set) var failed = false
-    /// Vergrößert: Dann gehört senkrechtes Wischen der Figur, nicht der Seite.
+    /// Vergrößert: Dann gibt es den Knopf „Ganz zeigen“. Die Seite lässt sich trotzdem immer weiter scrollen.
     private(set) var zoomed = false
 
     @ObservationIgnored var onPick: ((String?) -> Void)?
@@ -155,8 +155,18 @@ struct Figure3DView: View {
 private struct FigureHost: UIViewRepresentable {
     let web: WKWebView
 
+    /// Ein Finger scrollt die Seite, zwei Finger bewegen die Figur – ohne Sperre, die hängen bleiben könnte.
+    private final class Box: UIView {
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            var above = superview
+            while let view = above, !(view is UIScrollView) { above = view.superview }
+            (above as? UIScrollView)?.panGestureRecognizer.maximumNumberOfTouches = 1
+        }
+    }
+
     func makeUIView(context: Context) -> UIView {
-        let box = UIView()
+        let box = Box()
         box.backgroundColor = .clear
         attach(to: box)
         return box

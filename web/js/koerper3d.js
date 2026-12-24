@@ -485,7 +485,6 @@ export function createFigure(host, BODY, { onPick = () => {}, onTurn = () => {},
     const z = zoomed();
     if (z === wasZoomed) return;
     wasZoomed = z;
-    if (scroll) canvas.style.touchAction = z ? 'none' : 'pan-y';
     onZoom(z);
   }
   const middle = () => { const l = [...pts.values()]; return [(l[0][0] + l[1][0]) / 2, (l[0][1] + l[1][1]) / 2, Math.max(20, Math.hypot(l[0][0] - l[1][0], l[0][1] - l[1][1]))]; };
@@ -506,7 +505,12 @@ export function createFigure(host, BODY, { onPick = () => {}, onTurn = () => {},
     if (pts.size >= 2) { if (drag.pinch) { const [, cy, d] = middle(); zoomTo(drag.zoom * d / drag.pinch, cy, drag.world); } return; }
     const [x, y] = pos(e), dx = x - drag.x, dy = y - drag.y, n = performance.now();
     drag.moved = Math.max(drag.moved, Math.hypot(x - drag.sx, y - drag.sy));
-    if (drag.moved > 6) {
+    if (scroll && drag.moved > 6 && drag.page === undefined) drag.page = Math.abs(y - drag.sy) > Math.abs(x - drag.sx) * 1.1;
+    // Ein Finger senkrecht gehört immer der Seite, auch wenn die Figur vergrößert ist. Verschieben geht mit zwei Fingern.
+    if (drag.moved > 6 && !drag.page && scroll) {
+      cam.tyaw += dx * 0.0095;
+      drag.v = mix(drag.v, dx * 0.0095 / Math.max(0.008, (n - drag.lt) / 1000), 0.4);
+    } else if (drag.moved > 6 && !scroll) {
       cam.tyaw += dx * 0.0095;
       if (zoomed()) cam.ty = keepIn((cam.ty ?? midY()) + dy * perPx(cam.tzoom)); else cam.tpitch = clamp(cam.tpitch + dy * 0.004, -0.35, 0.5);
       drag.v = mix(drag.v, dx * 0.0095 / Math.max(0.008, (n - drag.lt) / 1000), 0.4);
@@ -529,6 +533,9 @@ export function createFigure(host, BODY, { onPick = () => {}, onTurn = () => {},
     } else if (!calm && performance.now() - d.lt < 90) cam.vyaw = clamp(d.v, -9, 9);
     onTurn();
   };
+  // Zwei Finger gehören der Figur: nicht nebenbei die Seite verschieben.
+  const twoFingers = (e) => { if (e.touches.length > 1 && e.cancelable) e.preventDefault(); };
+  canvas.addEventListener('touchmove', twoFingers, { passive: false });
   const wheel = (e) => { if (!e.ctrlKey) return; e.preventDefault(); zoomTo(cam.tzoom * Math.exp(-e.deltaY * 0.01), pos(e)[1]); };
   canvas.addEventListener('pointerdown', down); canvas.addEventListener('pointermove', move); canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up); canvas.addEventListener('wheel', wheel, { passive: false });
   canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); cancelAnimationFrame(raf); raf = 0; });

@@ -5,6 +5,7 @@ import SwiftUI
 struct BodyImportFeedback: Equatable {
     let ok: Bool
     let message: String
+    var showsSleep = false
 }
 
 /// Körper-Tab: Blutwerte, Waage, Gene, Empfehlungen und Arztbericht.
@@ -187,6 +188,7 @@ extension AppModel {
 
     /// Liest eine Datei aus der Dateien-App: Web-Sicherung (JSON) oder DNA-Rohdaten (Text/ZIP).
     func importBodyFile(at url: URL) async -> BodyImportFeedback {
+        if let export = await importHealthExport(at: url) { return export }
         let targetProfileID = activeProfileID
         let access = url.startAccessingSecurityScopedResource()
         let data: Data
@@ -259,13 +261,14 @@ extension AppModel {
 struct ShareProfile: Transferable {
     let profile: PersonProfile
     let body: BodyFile
+    var days: [DayRecord]?
     let fileName: String
     static var transferRepresentation: some TransferRepresentation {
         DataRepresentation(exportedContentType: .json) { item in
             ProfileBundle(profile: item.profile, labs: item.body.labs, body: item.body.body,
                           dna: item.body.dna, herkunft: item.body.herkunft, genbericht: item.body.genbericht,
                           findings: item.body.findings.isEmpty ? nil : item.body.findings, links: item.body.links.isEmpty ? nil : item.body.links,
-                          scans: item.body.scans.isEmpty ? nil : item.body.scans, notes: item.body.notes.isEmpty ? nil : item.body.notes).encoded()
+                          scans: item.body.scans.isEmpty ? nil : item.body.scans, days: item.days, notes: item.body.notes.isEmpty ? nil : item.body.notes).encoded()
         }.suggestedFileName { $0.fileName }
     }
 }

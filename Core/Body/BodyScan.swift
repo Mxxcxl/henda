@@ -183,6 +183,13 @@ public struct NormalRange: Sendable, Equatable {
 }
 
 public enum BodyNorms {
+    /// Mittlerer Sauerstoff der Nacht bei Gesunden: 96,5 ± 1,5 %, über 60 Jahre 95,1 ± 2,0 % (Gries und Brooks, Chest 1996, doi 10.1378/chest.110.6.1489).
+    /// Fester Wert statt eigener Vorgeschichte: Wer dauerhaft zu niedrig liegt, soll nicht mit sich selbst verglichen „normal“ sein.
+    public static func nightOxygen(age: Int?) -> NormalRange {
+        (age ?? 40) > 60 ? NormalRange(lower: 92, upper: nil, source: "Gesunde über 60: im Mittel 95 % (Gries 1996)")
+                         : NormalRange(lower: 94, upper: nil, source: "Gesunde: im Mittel 96,5 % (Gries 1996)")
+    }
+
     /// Körperfett in Prozent nach Alter und Geschlecht (Gallagher et al., Am J Clin Nutr 2000; Richtwerte Europäer).
     public static func bodyFat(sex: BiologicalSex, age: Int?) -> NormalRange? {
         guard let age, age >= 18 else { return nil }

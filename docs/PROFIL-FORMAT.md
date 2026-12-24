@@ -22,6 +22,7 @@ Nur synthetische Beispiele in diesem Dokument.
   "findings": [ … Punkt für die Körperfigur … ],
   "links": [ … Zusammenhang … ],
   "scans": [ … Körperanalyse … ],
+  "days": [ … Tagesdatensatz … ],
   "notes": "Freitext für den Arzt"
 }
 ```
@@ -103,6 +104,11 @@ Schlaf, Puls, HRV, Schritte usw. bleiben in `MetricsStore` (`DayRecord`) des iPh
 synchronisiert werden, dann als Tagessumme je Tag `yyyy-MM-dd` mit den `DayRecord`-Feldern
 `hrvRmssd, restingHR, respiratoryRate, spo2Avg, vo2max, steps` sowie `sleepMinutes` (Summe) –
 keine Minutenwerte. Sie gehören immer zum Profil mit `isThisDevice` auf dem Quellgerät.
+
+Ausnahme (iPhone ab 0.6.1): `days` enthält Nächte und Tageswerte einer Person **ohne** Verbindung auf diesem iPhone, z. B.
+aus ihrem Apple-Health-Export (`Core/Body/HealthExport.swift`). Felder wie `DayRecord`, Puls nur aus der Nacht. Henda
+speichert sie getrennt in `days-<id>.json`. Beim Profil des Geräts wird das Feld nicht beachtet. Gibt es einen Tag schon,
+gewinnt der Datensatz mit dem späteren `syncedAt`.
 
 ## 7. Rezepte und Henda-Alter
 

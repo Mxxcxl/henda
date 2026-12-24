@@ -15,7 +15,7 @@ struct SleepNightView: View {
             Theme.bg.ignoresSafeArea()
             ScrollView {
                 VStack(spacing: 14) {
-                    if !model.isDeviceProfileActive {
+                    if !model.hasNights {
                         OtherProfileBanner(text: model.loc("Schlafdaten kommen von der Uhr dieses iPhones und gehören zu „\(model.deviceProfileName)“.", "Sleep data comes from this iPhone's watch and belongs to “\(model.deviceProfileName)”."))
                     }
                     ProfileHealthNotice(topic: .sleep)

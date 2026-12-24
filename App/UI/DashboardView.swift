@@ -536,19 +536,24 @@ struct DayChips: View {
 
     private var keys: [String] {
         let today = DayKey.today()
+        // Bei einem Export: alle Nächte darin, höchstens die letzten 400.
+        if let guest = model.guestDays, let first = guest.firstNight, let last = guest.lastNight {
+            return DayKey.keys(from: max(first, DayKey.addDays(last, -400)), to: last)
+        }
         return DayKey.keys(from: DayKey.addDays(today, -20), to: today)
     }
 
     var body: some View {
         ScrollViewReader { proxy in
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 8) {
+                LazyHStack(spacing: 8) {
                     ForEach(keys, id: \.self) { key in
                         chip(key).id(key)
                     }
                 }
                 .padding(.vertical, 2)
             }
+            .frame(height: 68)
             .onAppear {
                 proxy.scrollTo(model.selectedDayKey, anchor: .trailing)
             }
@@ -558,18 +563,20 @@ struct DayChips: View {
     private func chip(_ key: String) -> some View {
         let isSelected = key == model.selectedDayKey
         let score = model.recovery(for: key)?.score
+        // Ohne Erholungswert (Export einer anderen Person) zeigt der Punkt, ob die Nacht im Normalbereich lag.
+        let night = model.isDeviceProfileActive ? nil : model.sleep(for: key).flatMap { $0.hasData ? Theme.bandColor(BodyNorms.sleep(age: model.personAge).state($0.sleptMinutes)) : nil }
         return Button {
             model.selectedDayKey = key
         } label: {
             VStack(spacing: 5) {
-                Text(Fmt.weekdayLetter(key))
+                Text(!model.isDeviceProfileActive && key.hasSuffix("-01") ? Fmt.monthShort(key) : Fmt.weekdayLetter(key))
                     .font(.caption2)
                     .foregroundStyle(Theme.textSecondary)
                 Text(Fmt.dayNumber(key))
                     .font(.system(.subheadline, design: .rounded).weight(.semibold))
                     .foregroundStyle(Theme.textPrimary)
                 Circle()
-                    .fill(score.map { Theme.recoveryColor(score: $0) } ?? Theme.stroke)
+                    .fill(score.map { Theme.recoveryColor(score: $0) } ?? night ?? Theme.stroke)
                     .frame(width: 6, height: 6)
             }
             .frame(width: 42, height: 64)

@@ -13,9 +13,9 @@ extension AppModel {
 
     /// Puls, mit dem das Herz der Figur schlägt: live, sonst Ruhepuls.
     var figurePulse: Double? {
-        guard isDeviceProfileActive else { return nil }
-        if live.hasSignal, let bpm = live.bpm { return Double(bpm) }
-        return store.sortedKeys.suffix(14).reversed().lazy.compactMap { self.store.days[$0]?.restingHR }.first
+        if isDeviceProfileActive, live.hasSignal, let bpm = live.bpm { return Double(bpm) }
+        guard let own = shownStore else { return nil }
+        return own.sortedKeys.suffix(14).reversed().lazy.compactMap { own.days[$0]?.restingHR }.first
     }
 
     // MARK: Wochenplan

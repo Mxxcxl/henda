@@ -19,7 +19,8 @@ extension AppModel {
     var deviceProfile: PersonProfile? { profiles.first { $0.isThisDevice } }
 
     var currentHRVIsSDNN: Bool {
-        store.sortedKeys.reversed().compactMap { store.days[$0] }.first { $0.hrvRmssd != nil }?.hrvIsSDNN == true
+        guard let own = shownStore else { return false }
+        return own.sortedKeys.reversed().compactMap { own.days[$0] }.first { $0.hrvRmssd != nil }?.hrvIsSDNN == true
     }
 
     /// Name des Geräteprofils für ehrliche Hinweise („Schlaf stammt von …“).
@@ -105,6 +106,7 @@ extension AppModel {
         profileStore.setActive(id: id, persistImmediately: false)
         activeProfileID = id
         loadBodyForActiveProfile()
+        settleSelectedDay()
         bodyPath = []
         Haptics.soft()
     }
@@ -167,8 +169,10 @@ extension AppModel {
             try? FileManager.default.removeItem(at: askURL(for: id))
         }
         profiles = profileStore.profiles
+        if summary.nights > 0 { guestRevision += 1 }
         if summary.profileID == activeProfileID {
             loadBodyForActiveProfile()
+            if summary.nights > 0 { settleSelectedDay() }
         } else {
             switchProfile(to: summary.profileID)
         }
@@ -190,7 +194,7 @@ extension AppModel {
     /// Profil-Datei der aktiven Person (enthält Gesundheitsdaten – nur bewusst teilen).
     var activeProfileExport: ShareProfile {
         let slug = LabCatalog.normalize(activeProfile.name)
-        return ShareProfile(profile: activeProfile, body: bodyFile, fileName: "henda-profil-\(slug.isEmpty ? "person" : slug)-\(DayKey.today()).json")
+        return ShareProfile(profile: activeProfile, body: bodyFile, days: guestDays.map { Array($0.store.days.values).sorted { $0.date < $1.date } }, fileName: "henda-profil-\(slug.isEmpty ? "person" : slug)-\(DayKey.today()).json")
     }
 
     /// Datei, die iOS an Henda übergibt (Dateien, AirDrop, Mail): einlesen, Ergebnis anzeigen, zum Körper-Tab.
@@ -199,7 +203,9 @@ extension AppModel {
         // Kopien im Posteingang der App aufräumen (iOS legt sie unter Documents/Inbox ab).
         if url.path.contains("/Inbox/") { try? FileManager.default.removeItem(at: url) }
         openFileFeedback = result
-        if result.ok {
+        if result.ok, result.showsSleep {
+            selectedTab = .sleep
+        } else if result.ok {
             selectedTab = .body
             bodyPath = [.profiles]
         }
@@ -271,6 +277,17 @@ extension AppModel {
         profileStore.setActive(id: previous)
         activeProfileID = previous
         loadBodyForActiveProfile()
+    }
+
+    /// Erfundene Nächte für die zweite Person, nur mit dem Startargument „-hendaGuestNights“ (Bilder und UI-Tests).
+    func setDemoGuestNights() {
+        guard let person = profiles.first(where: { $0.id == DemoBody.parentProfileID }), let nights = profileStore.dayStore(for: person) else { return }
+        nights.wipe()
+        if ProcessInfo.processInfo.arguments.contains("-hendaGuestNights") {
+            let last = DayKey.addDays(DayKey.today(), -9)
+            profileStore.addDays(DemoData.generate(daysBack: 90, seed: 7).values.filter { $0.date <= last }, to: person)
+        }
+        guestRevision += 1
     }
 
     // MARK: - KI fragen (Speicher)

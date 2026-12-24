@@ -34,7 +34,7 @@ struct VitalHistoryContent: View {
     var body: some View {
         let samples = model.vitalSamples(kind)
         let range = model.vitalRange(kind, samples: samples)
-        let window = VitalHistory.window(samples, span: activeSpan, offset: offset, range: range)
+        let window = VitalHistory.window(samples, span: activeSpan, offset: offset, today: model.lastShownDay(samples), range: range)
         VStack(alignment: .leading, spacing: 18) {
             if span == nil {
                 SpanPicker(spans: [.week, .month, .quarter, .year], selection: $ownSpan, tint: kind.color)
@@ -275,7 +275,7 @@ struct VitalHistoryContent: View {
                 if let range {
                     Text(model.loc("Normalbereich \(VitalText.range(range, kind: kind)) \(kind.unit): \(range.source).", "Normal range \(VitalText.range(range, kind: kind)) \(kind.unit)."))
                         .font(.caption).foregroundStyle(Theme.textSecondary)
-                } else if VitalKind.nightGroup.contains(kind) {
+                } else if VitalKind.nightGroup.contains(kind), kind != .breathing {
                     Text(model.loc("Dein eigener Bereich erscheint nach 5 Messtagen.", "Your own range appears after 5 measured days.")).font(.caption).foregroundStyle(Theme.textSecondary)
                 }
             }

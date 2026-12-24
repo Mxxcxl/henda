@@ -6,6 +6,18 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+### Schlaf für andere Personen, Figur scrollt immer (iPhone 0.6.1, Web 1.8.1)
+
+- Behoben: Nach dem Antippen oder Vergrößern der Körperfigur ließ sich die Seite nicht mehr scrollen. Ein Finger scrollt
+  jetzt immer, zur Seite wischen dreht, zwei Finger vergrößern und verschieben. Mit Test in `UITests/GestureTests.swift`.
+- Neu: Schlaf für Personen ohne eigene Verbindung (z. B. Eltern) aus ihrem Apple-Health-Export. Die ZIP-Datei wird auf dem
+  iPhone stückweise gelesen (`Core/Body/HealthExport.swift`), auch bei mehreren hundert MB. Uhr geht vor Schlaf-Apps,
+  nichts zählt doppelt. Das Geburtsdatum im Export entscheidet, zu wem die Nächte gehören; sonst wird nichts übernommen.
+- Schlafseite, Nacht im Detail, Verläufe und Nachtwerte gibt es damit auch für diese Personen. Neue Karte „Atmung im Schlaf“
+  und neuer Verlauf „Atemstörungen“.
+- Sauerstoff in der Nacht wird mit einem festen Richtwert verglichen statt mit der eigenen Vorgeschichte.
+- Behoben: englische Monatsnamen unter Diagrammen.
+
 ### Körperfigur, neue Startseite, Wochenplan und Essensfoto (iPhone 0.6.0, Web 1.8.0)
 
 - Neue 3D-Körperfigur mit vier Ansichten: Befunde, Muskeln, Fett, Aufbau. Alles lässt sich antippen, drehen und vergrößern.

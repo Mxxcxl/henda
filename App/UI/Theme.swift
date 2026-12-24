@@ -104,7 +104,7 @@ enum Fmt {
         didSet { rebuildFormatters() }
     }
 
-    private static var locale = Locale(identifier: "de_DE")
+    private(set) static var locale = Locale(identifier: "de_DE")
     private static var clockFormatter = makeFormatter("HH:mm")
     private static var dayTitleFormatter = makeFormatter("EEEE, d. MMMM")
     private static var dayShortFormatter = makeFormatter("EE d.M.")
@@ -158,6 +158,13 @@ enum Fmt {
     static func dayShort(_ key: String) -> String {
         guard let date = DayKey.date(from: key) else { return key }
         return dayShortFormatter.string(from: date)
+    }
+
+    /// „Okt“ für den Monatsersten in einer Tagesleiste.
+    static func monthShort(_ key: String) -> String {
+        let names = language == .de ? ["Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"] : ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+        guard let month = Int(key.dropFirst(5).prefix(2)), (1...12).contains(month) else { return "" }
+        return names[month - 1]
     }
 
     static func weekdayLetter(_ key: String) -> String {

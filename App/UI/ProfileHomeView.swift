@@ -11,6 +11,14 @@ struct ProfileHomeView: View {
                 LazyVStack(spacing: 14) {
                     header
                     BodyHeroCard()
+                    if model.guestDays != nil {
+                        LastSleepCard()
+                        let nights = VitalKind.nightGroup.filter { !model.vitalSamples($0).isEmpty }
+                        if !nights.isEmpty {
+                            HomeSectionTitle(text: model.loc("Nachtwerte", "Night values"))
+                            VitalGrid(kinds: nights)
+                        }
+                    }
                     let kinds = VitalKind.bodyGroup.filter { !model.vitalSamples($0).isEmpty }
                     if !kinds.isEmpty {
                         HomeSectionTitle(text: model.loc("Werte mit Normalbereich", "Values with normal range"))
@@ -20,7 +28,9 @@ struct ProfileHomeView: View {
                     HomeFoodCard()
                     HomeSectionTitle(text: model.loc("Mehr zu \(model.activeProfile.name)", "More about \(model.activeProfile.name)"))
                     links
-                    Text(model.loc("Schlaf und Puls kommen von der Uhr dieses iPhones und gehören zu „\(model.deviceProfileName)“. Werte anderer Personen werden nie vermischt.", "Sleep and heart rate belong to “\(model.deviceProfileName)”. Values are never mixed."))
+                    Text(model.guestDays != nil
+                         ? model.loc("Schlaf und Nachtwerte kommen aus dem Apple-Health-Export von \(model.activeProfile.name). Werte anderer Personen werden nie vermischt.", "Sleep and night values come from \(model.activeProfile.name)'s Apple Health export. Values are never mixed.")
+                         : model.loc("Schlaf und Puls kommen von der Uhr dieses iPhones und gehören zu „\(model.deviceProfileName)“. Werte anderer Personen werden nie vermischt. Unter „Schlaf“ kannst du einen Apple-Health-Export von \(model.activeProfile.name) einlesen.", "Sleep and heart rate belong to “\(model.deviceProfileName)”. Values are never mixed. Under “Sleep” you can import an Apple Health export."))
                         .font(.caption2).foregroundStyle(Theme.textTertiary).frame(maxWidth: .infinity, alignment: .leading)
                 }
                 .padding(.horizontal, 16)

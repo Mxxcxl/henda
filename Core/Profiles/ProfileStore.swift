@@ -9,6 +9,7 @@ public final class ProfileStore {
     public let fileURL: URL
     private let writeQueue = DispatchQueue(label: "de.vitalcockpit.profiles.persistence", qos: .utility)
     private var bodyStores: [String: BodyStore] = [:]
+    private var dayStores: [String: MetricsStore] = [:]
 
     public init(directory: URL, filename: String = "profiles.json") {
         try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
@@ -21,6 +22,7 @@ public final class ProfileStore {
 
     public func load() {
         bodyStores.removeAll()
+        dayStores.removeAll()
         guard let data = writeQueue.sync(execute: { try? Data(contentsOf: fileURL) }) else { return }
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601
@@ -55,6 +57,36 @@ public final class ProfileStore {
         if profile.isThisDevice { return "body.json" }
         let safe = profile.id.addingPercentEncoding(withAllowedCharacters: CharacterSet.alphanumerics.union(CharacterSet(charactersIn: "-"))) ?? profile.id
         return "body-\(safe.isEmpty ? "profil" : safe).json"
+    }
+
+    /// Nächte und Tageswerte einer anderen Person (`days-<id>.json`), z. B. aus ihrem Apple-Health-Export.
+    /// Das Profil auf diesem iPhone hat keine solche Datei: Seine Uhr-Daten liegen in `days.json`.
+    public func dayStore(for profile: PersonProfile) -> MetricsStore? {
+        guard !profile.isThisDevice else { return nil }
+        let filename = "days" + Self.bodyFileName(for: profile).dropFirst("body".count)
+        if let cached = dayStores[filename] { return cached }
+        let store = MetricsStore(directory: directory, filename: filename)
+        store.hrRetentionDays = 36_500 // nur Nachtwerte, bleiben erhalten
+        dayStores[filename] = store
+        return store
+    }
+
+    /// Neue Tage dazu. Gibt es einen Tag schon, gewinnt der Export mit dem späteren Stand.
+    /// Gibt die Zahl der neuen Nächte zurück.
+    @discardableResult
+    public func addDays(_ days: [DayRecord], to profile: PersonProfile) -> Int {
+        guard !days.isEmpty, let store = dayStore(for: profile) else { return 0 }
+        var added = 0
+        var fresh: [DayRecord] = []
+        for day in days where DayKey.date(from: day.date) != nil {
+            let old = store.days[day.date]
+            if let old, (day.syncedAt ?? .distantPast) < (old.syncedAt ?? .distantPast) { continue }
+            if !day.sleepSessions.isEmpty, old?.sleepSessions.isEmpty != false { added += 1 }
+            fresh.append(day)
+        }
+        store.merge(fresh)
+        store.save()
+        return added
     }
 
     public var profiles: [PersonProfile] { file.profiles }
@@ -100,6 +132,8 @@ public final class ProfileStore {
         bodyStores.removeValue(forKey: Self.bodyFileName(for: profile))
         file.profiles.removeAll { $0.id == id }
         try? FileManager.default.removeItem(at: directory.appendingPathComponent(Self.bodyFileName(for: profile)))
+        dayStore(for: profile)?.wipe()
+        dayStores.removeValue(forKey: "days" + Self.bodyFileName(for: profile).dropFirst("body".count))
         if file.activeID == id { file.activeID = deviceProfile?.id ?? file.profiles.first?.id }
         save()
         return true
@@ -143,6 +177,7 @@ public final class ProfileStore {
         if body.file.dna == nil, let dna = from.dna { body.setDNA(dna) }
         if body.file.herkunft == nil, let origin = from.herkunft { body.setOrigin(origin) }
         if body.file.genbericht == nil, let report = from.genbericht { body.setGeneReport(report) }
+        if let days = dayStore(for: double)?.days.values { addDays(Array(days), to: target) }
         if !from.notes.isEmpty, !body.file.notes.contains(from.notes) {
             body.setNotes(body.file.notes.isEmpty ? from.notes : body.file.notes + "\n\n" + from.notes)
         }
@@ -190,6 +225,7 @@ public final class ProfileStore {
         body.setFindings(bundle.findings ?? [], links: bundle.links ?? [])
         summary.findings = bundle.findings?.count ?? 0
         summary.scans = body.addScans(bundle.scans ?? [])
+        summary.nights = addDays(bundle.days ?? [], to: target)
         if let notes = bundle.notes?.trimmingCharacters(in: .whitespacesAndNewlines), !notes.isEmpty, !body.file.notes.contains(notes) {
             body.setNotes(body.file.notes.isEmpty ? notes : body.file.notes + "\n\n" + notes)
         }
@@ -238,6 +274,7 @@ public struct ProfileImportSummary: Sendable, Equatable {
     public var geneReportImported = false
     public var findings = 0
     public var scans = 0
+    public var nights = 0
     /// Kennungen doppelter Profile, die in diesem aufgegangen sind.
     public var replaced: [String] = []
 
@@ -254,6 +291,7 @@ public struct ProfileImportSummary: Sendable, Equatable {
         if geneReportImported { parts.append("DNA-Übersicht") }
         if findings > 0 { parts.append("\(findings) Punkte für die Körperfigur") }
         if scans > 0 { parts.append(scans == 1 ? "1 Körperanalyse" : "\(scans) Körperanalysen") }
+        if nights > 0 { parts.append(nights == 1 ? "1 Nacht" : "\(nights) Nächte") }
         if !replaced.isEmpty { parts.append("doppeltes Profil zusammengeführt") }
         return parts.joined(separator: ", ") + "."
     }
@@ -304,13 +342,15 @@ public struct ProfileBundle: Codable, Sendable {
     public var findings: [BodyFinding]?
     public var links: [BodyLink]?
     public var scans: [BodyScan]?
+    /// Nächte und Tageswerte einer Person ohne eigene Verbindung auf diesem iPhone.
+    public var days: [DayRecord]?
     public var notes: String?
     /// Kennungen doppelter Profile derselben Person: Daten übernehmen, dann löschen.
     public var replaces: [String]?
 
     public init(profile: PersonProfile, labs: [LabEntry], body: [BodyEntry] = [], dna: DNAImport? = nil,
                 herkunft: OriginData? = nil, genbericht: GeneReport? = nil, findings: [BodyFinding]? = nil, links: [BodyLink]? = nil,
-                scans: [BodyScan]? = nil, notes: String? = nil, exportedAt: Date = Date()) {
+                scans: [BodyScan]? = nil, days: [DayRecord]? = nil, notes: String? = nil, exportedAt: Date = Date()) {
         format = Self.formatName
         version = Self.currentVersion
         self.exportedAt = exportedAt
@@ -324,10 +364,11 @@ public struct ProfileBundle: Codable, Sendable {
         self.findings = findings
         self.links = links
         self.scans = scans
+        self.days = days
         self.notes = notes
     }
 
-    enum CodingKeys: String, CodingKey { case format, version, exportedAt, app, profile, labs, body, dna, herkunft, genbericht, findings, links, scans, notes, replaces }
+    enum CodingKeys: String, CodingKey { case format, version, exportedAt, app, profile, labs, body, dna, herkunft, genbericht, findings, links, scans, days, notes, replaces }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -344,6 +385,7 @@ public struct ProfileBundle: Codable, Sendable {
         findings = ((try? c.decodeIfPresent(LossyList<BodyFinding>.self, forKey: .findings)) ?? nil)?.elements
         links = ((try? c.decodeIfPresent(LossyList<BodyLink>.self, forKey: .links)) ?? nil)?.elements
         scans = ((try? c.decodeIfPresent(LossyList<BodyScan>.self, forKey: .scans)) ?? nil)?.elements
+        days = ((try? c.decodeIfPresent(LossyList<DayRecord>.self, forKey: .days)) ?? nil)?.elements
         notes = try c.decodeIfPresent(String.self, forKey: .notes)
         replaces = try? c.decodeIfPresent([String].self, forKey: .replaces)
     }

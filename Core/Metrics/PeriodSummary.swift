@@ -96,7 +96,8 @@ public enum PeriodSummaries {
     }
 
     /// Einziger Einstieg für Profil-Rückblicke: fremde Uhrdaten werden schon hier ausgeschlossen.
-    public static func metrics(profile: PersonProfile, body: BodyFile, days: [DayRecord],
+    /// `ownDays`: Die Tage gehören sicher dieser Person (eigene Datei aus ihrem Export), auch ohne Verbindung auf diesem iPhone.
+    public static func metrics(profile: PersonProfile, body: BodyFile, days: [DayRecord], ownDays: Bool = false,
                                sleep: [String: SleepAnalysis] = [:], recovery: [String: RecoveryResult] = [:],
                                strain: [String: StrainResult] = [:]) -> [SummaryMetric] {
         var out: [SummaryMetric] = []
@@ -104,7 +105,7 @@ public enum PeriodSummaries {
             guard !values.isEmpty else { return }
             out.append(SummaryMetric(id: id, label: label, unit: unit, samples: values, personalBaseline: baseline))
         }
-        if profile.isThisDevice {
+        if profile.isThisDevice || ownDays {
             func dayMetric(_ id: String, _ label: String, _ unit: String, baseline: Bool = false, value: (DayRecord) -> Double?) {
                 add(id, label, unit, days.compactMap { d in value(d).map { SummarySample(d.date, $0) } }, baseline: baseline)
             }
@@ -123,6 +124,7 @@ public enum PeriodSummaries {
             dayMetric("hrvRMSSD", "HRV (Fitbit RMSSD)", "ms", baseline: true) { $0.hrvIsSDNN != true ? $0.hrvRmssd : nil }
             dayMetric("respiration", "Atemfrequenz", "/ min", baseline: true) { $0.respiratoryRate }
             dayMetric("spo2", "Sauerstoffsättigung", "%") { $0.spo2Avg }
+            dayMetric("breathing", "Atemstörungen", "", baseline: true) { $0.breathingDisturbances }
             dayMetric("temperature", "Temperatur", "°C", baseline: true) { $0.bodyTemp }
             dayMetric("vo2max", "VO₂max", "ml/kg/min") { $0.vo2max }
             dayMetric("walkingHR", "Gehpuls", "bpm", baseline: true) { $0.walkingHR }

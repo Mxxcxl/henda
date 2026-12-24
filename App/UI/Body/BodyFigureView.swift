@@ -30,7 +30,6 @@ struct BodyFigureView: View {
                 .padding(.bottom, 28)
             }
             .screenshotScroll()
-            .scrollDisabled(controller.zoomed)
         }
         .navigationTitle(model.loc("Körperfigur", "Body figure"))
         .navigationBarTitleDisplayMode(.inline)
@@ -57,6 +56,10 @@ struct BodyFigureView: View {
                 .frame(height: 500)
                 tools
             }
+            Text(model.loc("Antippen zeigt mehr. Zur Seite wischen dreht, zwei Finger vergrößern und verschieben.", "Tap for details. Swipe sideways to turn, two fingers to zoom and move."))
+                .font(.caption2)
+                .foregroundStyle(Theme.textTertiary)
+                .multilineTextAlignment(.center)
             if mode != .befunde, scans.count > 1 { dates }
             if let scan, mode != .befunde {
                 Text("\(Fmt.dayLong(scan.date)) · \(scan.source ?? model.loc("Waage", "Scale")) · " + (scan.hasZones ? model.loc("mit Armen und Beinen", "with arms and legs") : model.loc("einfache Messung", "simple measurement")))

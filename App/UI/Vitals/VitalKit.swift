@@ -4,14 +4,14 @@ import SwiftUI
 
 enum VitalKind: String, CaseIterable, Identifiable, Hashable {
     case sleep, efficiency, deep, rem
-    case restingHR, hrv, respiratory, spo2, temperature
+    case restingHR, hrv, respiratory, spo2, breathing, temperature
     case recovery, strain, steps
     case weight, bodyFat, muscle, systolic
 
     var id: String { rawValue }
 
     static let sleepGroup: [VitalKind] = [.sleep, .efficiency, .deep, .rem]
-    static let nightGroup: [VitalKind] = [.restingHR, .hrv, .respiratory, .spo2, .temperature]
+    static let nightGroup: [VitalKind] = [.restingHR, .hrv, .respiratory, .spo2, .breathing, .temperature]
     static let dayGroup: [VitalKind] = [.recovery, .strain, .steps]
     static let bodyGroup: [VitalKind] = [.weight, .bodyFat, .muscle, .systolic]
 
@@ -32,6 +32,7 @@ enum VitalKind: String, CaseIterable, Identifiable, Hashable {
         case .hrv: return "HRV"
         case .respiratory: return de ? "Atemfrequenz" : "Respiratory rate"
         case .spo2: return de ? "Sauerstoff" : "Blood oxygen"
+        case .breathing: return de ? "Atemstörungen" : "Breathing disturbances"
         case .temperature: return de ? "Temperatur" : "Temperature"
         case .recovery: return de ? "Erholung" : "Recovery"
         case .strain: return de ? "Belastung" : "Strain"
@@ -53,6 +54,7 @@ enum VitalKind: String, CaseIterable, Identifiable, Hashable {
         case .hrv: return "waveform.path.ecg"
         case .respiratory: return "lungs.fill"
         case .spo2: return "drop.fill"
+        case .breathing: return "wind"
         case .temperature: return "thermometer.medium"
         case .recovery: return "battery.75percent"
         case .strain: return "flame.fill"
@@ -69,7 +71,7 @@ enum VitalKind: String, CaseIterable, Identifiable, Hashable {
         case .sleep, .efficiency, .deep, .rem: return Theme.sleepPurple
         case .restingHR, .systolic: return Theme.heartRed
         case .hrv, .recovery: return Theme.green
-        case .respiratory, .spo2: return Color(hex: 0x6FD3FF)
+        case .respiratory, .spo2, .breathing: return Color(hex: 0x6FD3FF)
         case .temperature: return Theme.orange
         case .strain, .steps: return Theme.strainBlue
         case .weight: return Color(hex: 0xC9C9D2)
@@ -87,7 +89,7 @@ enum VitalKind: String, CaseIterable, Identifiable, Hashable {
         case .respiratory: return "/min"
         case .temperature: return "°C"
         case .strain: return "/ 21"
-        case .steps: return ""
+        case .steps, .breathing: return ""
         case .weight, .muscle: return "kg"
         case .systolic: return "mmHg"
         }
@@ -115,7 +117,8 @@ enum VitalKind: String, CaseIterable, Identifiable, Hashable {
         case .restingHR: return "Steigt der Ruhepuls mehrere Tage über deinen Bereich, stecken oft wenig Schlaf, Stress, Alkohol oder ein Infekt dahinter."
         case .hrv: return "Je höher im eigenen Vergleich, desto erholter ist dein Nervensystem. Vergleiche dich nur mit dir selbst."
         case .respiratory: return "Atemzüge pro Minute im Schlaf. Sie schwankt wenig. Ein klarer Anstieg über mehrere Nächte kann ein Infekt sein."
-        case .spo2: return "Sauerstoff im Blut während der Nacht. Üblich sind 95 % und mehr. Die Uhr misst ungenauer als ein Gerät am Finger."
+        case .spo2: return "Sauerstoff im Blut während der Nacht. Gesunde liegen im Mittel bei etwa 96 bis 97 %, über 60 Jahre bei etwa 95 %. Die Uhr misst ungenauer als ein Gerät am Finger."
+        case .breathing: return "Kurze Störungen der Atmung, geschätzt aus kleinen Bewegungen am Handgelenk. Einzelne Nächte schwanken. Apple bewertet sie erst über 30 Tage. Bleiben sie hoch, gehört das in die Schlafmedizin. Das ersetzt kein Schlaflabor."
         case .temperature: return "Temperatur in der Nacht im Vergleich zu deinen eigenen Nächten. Fieber, Alkohol und ein warmes Zimmer heben sie."
         case .recovery: return "Wie gut du dich erholt hast, geschätzt aus HRV, Ruhepuls und Schlaf. Grün beginnt bei 67."
         case .strain: return "Wie stark Herz und Kreislauf am Tag gefordert waren, geschätzt aus dem Puls. Die Skala geht bis 21."
@@ -154,6 +157,7 @@ extension AppModel {
         case .hrv: id = currentHRVIsSDNN ? "hrvSDNN" : "hrvRMSSD"
         case .respiratory: id = "respiration"
         case .spo2: id = "spo2"
+        case .breathing: id = "breathing"
         case .temperature: id = "temperature"
         case .recovery: id = "recovery"
         case .strain: id = "strain"
@@ -177,12 +181,12 @@ extension AppModel {
         case .steps: return NormalRange(lower: (personAge ?? 30) >= 60 ? 6000 : 8000, upper: nil, source: "Richtwert für dein Alter (Paluch 2022)")
         case .weight: return BodyNorms.weight(heightCm: personHeight)
         case .bodyFat: return BodyNorms.bodyFat(sex: activeProfile.sex, age: personAge)
-        case .muscle: return nil
+        case .muscle, .breathing: return nil
+        case .spo2: return BodyNorms.nightOxygen(age: personAge)
         case .systolic: return NormalRange(lower: 90, upper: 129, source: "Leitlinien: unter 130")
-        case .restingHR, .hrv, .respiratory, .spo2, .temperature, .deep, .rem:
+        case .restingHR, .hrv, .respiratory, .temperature, .deep, .rem:
             let end = day ?? samples.keys.max() ?? DayKey.today()
-            guard var own = VitalHistory.personalRange(samples, before: end, minimumHalfWidth: kind.minimumBand, onlyLower: kind == .spo2) else { return nil }
-            if kind == .spo2, let lower = own.lower { own.lower = max(90, min(lower, 95)) }
+            guard var own = VitalHistory.personalRange(samples, before: end, minimumHalfWidth: kind.minimumBand) else { return nil }
             // Grenzen so runden, wie sie angezeigt werden – sonst gilt „50“ als außerhalb von „50–58“.
             let step = kind == .restingHR || kind == .hrv || kind == .deep || kind == .rem ? 1.0 : 0.1
             if let lower = own.lower { own.lower = max(0, ((lower / step).rounded(.down) - 0.49) * step) }

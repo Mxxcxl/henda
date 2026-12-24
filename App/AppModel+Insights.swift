@@ -2,33 +2,33 @@ import Foundation
 
 /// Henda 0.5: Schlaf im Detail, Schlafplaner, Henda-Alter, Essensplan und „KI fragen“.
 extension AppModel {
-    // MARK: - Schlaf im Detail (nur Uhr-Daten dieses iPhones)
+    // MARK: - Schlaf im Detail (Uhr dieses iPhones oder eigener Export der Person)
 
     /// Schlaf-Sessions eines Tages, Hauptschlaf zuerst (Nickerchen-Regel aus SleepNight).
     func sleepSessions(for dayKey: String) -> [SleepSession] {
-        guard isDeviceProfileActive, let record = store.days[dayKey] else { return [] }
+        guard let record = shownStore?.days[dayKey] else { return [] }
         let classified = SleepNight.classify(record.sleepSessions)
         return (classified.main.map { [$0] } ?? []) + classified.naps
     }
 
     func nightDetail(for dayKey: String, sessionID: String? = nil) -> NightDetail? {
-        guard isDeviceProfileActive, let record = store.days[dayKey] else { return nil }
+        guard let own = shownStore, let record = own.days[dayKey] else { return nil }
         let classified = SleepNight.classify(record.sleepSessions)
         let session = sessionID.flatMap { id in record.sleepSessions.first { $0.id == id } } ?? classified.main
         guard let session else { return nil }
-        let records = [store.days[DayKey.addDays(dayKey, -1)], record].compactMap { $0 }
+        let records = [own.days[DayKey.addDays(dayKey, -1)], record].compactMap { $0 }
         return SleepNight.detail(session: session, records: records, isNap: session.id != classified.main?.id)
     }
 
     func sleepComparison(days: Int, before dayKey: String) -> SleepComparison? {
-        guard isDeviceProfileActive else { return nil }
-        return SleepNight.comparison(days: days, before: dayKey, records: store.days)
+        guard let own = shownStore else { return nil }
+        return SleepNight.comparison(days: days, before: dayKey, records: own.days)
     }
 
     var sleepRegularity: Double? {
-        guard isDeviceProfileActive else { return nil }
-        let end = store.days[DayKey.today()] != nil ? DayKey.today() : (store.sortedKeys.last ?? DayKey.today())
-        return SleepNight.regularity(records: store.days, endingAt: end)
+        guard let own = shownStore else { return nil }
+        let end = own.days[DayKey.today()] != nil ? DayKey.today() : (own.sortedKeys.last ?? DayKey.today())
+        return SleepNight.regularity(records: own.days, endingAt: end)
     }
 
     // MARK: - Schlafplaner

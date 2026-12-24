@@ -230,7 +230,7 @@ struct PaceOfAgingCard: View {
                         }
                         .chartXAxis {
                             AxisMarks(values: .automatic(desiredCount: 4)) { _ in
-                                AxisValueLabel(format: .dateTime.day().month(.abbreviated))
+                                AxisValueLabel(format: .dateTime.day().month(.abbreviated).locale(Fmt.locale))
                                     .foregroundStyle(Theme.textSecondary)
                             }
                         }

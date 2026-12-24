@@ -283,7 +283,7 @@ struct Sparkline: View {
 func defaultXAxis() -> some AxisContent {
     AxisMarks(values: .automatic(desiredCount: 5)) { _ in
         AxisGridLine().foregroundStyle(Theme.stroke)
-        AxisValueLabel(format: .dateTime.day().month())
+        AxisValueLabel(format: .dateTime.day().month().locale(Fmt.locale))
             .foregroundStyle(Theme.textSecondary)
     }
 }

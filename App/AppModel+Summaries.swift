@@ -5,14 +5,15 @@ extension AppModel {
         _ = bodyFile
         _ = profileArchiveRevision
         let device = isDeviceProfileActive
+        let guest = guestDays
         let key = AppPerformanceCache.MetricsKey(source: ObjectIdentifier(bodyStore),
-            bodyRevision: bodyStore.revision, deviceRevision: device ? store.revision : 0,
+            bodyRevision: bodyStore.revision, deviceRevision: device ? store.revision : (guest?.revision ?? 0),
             calculationRevision: device ? summaryCalculationRevision : 0,
             nutritionRevision: device ? nutritionRevision : performanceCache.nutritionRevisions[activeProfileID, default: 0])
         if let cached = performanceCache.metrics[activeProfileID], cached.key == key { return cached.values }
         performanceCache.metricBuildCount += 1
         var metrics = PeriodSummaries.metrics(profile: activeProfile, body: bodyFile,
-            days: device ? Array(store.days.values) : [], sleep: device ? sleepAnalyses : [:],
+            days: Array((shownStore?.days ?? [:]).values), ownDays: guest != nil, sleep: shownSleep,
             recovery: device ? recoveryResults : [:], strain: device ? strainResults : [:])
         do {
             let food = Dictionary(grouping: profileNutritionFile.entries, by: \.date)

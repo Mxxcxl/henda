@@ -27,6 +27,9 @@ Gesundheits-App (WHOOP-/Bevel-ähnlich) in zwei Teilen. Sprache: Deutsch, ehrlic
 - Pulsoid (Live-Puls Apple Watch): Web `web/js/pulsoid.js`; App `Core/Live/Pulsoid.swift`, `App/Live/PulsoidLink.swift`.
   Web reicht `state=app.…` an `henda://pulsoid` weiter (`web/index.html`).
 - Apple Health: App `App/Health/`, Web per Kurzbefehl `web/js/apple.js` (`docs/APPLE-HEALTH-KURZBEFEHL.md`).
+- Andere Personen (Eltern): Schlaf aus deren Export – `Core/Body/HealthExport.swift`, `App/AppModel+Guest.swift`,
+  `App/UI/Sleep/GuestSleepView.swift`. Tageswerte in Ansichten immer über `shownStore`/`shownSleep` lesen, nie direkt `store`.
+- Körperfigur: Betrachter `web/js/koerper3d.js` (Web und iPhone gleich), Daten `Core/Body/BodyMap.swift`, `BodyScan.swift`.
 - Coach: Gemini/Claude/Offline – App `Core/Coach/`, Web `web/js/coach.js`.
 - Neue 0.4-Seiten Web: Logik `web/js/plus.js`, Ansichten `web/js/plusview.js`.
 - Doku für Nutzer: `README.md`, `SETUP.md` (Xcode), `SIDELOADING.md`, `WEBAPP.md`, `CHANGELOG.md`.
