@@ -31,13 +31,38 @@ public final class GeminiClient: Sendable {
     public static let defaultModel = "gemini-3.8-flash"
     static let base = "https://generativelanguage.googleapis.com/v1beta"
 
+    /// Ausweichmodelle, wenn das gewählte gerade überlastet ist (Fehler 503). Jedes Modell hat bei Google eigene Kapazität.
+    static let fallbacks = ["gemini-3.6-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"]
+
+    /// Anfrage → Antwort und Statuscode; für Tests austauschbar.
+    public typealias Transport = @Sendable (URLRequest) async throws -> (Data, Int)
+
     private let apiKey: String
     public let model: String
+    private let transport: Transport
+    /// Wartezeiten in Sekunden vor dem 2. Versuch und vor der letzten Runde.
+    private let pauses: [Double]
 
-    public init(apiKey: String, model: String = GeminiClient.defaultModel) {
+    public init(apiKey: String, model: String = GeminiClient.defaultModel, pauses: [Double] = [1.2, 3], transport: Transport? = nil) {
         self.apiKey = apiKey
-        self.model = model.isEmpty ? Self.defaultModel : model
+        self.model = model.isEmpty ? Self.defaultModel : model.replacingOccurrences(of: "models/", with: "")
+        self.pauses = pauses
+        self.transport = transport ?? { request in
+            let (data, response) = try await URLSession.shared.data(for: request)
+            return (data, (response as? HTTPURLResponse)?.statusCode ?? 0)
+        }
     }
+
+    /// Reihenfolge der Versuche: gewähltes Modell, kurz warten, nochmal, dann die Ausweichmodelle, zuletzt noch einmal das gewählte.
+    static func attempts(for model: String, pauses: [Double]) -> [(model: String, wait: Double)] {
+        var out: [(model: String, wait: Double)] = [(model: model, wait: 0), (model: model, wait: pauses.first ?? 0)]
+        for other in fallbacks where other != model { out.append((model: other, wait: 0)) }
+        out.append((model: model, wait: pauses.last ?? 0))
+        return out
+    }
+
+    /// Fehler auf Googles Seite, bei denen ein neuer Versuch hilft.
+    static func isBusy(_ status: Int) -> Bool { [500, 502, 503, 504].contains(status) }
 
     /// Request-Body (öffentlich für den Self-Test). Rollen: user / model.
     public static func requestBody(system: String, messages: [CoachMessage]) -> [String: Any] {
@@ -68,22 +93,43 @@ public final class GeminiClient: Sendable {
     }
 
     private func send(_ body: [String: Any]) async throws -> String {
-        let name = model.hasPrefix("models/") ? model : "models/\(model)"
-        guard let url = URL(string: "\(Self.base)/\(name):generateContent") else { throw CoachError.unavailable("Ungültiger Modellname.") }
+        let payload = try JSONSerialization.data(withJSONObject: body)
+        var firstError: Error?
+        var gone: Set<String> = []
+        for step in Self.attempts(for: model, pauses: pauses) where !gone.contains(step.model) {
+            if step.wait > 0 { try await Task.sleep(nanoseconds: UInt64(step.wait * 1_000_000_000)) }
+            do {
+                return try await once(payload, model: step.model)
+            } catch CoachError.http(let status, let message) where Self.isBusy(status) || status == 429 || status == 404 {
+                // 429 = Kontingent dieses Modells leer, 404 = Modell gibt es nicht mehr: dieses Modell nicht noch einmal fragen.
+                if !Self.isBusy(status) { gone.insert(step.model) }
+                if firstError == nil { firstError = CoachError.http(status, message) }
+            }
+        }
+        if case CoachError.http(let status, _)? = firstError {
+            if Self.isBusy(status) {
+                throw CoachError.unavailable("Google ist gerade überlastet (Fehler \(status)). Es liegt nicht an dir oder deinem Schlüssel. Henda hat es mehrmals und mit anderen Gemini-Modellen versucht. Bitte in ein paar Minuten nochmal.")
+            }
+            if status == 404 { throw CoachError.unavailable("Das Gemini-Modell „\(model)“ gibt es nicht mehr. Wähle unter Mehr → KI-Coach ein anderes.") }
+            throw CoachError.unavailable("Gemini: kostenloses Kontingent gerade erschöpft (429). Später nochmal oder anderes Modell wählen.")
+        }
+        throw firstError ?? CoachError.emptyResponse
+    }
+
+    private func once(_ payload: Data, model: String) async throws -> String {
+        guard let url = URL(string: "\(Self.base)/models/\(model):generateContent") else { throw CoachError.unavailable("Ungültiger Modellname.") }
         var request = URLRequest(url: url, timeoutInterval: 90)
         request.httpMethod = "POST"
         request.setValue(apiKey, forHTTPHeaderField: "x-goog-api-key")
         request.setValue("application/json", forHTTPHeaderField: "content-type")
-        request.httpBody = try JSONSerialization.data(withJSONObject: body)
-        let (data, response) = try await URLSession.shared.data(for: request)
-        let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+        request.httpBody = payload
+        let (data, status) = try await transport(request)
         let json = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] ?? [:]
         guard (200..<300).contains(status) else {
             let message = ((json["error"] as? [String: Any])?["message"] as? String) ?? "unbekannter Fehler"
             if status == 400 || status == 403, message.lowercased().contains("api key") {
                 throw CoachError.unavailable("Gemini hat den Schlüssel abgelehnt. Prüfe ihn unter Mehr → KI-Coach.")
             }
-            if status == 429 { throw CoachError.unavailable("Gemini: kostenloses Kontingent gerade erschöpft (429). Später nochmal oder anderes Modell wählen.") }
             throw CoachError.http(status, message)
         }
         return try Self.text(from: json)

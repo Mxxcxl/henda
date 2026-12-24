@@ -201,3 +201,25 @@ test('Google: tolerante Feldsuche und Schlaf-Parser', () => {
   assert.equal((s.end - s.start) / 60000, 450);
   assert.equal(parseSleep({ sleep: { interval: {} } }), null);
 });
+
+test('Gemini überlastet: neuer Versuch, dann anderes Modell, sonst klare Meldung', async () => {
+  const { askGeminiWith } = await import('../js/coach.js');
+  const run = async (status) => {
+    const asked = [];
+    const fetchFn = async (url) => {
+      const name = decodeURIComponent(url.split('/models/')[1].split(':')[0]);
+      const code = status(asked.length, name); asked.push(name);
+      return { status: code, ok: code === 200, json: async () => (code === 200 ? { candidates: [{ content: { parts: [{ text: 'Antwort' }] } }] } : { error: { message: 'overloaded' } }) };
+    };
+    const text = await askGeminiWith('k', 'gemini-3.8-flash', [{ role: 'user', text: 'Frage' }], 'S', fetchFn, [0, 0]).catch((e) => e.message);
+    return { asked, text };
+  };
+  assert.equal((await run((n) => (n === 0 ? 503 : 200))).text, 'Antwort');
+  const other = await run((n, name) => (name === 'gemini-3.8-flash' ? 503 : 200));
+  assert.equal(other.text, 'Antwort'); assert.equal(other.asked.at(-1), 'gemini-3.6-flash');
+  const down = await run(() => 503);
+  assert.match(down.text, /überlastet/); assert.equal(down.asked.length, 6);
+  const quota = await run((n, name) => (name === 'gemini-3.8-flash' ? 429 : 200));
+  assert.deepEqual(quota.asked, ['gemini-3.8-flash', 'gemini-3.6-flash']);
+  assert.equal((await run(() => 403)).asked.length, 1);
+});

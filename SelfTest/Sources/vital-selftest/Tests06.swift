@@ -155,6 +155,44 @@ func runTests06() {
     family.delete(id: "elder")
     check(!FileManager.default.fileExists(atPath: family.directory.appendingPathComponent("days-elder.json").path), "mit dem Profil verschwinden seine Nächte")
 
+    section("Gemini überlastet")
+    /// Spielt feste Antworten ab und merkt sich, welches Modell gefragt wurde.
+    final class Script: @unchecked Sendable {
+        var asked: [String] = []
+        let answer: (Int, String) -> Int
+        init(_ answer: @escaping (Int, String) -> Int) { self.answer = answer }
+        func reply(_ request: URLRequest) -> (Data, Int) {
+            let name = request.url?.lastPathComponent.replacingOccurrences(of: ":generateContent", with: "") ?? ""
+            let status = answer(asked.count, name)
+            asked.append(name)
+            let ok = #"{"candidates":[{"content":{"parts":[{"text":"Antwort"}]}}]}"#
+            return (Data((status == 200 ? ok : #"{"error":{"message":"overloaded"}}"#).utf8), status)
+        }
+    }
+    func ask(_ script: Script, model: String = "gemini-3.8-flash") -> Result<String, Error> {
+        let done = DispatchSemaphore(value: 0)
+        final class Box: @unchecked Sendable { var value: Result<String, Error> = .failure(CoachError.emptyResponse) }
+        let box = Box()
+        Task.detached {
+            do { box.value = .success(try await GeminiClient(apiKey: "test", model: model, pauses: [0, 0], transport: { script.reply($0) }).chat(system: "", messages: [])) } catch { box.value = .failure(error) }
+            done.signal()
+        }
+        done.wait()
+        return box.value
+    }
+    func text(_ r: Result<String, Error>) -> String { switch r { case .success(let t): return t; case .failure(let e): return e.localizedDescription } }
+    let once = Script { n, _ in n == 0 ? 503 : 200 }
+    check(text(ask(once)) == "Antwort" && once.asked == ["gemini-3.8-flash", "gemini-3.8-flash"], "einmal überlastet → zweiter Versuch klappt")
+    let busy = Script { _, name in name == "gemini-3.8-flash" ? 503 : 200 }
+    check(text(ask(busy)) == "Antwort" && busy.asked.last == "gemini-3.6-flash", "Modell bleibt überlastet → anderes Gemini-Modell antwortet")
+    let down = Script { _, _ in 503 }
+    let sorry = text(ask(down))
+    check(sorry.contains("überlastet") && sorry.contains("nicht an dir") && down.asked.count == 6, "alles überlastet → klare Meldung statt „API-Fehler 503“")
+    let old = Script { _, name in name == "gemini-alt" ? 404 : 200 }
+    check(text(ask(old, model: "gemini-alt")) == "Antwort" && old.asked == ["gemini-alt", "gemini-3.6-flash"], "abgeschaltetes Modell → sofort ein anderes")
+    let wrongKey = Script { _, _ in 403 }
+    check(!text(ask(wrongKey)).isEmpty && wrongKey.asked.count == 1, "falscher Schlüssel wird nicht mehrfach probiert")
+
     section("Wochenplan")
     func context(_ p: PersonProfile, weight: Double, height: Double, age: Int, loss: Double? = nil, labs: [String: LabEntry] = [:]) -> MealContext {
         MealContext(profile: p, labs: labs, weightKg: weight, heightCm: height, age: age, weightLossPercent: loss)

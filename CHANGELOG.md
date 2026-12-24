@@ -6,6 +6,11 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+### Gemini überlastet (iPhone 0.6.3, Web 1.8.3)
+
+- Behoben: Bei Fehler 503 (Google überlastet) brach „KI fragen“ sofort ab. Henda versucht es jetzt noch einmal und weicht
+  dann auf andere Gemini-Modelle aus. Dasselbe gilt für Essensfotos und den Coach. Klappt nichts, steht da, woran es liegt.
+
 ### Ruhig beim Scrollen (iPhone 0.6.2, Web 1.8.2)
 
 - Behoben: Die Körperfigur pendelte dauernd nach links und rechts. Sie steht jetzt still und dreht sich nur, wenn man sie

@@ -174,23 +174,38 @@ export async function askGemini(key, model, history, ctx) {
   return askGeminiWith(key, model, history, `${SYSTEM}\n\nDeine Werte (Stand ${new Date().toLocaleString('de-DE')}):\n${facts(ctx)}`);
 }
 
+/** Ausweichmodelle, wenn das gewählte überlastet ist. Reihenfolge wie in Core/Coach/GeminiClient.swift. */
+export const GEMINI_FALLBACKS = ['gemini-3.6-flash', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite'];
+const BUSY = [500, 502, 503, 504];
+
 /** Gemini mit eigener Systemanweisung (auch für „KI fragen“ mit Profilkontext). */
-export async function askGeminiWith(key, model, history, systemText, fetchFn = (...a) => fetch(...a)) {
+export async function askGeminiWith(key, model, history, systemText, fetchFn = (...a) => fetch(...a), pauses = [1200, 3000]) {
   const m = String(model || 'gemini-3.8-flash').trim().replace(/^models\//, '');
-  let res;
-  try {
-    res = await fetchFn(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m)}:generateContent`, {
-      method: 'POST',
-      headers: { 'x-goog-api-key': key.trim(), 'content-type': 'application/json' },
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: systemText }] },
-        contents: alternating(history).map((x) => ({ role: x.role === 'assistant' ? 'model' : 'user', parts: [{ text: x.text }] })),
-        generationConfig: { maxOutputTokens: 8192 },
-      }),
-    });
-  } catch {
-    throw new Error('Gemini nicht erreichbar (keine Internetverbindung?)');
+  const body = JSON.stringify({
+    systemInstruction: { parts: [{ text: systemText }] },
+    contents: alternating(history).map((x) => ({ role: x.role === 'assistant' ? 'model' : 'user', parts: [{ text: x.text }] })),
+    generationConfig: { maxOutputTokens: 8192 },
+  });
+  const steps = [[m, 0], [m, pauses[0]], ...GEMINI_FALLBACKS.filter((x) => x !== m).map((x) => [x, 0]), [m, pauses[1]]];
+  const gone = new Set();
+  let res = null, first = null;
+  for (const [name, wait] of steps) {
+    if (gone.has(name)) continue;
+    if (wait) await new Promise((r) => setTimeout(r, wait));
+    try {
+      res = await fetchFn(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(name)}:generateContent`, {
+        method: 'POST', headers: { 'x-goog-api-key': key.trim(), 'content-type': 'application/json' }, body,
+      });
+    } catch {
+      throw new Error('Gemini nicht erreichbar (keine Internetverbindung?)');
+    }
+    if (!BUSY.includes(res.status) && res.status !== 429 && res.status !== 404) { first = null; break; }
+    // 429 = Kontingent dieses Modells leer, 404 = Modell abgeschaltet: nicht noch einmal fragen.
+    if (!BUSY.includes(res.status)) gone.add(name);
+    first ??= res;
   }
+  if (first) res = first;
+  if (BUSY.includes(res.status)) throw new Error(`Google ist gerade überlastet (Fehler ${res.status}). Es liegt nicht an dir oder deinem Schlüssel. Bitte in ein paar Minuten nochmal`);
   const json = await res.json().catch(() => ({}));
   if (res.status === 429) throw new Error('Gemini: Gratis-Limit für heute erreicht (setzt sich um 9 Uhr deutscher Zeit zurück)');
   if (res.status === 404) throw new Error(`Gemini: Modell „${m}“ gibt es nicht (mehr). Unter „Mehr“ ein anderes Modell eintragen`);
