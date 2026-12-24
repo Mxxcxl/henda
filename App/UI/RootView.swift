@@ -37,21 +37,18 @@ struct RootView: View {
 
 struct MainTabs: View {
     @Environment(AppModel.self) private var model
+    /// Live und Coach liegen als Blatt über dem Reiter, auf dem man gerade ist.
+    @State private var sheet: AppTab?
+    @State private var tab: AppTab = .today
 
     var body: some View {
-        @Bindable var model = model
-        TabView(selection: $model.selectedTab) {
+        TabView(selection: $tab) {
             Group {
-                if model.isDeviceProfileActive { DashboardView() }
-                else { ProfileHomeView() }
+                if model.isDeviceProfileActive { DashboardView() } else { ProfileHomeView() }
             }
                 .id(model.activeProfileID)
-                .tabItem { Label(model.loc("Heute", "Today"), systemImage: "gauge.with.needle") }
+                .tabItem { Label(model.loc("Heute", "Today"), systemImage: "house.fill") }
                 .tag(AppTab.today)
-            DeviceProfileGate { LiveView() }
-                .id(model.activeProfileID)
-                .tabItem { Label("Live", systemImage: "heart.circle.fill") }
-                .tag(AppTab.live)
             DeviceProfileGate {
                 NavigationStack {
                     SleepDetailView()
@@ -69,29 +66,47 @@ struct MainTabs: View {
                 .id(model.activeProfileID)
                 .tabItem { Label(model.loc("Schlaf", "Sleep"), systemImage: "moon.fill") }
                 .tag(AppTab.sleep)
+            NavigationStack {
+                NutritionView()
+                    .toolbar { ToolbarItem(placement: .topBarLeading) { ProfileSwitcherButton() } }
+            }
+                .id(model.activeProfileID)
+                .tabItem { Label(model.loc("Essen", "Food"), systemImage: "fork.knife") }
+                .tag(AppTab.food)
             BodyView()
                 .id(model.activeProfileID)
                 .tabItem { Label(model.loc("Körper", "Body"), systemImage: "figure.stand") }
                 .tag(AppTab.body)
-            Group {
-                if model.isDeviceProfileActive {
-                    CoachView()
-                } else {
-                    NavigationStack {
-                        AskAIView()
-                            .toolbar { ToolbarItem(placement: .topBarLeading) { ProfileSwitcherButton() } }
-                    }
-                }
-            }
-                .id(model.activeProfileID)
-                .tabItem { Label("Coach", systemImage: "bubble.left.and.text.bubble.right.fill") }
-                .tag(AppTab.coach)
             SettingsView()
                 .id(model.activeProfileID)
-                .tabItem { Label(model.loc("Mehr", "More"), systemImage: "gearshape.fill") }
+                .tabItem { Label(model.loc("Mehr", "More"), systemImage: "ellipsis") }
                 .tag(AppTab.more)
         }
         .toolbarBackground(Theme.bg, for: .tabBar)
         .toolbarBackground(.visible, for: .tabBar)
+        .onAppear { follow(model.selectedTab) }
+        .onChange(of: model.selectedTab) { _, wanted in follow(wanted) }
+        .onChange(of: tab) { _, new in if model.selectedTab != new { model.selectedTab = new } }
+        .sheet(item: $sheet, onDismiss: { model.selectedTab = tab }) { which in
+            Group {
+                if which == .live {
+                    DeviceProfileGate { LiveView() }
+                } else if model.isDeviceProfileActive {
+                    CoachView()
+                } else {
+                    NavigationStack { AskAIView() }
+                }
+            }
+            .environment(model)
+            .presentationDragIndicator(.visible)
+            .presentationBackground(Theme.bg)
+        }
+    }
+
+    private func follow(_ wanted: AppTab) {
+        if wanted.isSheet { sheet = wanted } else {
+            sheet = nil
+            tab = wanted
+        }
     }
 }

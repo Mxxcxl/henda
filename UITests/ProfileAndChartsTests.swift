@@ -67,12 +67,14 @@ final class ProfileAndChartsTests: XCTestCase {
         XCTAssertFalse(parent.staticTexts["HRV (Fitbit RMSSD)"].exists)
     }
 
-    func testWeeklyViewOnMainScreen() {
+    func testParentHomeShowsBodyValuesAndFood() {
         let app = open("heute", parent: true)
-        XCTAssertTrue(app.staticTexts["WOCHENANSICHT"].waitForExistence(timeout: 20))
-        for _ in 0..<3 where !app.staticTexts["DATEN UND FUNKTIONEN"].isHittable { app.swipeUp() }
-        XCTAssertTrue(app.staticTexts["DATEN UND FUNKTIONEN"].exists)
-        XCTAssertFalse(app.staticTexts["stat-Recovery"].exists)
+        XCTAssertTrue(app.staticTexts["Körper"].firstMatch.waitForExistence(timeout: 20))
+        for title in ["Werte mit Normalbereich", "Blutwerte", "Essen heute"] {
+            for _ in 0..<8 where !app.staticTexts[title].exists { app.swipeUp() }
+            XCTAssertTrue(app.staticTexts[title].exists, title)
+        }
+        XCTAssertFalse(app.staticTexts["Letzter Schlaf"].exists)
     }
 
     func testRepeatedProfileSwitchesRemainResponsiveAndIsolated() {
@@ -82,12 +84,12 @@ final class ProfileAndChartsTests: XCTestCase {
         for _ in 0..<3 {
             switcher.tap()
             app.buttons["Papa (Demo)"].tap()
-            XCTAssertTrue(app.navigationBars["Papa (Demo)"].waitForExistence(timeout: 3))
+            XCTAssertTrue(app.staticTexts["Papa (Demo)"].firstMatch.waitForExistence(timeout: 4))
+            XCTAssertFalse(app.staticTexts["Erholung"].exists)
             XCTAssertFalse(app.descendants(matching: .any)["stat-Recovery"].exists)
             switcher.tap()
             app.buttons.matching(NSPredicate(format: "label ENDSWITH %@", " · iPhone")).firstMatch.tap()
-            XCTAssertTrue(app.staticTexts["WOCHENANSICHT"].waitForExistence(timeout: 3))
-            XCTAssertFalse(app.navigationBars["Papa (Demo)"].exists)
+            XCTAssertTrue(app.staticTexts["Erholung"].waitForExistence(timeout: 4))
         }
     }
 

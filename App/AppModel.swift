@@ -5,8 +5,13 @@ import BackgroundTasks
 import UIKit
 
 /// Tabs der App.
-enum AppTab: Hashable {
-    case today, live, sleep, body, coach, more
+enum AppTab: Hashable, Identifiable {
+    case today, sleep, food, body, more
+    /// Keine eigenen Reiter mehr: öffnen als Blatt über der aktuellen Seite.
+    case live, coach
+
+    var id: Self { self }
+    var isSheet: Bool { self == .live || self == .coach }
 }
 
 /// Zentrales App-Modell: hält Store, Auth, Einstellungen und die berechneten
@@ -174,6 +179,11 @@ final class AppModel {
         moduleOrder.move(fromOffsets: source, toOffset: destination)
     }
 
+    /// Neue Reihenfolge der sichtbaren Zeilen; fest oben stehende Module bleiben erhalten.
+    func reorderModules(_ rows: [DashboardModule]) {
+        moduleOrder = rows + moduleOrder.filter { !rows.contains($0) }
+    }
+
     func setModule(_ module: DashboardModule, visible: Bool) {
         if visible {
             hiddenModules.remove(module)
@@ -225,6 +235,15 @@ final class AppModel {
     var openFileFeedback: BodyImportFeedback?
     /// Deep-Link mit „#gross“: die Zielansicht öffnet ihr Diagramm direkt im Vollbild.
     var expandOnOpen = false
+    /// Zeitraum, mit dem eine Verlaufsseite per Link öffnet (henda://schlaf#monat).
+    var openSpan: VitalSpan?
+    /// Ansicht und Körperteil, mit denen die Körperfigur öffnet.
+    var openFigureMode: FigureMode?
+    var openFigureZone: String?
+    /// Essensfoto-Seite soll sich öffnen (Link henda://foto).
+    var openFoodPhoto = false
+    /// Zählt hoch, wenn Essensplan-Einstellungen geändert werden (gespeichert in UserDefaults).
+    var mealSettingsRevision = 0
     let auth = GoogleAuth()
     private(set) var strainResults: [String: StrainResult] = [:] { didSet { summaryCalculationRevision &+= 1 } }
     private(set) var sleepAnalyses: [String: SleepAnalysis] = [:] { didSet { summaryCalculationRevision &+= 1 } }
@@ -646,6 +665,8 @@ final class AppModel {
         if !hasData { startDemo() }
         if !hasBodyData {
             bodyStore.merge(DemoBody.content())
+            bodyStore.addScans(DemoBody.scans(prefix: "demo", weight: 78.4, fatPct: 17.2))
+            bodyStore.setFindings(DemoBody.findings(), links: DemoBody.links)
             bodyFile = bodyStore.file
         }
         addDemoProfilesIfNeeded()

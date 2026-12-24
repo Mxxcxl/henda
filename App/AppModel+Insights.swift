@@ -159,7 +159,8 @@ extension AppModel {
             profile: activeProfile, labs: latestLabs, genes: GeneProfile.from(dnaFindings),
             weightKg: personWeight, heightCm: personHeight, age: personAge, pal: bodyFile.pal,
             strainToday: device ? strainResults[today]?.strain : nil,
-            systolic: BodyEntry.latestBP(bodyFile.body)?.sys
+            systolic: BodyEntry.latestBP(bodyFile.body)?.sys,
+            weightLossPercent: BodyEntry.lossPercent(bodyFile.body)
         )
     }
 

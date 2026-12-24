@@ -18,6 +18,7 @@ import * as SU from './syncui.js';
 import * as PF from './profilview.js';
 import * as CH from './chart.js';
 import * as V5 from './v05.js';
+import * as KK from './koerperkarte.js';
 import { interpretDNA } from './health.js';
 import * as PR from './profiles.js';
 import * as HK from './herkunft.js';
@@ -1048,10 +1049,11 @@ function viewMehr() {
 }
 
 const VIEWS = {
-  heute: () => PR.active(localStorage).isThisDevice ? SU.statusChip() + Hx.viewHeute(S.settings, profile()) : K.view(S.settings, PF.chips() + PV.hub()),
+  heute: () => PR.active(localStorage).isThisDevice ? SU.statusChip() + Hx.viewHeute(S.settings, profile()) : K.view(S.settings, PF.chips() + KK.teaser() + PV.hub()),
   live: viewLive,
   stress: viewStress,
-  koerper: () => K.view(S.settings, PF.chips() + PV.hub()),
+  koerper: () => K.view(S.settings, PF.chips() + KK.teaser() + PV.hub()),
+  figur: () => KK.viewFigur(PF.chips()),
   coach: () => PR.active(localStorage)?.isThisDevice ? viewCoach() : V5.viewKI(),
   mehr: () => PR.active(localStorage).isThisDevice ? viewMehr() : `<div class="title-row"><h1>Mehr</h1></div>${PF.chips()}<section class="card stack"><h2>${esc(PR.active(localStorage).name)}</h2><button class="btn" data-act="go" data-view="profil">Profil und alle persönlichen Angaben</button><button class="btn" data-act="go" data-view="koerper">Alle gespeicherten Befunde und Messungen</button></section>`,
   // Unterseiten ohne eigenen Tab
@@ -1077,7 +1079,7 @@ const VIEWS = {
   herkunft: HK.viewHerkunft,
 };
 const TAB_IDS = TABS.map((t) => t[0]);
-const PARENT = { ...PF.PARENTS, ...V5.PARENTS, ...HK.PARENTS, atmen: 'stress', laufband: 'live', trends: 'heute', bericht: 'heute', training: 'koerper', player: 'koerper', kraft: 'koerper', ernaehrung: 'koerper', wetter: 'koerper', erfolge: 'koerper', schlafdetail: 'schlaf', schlafplan: 'schlaf' };
+const PARENT = { ...PF.PARENTS, ...V5.PARENTS, ...HK.PARENTS, ...KK.PARENTS, atmen: 'stress', laufband: 'live', trends: 'heute', bericht: 'heute', training: 'koerper', player: 'koerper', kraft: 'koerper', ernaehrung: 'koerper', wetter: 'koerper', erfolge: 'koerper', schlafdetail: 'schlaf', schlafplan: 'schlaf' };
 const TAB_LABEL = { ...Object.fromEntries(TABS.map((t) => [t[0], t[1]])), labor: 'Laborwerte', profil: 'Profile' };
 
 /** Feld im Hauptbereich, in dem gerade getippt wird (Text, Zahl, Auswahl), sonst null. */
@@ -1129,6 +1131,7 @@ function render() {
       }
     }
   }
+  KK.mount();
   $('#alert').innerHTML = S.alert ? `<div class="banner err" role="alert">${esc(S.alert)} <button class="btn" style="min-height:32px;margin-left:8px" data-act="alert-close">OK</button></div>` : '';
   let active = S.view;
   while (!TAB_IDS.includes(active) && PARENT[active]) active = PARENT[active];
@@ -1478,6 +1481,7 @@ const actions = {
   ...PF.actions,
   ...V5.actions,
   ...HK.actions,
+  ...KK.actions,
 };
 
 function bind() {
@@ -1490,6 +1494,14 @@ function bind() {
     ev.preventDefault();
     await fn(el);
     render();
+  });
+  // Antippbare Flächen ohne <button> (SVG-Figur, Karten) auch per Tastatur bedienen.
+  document.body.addEventListener('keydown', (ev) => {
+    if (ev.key !== 'Enter' && ev.key !== ' ') return;
+    const el = ev.target.closest?.('[role="button"][data-act]');
+    if (!el || el !== ev.target) return;
+    ev.preventDefault();
+    el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
   });
   document.body.addEventListener('change', (ev) => {
     const pf = ev.target.closest('[data-pf]');
@@ -1666,6 +1678,7 @@ function init() {
   });
   PF.setup({ render, go, onProfileChange: profileToSettings, onSwitch: () => { S.refCache = null; HK.resetView(); } });
   HK.setup({ chips: () => PF.chips(), current: () => { const p = PR.active(localStorage); return { name: p.name, data: PR.originOf(localStorage, p.id) }; }, remove: () => PR.setOrigin(localStorage, PR.active(localStorage).id, null) });
+  KK.setup({ render, pulse: (p) => (p.isThisDevice ? S.bpm || restingInfo().value : null), openMarker: (key) => PF.actions['lab-open']({ dataset: { key } }) });
   CH.bind(document);
   V5.setup({
     render: renderSoon,

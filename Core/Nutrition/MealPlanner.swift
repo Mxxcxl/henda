@@ -13,9 +13,12 @@ public struct MealContext: Sendable {
     public var strainToday: Double?
     /// Neuester Blutdruck (systolisch).
     public var systolic: Double?
+    /// Gewichtsverlust in Prozent über rund ein halbes Jahr (positiv = leichter geworden).
+    public var weightLossPercent: Double?
 
     public init(profile: PersonProfile, labs: [String: LabEntry], genes: GeneProfile = GeneProfile(), weightKg: Double? = nil,
-                heightCm: Double? = nil, age: Int? = nil, pal: Double = 1.55, strainToday: Double? = nil, systolic: Double? = nil) {
+                heightCm: Double? = nil, age: Int? = nil, pal: Double = 1.55, strainToday: Double? = nil, systolic: Double? = nil,
+                weightLossPercent: Double? = nil) {
         self.profile = profile
         self.labs = labs
         self.genes = genes
@@ -25,6 +28,15 @@ public struct MealContext: Sendable {
         self.pal = pal
         self.strainToday = strainToday
         self.systolic = systolic
+        self.weightLossPercent = weightLossPercent
+    }
+
+    public var bmi: Double? { BodyMath.bmi(weightKg: weightKg, heightCm: heightCm) }
+
+    /// Zu wenig Reserve: BMI unter 20 oder mindestens 10 % leichter als vor einem halben Jahr (ohne Übergewicht).
+    public var needsWeight: Bool {
+        guard let bmi else { return false }
+        return bmi < 20 || (bmi < 25 && (weightLossPercent ?? 0) >= 10)
     }
 }
 
@@ -32,7 +44,7 @@ public struct MealContext: Sendable {
 public struct MealFocus: Sendable, Identifiable, Equatable {
     public enum Kind: String, Sendable {
         case sugar, ldl, triglycerides, hdl, uricAcid, liver, kidney, ironLow, ironHigh, vitaminD, b12, folate, bloodPressure
-        case weightLoss, muscle, lactose, omega3Gene
+        case weightLoss, weightGain, muscle, lactose, omega3Gene
         case reflux, diverticulosis, atrialFibrillation, sleepApnea
     }
 
@@ -115,6 +127,9 @@ public enum MealPlanner {
             out.append(MealFocus(kind: .ldl, because: txt(c), action: "Weniger gesättigte Fette, mehr Ballaststoffe.", doctorHint: nil))
         } else if let b = apob, b.value >= 100 {
             out.append(MealFocus(kind: .ldl, because: txt(b), action: "Weniger gesättigte Fette, mehr Ballaststoffe.", doctorHint: nil))
+        } else if let lp = lab("lpa"), lp.status == .high {
+            out.append(MealFocus(kind: .ldl, because: "\(txt(lp)) (erblich)", action: "Lp(a) selbst senkt Essen kaum. Deshalb zählt der Rest: wenig gesättigte Fette, viel Hafer, Hülsenfrüchte, Nüsse, Fisch.",
+                                 doctorHint: "Lp(a) ist erhöht: das Herz-Risiko einmal insgesamt ärztlich besprechen."))
         } else if ctx.profile.goals.contains(.cholesterol) {
             out.append(MealFocus(kind: .ldl, because: "Ziel „Cholesterin senken“", action: "Wenig gesättigte Fette.", doctorHint: nil))
         }
@@ -190,8 +205,13 @@ public enum MealPlanner {
             out.append(MealFocus(kind: .bloodPressure, because: "Ziel „Blutdruck senken“", action: "Wenig Salz.", doctorHint: nil))
         }
         // Gewicht, Muskeln
-        let bmi = BodyMath.bmi(weightKg: ctx.weightKg, heightCm: ctx.heightCm)
-        if ctx.profile.goals.contains(.loseWeight) || (bmi ?? 0) >= 27 {
+        let bmi = ctx.bmi
+        if ctx.needsWeight {
+            let lost = (ctx.weightLossPercent ?? 0) >= 5 ? ", \(BodyFormat.de(ctx.weightLossPercent, 0)) % leichter als vor einem halben Jahr" : ""
+            out.append(MealFocus(kind: .weightGain, because: "BMI \(BodyFormat.de(bmi, 1))\(lost)",
+                                 action: "Nicht weiter abnehmen: genug essen, etwa 300 kcal über dem Bedarf, viel Eiweiß, keine Mahlzeit auslassen.",
+                                 doctorHint: (ctx.weightLossPercent ?? 0) >= 5 ? "Gewicht verloren, ohne es zu wollen? Dann bitte bald zum Arzt." : nil))
+        } else if ctx.profile.goals.contains(.loseWeight) || (bmi ?? 0) >= 27 {
             let because = ctx.profile.goals.contains(.loseWeight) ? "Ziel „Abnehmen“" : "BMI \(BodyFormat.de(bmi, 1))"
             out.append(MealFocus(kind: .weightLoss, because: because, action: "Etwa 400 kcal unter dem Bedarf, viel Eiweiß und Ballaststoffe für die Sättigung.", doctorHint: nil))
         }
@@ -279,6 +299,9 @@ public enum MealPlanner {
         if focus.contains(where: { $0.kind == .weightLoss }) {
             kcal -= 400
             note.append("−400 kcal zum Abnehmen")
+        } else if focus.contains(where: { $0.kind == .weightGain }) {
+            kcal += 300
+            note.append("+300 kcal, damit das Gewicht wieder steigt")
         } else if focus.contains(where: { $0.kind == .muscle }) {
             kcal += 250
             note.append("+250 kcal für Muskelaufbau")
@@ -302,22 +325,8 @@ public enum MealPlanner {
         let focusList = Self.focus(ctx)
         let target = targetKcal(ctx, focus: focusList)
         let kinds = Set(focusList.map(\.kind))
-        let dislikes = words(ctx.profile.foodDislikes)
         let likes = words(ctx.profile.foodLikes)
-
-        var excluded = 0
-        var allowed: [Recipe] = []
-        let avoidSet = Set(ctx.profile.avoid)
-        let uricHigh = kinds.contains(.uricAcid)
-        for recipe in recipes {
-            var ok = recipe.fits(ctx.profile.diet)
-            if ok && !recipe.allergens.isDisjoint(with: avoidSet) { ok = false }
-            if ok && avoidSet.contains(.pork) && recipe.source == .pork { ok = false }
-            if ok && dislikes.contains(where: { recipe.searchText.contains($0) }) { ok = false }
-            // Harnsäure erhöht: purinreiche Gerichte ganz weglassen (nicht nur abwerten).
-            if ok && uricHigh && recipe.tags.contains(.highPurine) { ok = false }
-            if ok { allowed.append(recipe) } else { excluded += 1 }
-        }
+        let (allowed, excluded) = allowedRecipes(ctx, kinds: kinds, recipes: recipes)
 
         let dayIndex = (DayKey.date(from: dayKey).map { Int($0.timeIntervalSince1970 / 86400) } ?? 0)
         var used = Set<String>()
@@ -345,6 +354,22 @@ public enum MealPlanner {
             meals.append(PlannedMeal(slot: slot, recipe: pick.recipe, portion: rounded, reasons: pick.reasons, score: pick.score))
         }
         return MealPlan(dayKey: dayKey, targetKcal: target.kcal, kcalNote: target.note, focus: focusList, meals: meals, excludedCount: excluded)
+    }
+
+    /// Gerichte, die Ernährungsform, Allergien, Abneigungen und Harnsäure zulassen.
+    static func allowedRecipes(_ ctx: MealContext, kinds: Set<MealFocus.Kind>, recipes: [Recipe]) -> (allowed: [Recipe], excluded: Int) {
+        let dislikes = words(ctx.profile.foodDislikes)
+        let avoidSet = Set(ctx.profile.avoid)
+        let uricHigh = kinds.contains(.uricAcid)
+        let allowed = recipes.filter { recipe in
+            if !recipe.fits(ctx.profile.diet) { return false }
+            if !recipe.allergens.isDisjoint(with: avoidSet) { return false }
+            if avoidSet.contains(.pork) && recipe.source == .pork { return false }
+            if dislikes.contains(where: { recipe.searchText.contains($0) }) { return false }
+            // Harnsäure erhöht: purinreiche Gerichte ganz weglassen (nicht nur abwerten).
+            return !(uricHigh && recipe.tags.contains(.highPurine))
+        }
+        return (allowed, recipes.count - allowed.count)
     }
 
     static func words(_ text: String) -> [String] {
@@ -452,6 +477,12 @@ public enum MealPlanner {
             if r.kcal > (main ? 600 : 450) { d -= 0.5 }
             s += d
             if density >= 6 && main { reasons.append("weil \(because(.weightLoss)): \(g(r.protein)) g Eiweiß, \(g(r.fiber)) g Ballaststoffe machen satt") }
+        }
+        if kinds.contains(.weightGain) {
+            let energyPart: Double = min(r.kcal, 620) / 220
+            let proteinPart: Double = min(r.protein, 40) / 16
+            s += energyPart + proteinPart
+            if main { reasons.append("weil \(because(.weightGain)): \(g(r.kcal)) kcal und \(g(r.protein)) g Eiweiß pro Portion geben Reserve") }
         }
         if kinds.contains(.muscle) {
             s += min(r.protein, 45) / 15

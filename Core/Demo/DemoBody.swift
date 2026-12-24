@@ -58,6 +58,36 @@ public enum DemoBody {
         return try? JSONDecoder().decode(OriginData.self, from: Data(json.utf8))
     }
 
+    // MARK: - Körperanalysen und Befunde für die Körperfigur (erfunden)
+
+    /// Zwei erfundene Messungen; `scale` streckt Gewicht und Fett.
+    public static func scans(prefix: String, today: String = DayKey.today(), weight: Double, fatPct: Double, female: Bool = false) -> [BodyScan] {
+        [150, 20].enumerated().map { index, back in
+            let w = weight + (index == 0 ? 1.8 : 0), pct = fatPct + (index == 0 ? 1.4 : 0)
+            let fat = w * pct / 100, lean = w - fat, bone = lean * 0.05, protein = lean * 0.225
+            func zone(_ muscle: Double, _ m: Double, _ f: Double) -> ZoneValue {
+                let mp = 100 + m, fp = 100 + (pct - 18) * f
+                return ZoneValue(muscleKg: lean * muscle, musclePct: mp, muscleRating: mp < 90 ? .low : mp > 110 ? .high : .normal,
+                                 fatKg: fat * muscle * 1.05, fatPct: fp, fatRating: fp > 160 ? .high : fp < 80 ? .low : .normal)
+            }
+            return BodyScan(id: "\(prefix)-scan-\(index)", date: DayKey.addDays(today, -back), time: "08:10", source: "Demo-Waage", weight: w,
+                            fatKg: fat, fatPct: pct, muscleKg: lean - bone, skeletalKg: lean * 0.56, leanKg: lean, waterKg: lean - bone - protein,
+                            proteinKg: protein, boneKg: bone, visceralFat: (pct / 3).rounded(), bmr: 370 + 21.6 * lean, metabolicAge: 34, score: 78,
+                            segments: ["armL": zone(0.055, -6, 9), "armR": zone(0.058, 2, 8), "rumpf": zone(0.45, 5, 10),
+                                       "beinL": zone(0.155, 8, 6), "beinR": zone(0.157, 9, 6)])
+        }
+    }
+
+    public static func findings(today: String = DayKey.today()) -> [BodyFinding] {
+        [BodyFinding(id: "demo-f1", region: .hals, title: "Beispiel: Wert nachmessen", status: .open, kind: "labor", value: "Demo",
+                     text: "Erfundener Punkt.", todo: "Beim nächsten Termin ansprechen.", date: DayKey.addDays(today, -30)),
+         BodyFinding(id: "demo-f2", region: .knochen, title: "Beispiel: Vitamin D niedrig", status: .alert, kind: "labor", value: "17 ng/ml",
+                     text: "Erfundener Wert.", todo: "Mit dem Arzt besprechen.", date: DayKey.addDays(today, -30))]
+    }
+
+    public static let links = [BodyLink(from: .knochen, to: .muskeln, text: "Vitamin D hilft Knochen und Muskeln."),
+                               BodyLink(from: .kopf, to: .herz, text: "Schlechter Schlaf treibt den Puls hoch.")]
+
     // MARK: - Zweite Person (Henda 0.5, nur synthetisch)
 
     public static let parentProfileID = "demo-parent"
@@ -107,7 +137,8 @@ public enum DemoBody {
             BodyEntry(id: "demo-pb\(i)", date: DayKey.addDays(today, -90 * (3 - i)), weight: 88.5 - Double(i) * 0.8,
                       systolic: 142 - Double(i) * 3, diastolic: 88 - Double(i))
         }
-        return ProfileBundle(profile: profile, labs: labs, body: body, herkunft: demoOrigin, genbericht: demoGeneReport, notes: "Demo-Notiz: Werte sind erfunden.")
+        return ProfileBundle(profile: profile, labs: labs, body: body, herkunft: demoOrigin, genbericht: demoGeneReport,
+                             scans: scans(prefix: "demo-p", today: today, weight: 86.1, fatPct: 27.5), notes: "Demo-Notiz: Werte sind erfunden.")
     }
 }
 

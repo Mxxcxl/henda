@@ -210,6 +210,7 @@ extension AppModel {
             .filter { $0.hasPrefix("henda-import-") && ($0.hasSuffix(".json") || $0.hasSuffix(".pdf")) }
             .sorted()
         guard !names.isEmpty else { return }
+        let before = activeProfileID
         var messages: [String] = []
         var allOK = true
         for name in names {
@@ -228,6 +229,8 @@ extension AppModel {
             allOK = allOK && result.ok
             messages.append(result.message)
         }
+        // Nach Dateien für mehrere Personen wieder bei der Person stehen, die vorher offen war.
+        switchProfile(to: before)
         openFileFeedback = BodyImportFeedback(ok: allOK, message: messages.joined(separator: "\n\n"))
         if allOK {
             selectedTab = .body

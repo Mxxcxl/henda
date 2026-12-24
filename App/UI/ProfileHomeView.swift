@@ -1,64 +1,88 @@
 import Charts
 import SwiftUI
 
-/// Persönlicher Startbildschirm für Personen ohne Geräteverbindung auf diesem iPhone.
+/// Startseite für Personen ohne Geräteverbindung auf diesem iPhone (z. B. Eltern): Körper, Werte, Essen.
 struct ProfileHomeView: View {
     @Environment(AppModel.self) private var model
+
     var body: some View {
         NavigationStack {
             ScrollView {
                 LazyVStack(spacing: 14) {
-                    HomeWeekSummaryCard()
-                    SectionCard(model.loc("Alle Daten von \(model.activeProfile.name)", "All data for \(model.activeProfile.name)")) {
-                        HStack {
-                            StatCell(label: model.loc("Laborwerte", "Lab results"), value: "\(model.bodyFile.labs.count)")
-                            StatCell(label: model.loc("Körpermessungen", "Body measurements"), value: "\(model.bodyFile.body.count)")
-                            StatCell(label: model.loc("Dokumente", "Documents"), value: "\(model.profileDocuments.count)")
-                        }
-                        if let years = model.personAge {
-                            Text(model.loc("Kalenderalter: \(years) Jahre", "Calendar age: \(years) years"))
-                        }
-                        Text(model.loc("Für das Henda-/Vital-Alter fehlen eigene ausreichende Uhrdaten. Es werden keine Messwerte einer anderen Person eingesetzt.", "Henda/vital age needs sufficient personal watch data. Another person's measurements are never substituted."))
-                            .font(.caption).foregroundStyle(Theme.textSecondary)
+                    header
+                    BodyHeroCard()
+                    let kinds = VitalKind.bodyGroup.filter { !model.vitalSamples($0).isEmpty }
+                    if !kinds.isEmpty {
+                        HomeSectionTitle(text: model.loc("Werte mit Normalbereich", "Values with normal range"))
+                        VitalGrid(kinds: kinds)
                     }
-                    SectionCard(model.loc("Daten und Funktionen", "Data and features")) {
-                        ForEach(BodyRoute.simple.filter { $0 != .share && $0 != .weather }, id: \.self) { route in
-                            NavigationLink(value: route) {
-                                Text(title(route)).frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 8)
-                            }
-                        }
-                    }
-                }.padding(16)
+                    LabAlertsCard()
+                    HomeFoodCard()
+                    HomeSectionTitle(text: model.loc("Mehr zu \(model.activeProfile.name)", "More about \(model.activeProfile.name)"))
+                    links
+                    Text(model.loc("Schlaf und Puls kommen von der Uhr dieses iPhones und gehören zu „\(model.deviceProfileName)“. Werte anderer Personen werden nie vermischt.", "Sleep and heart rate belong to “\(model.deviceProfileName)”. Values are never mixed."))
+                        .font(.caption2).foregroundStyle(Theme.textTertiary).frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .padding(.horizontal, 16)
+                .padding(.bottom, 24)
             }
+            .screenshotScroll()
             .background(Theme.bg)
             .navigationDestination(for: BodyRoute.self) { $0.destination }
-            .navigationTitle(model.activeProfile.name)
-            .toolbar { ToolbarItem(placement: .topBarLeading) { ProfileSwitcherButton() } }
+            .navigationTitle("")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) { ProfileSwitcherButton() }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button { model.selectedTab = .coach } label: { Image(systemName: "bubble.left.and.text.bubble.right") }
+                        .accessibilityLabel(model.loc("KI fragen", "Ask AI"))
+                }
+            }
         }
     }
-    private func title(_ route: BodyRoute) -> String {
-        switch route {
-        case .labs: return "Laborwerte und Verläufe"
-        case .measurements: return "Körpermessungen"
-        case .doctor: return "Diagnosen, Medikamente, Notizen · Arztbericht"
-        case .documents: return "Originalbefunde und Dateien"
-        case .profiles: return "Profile und persönliche Angaben"
-        case .summaries: return "Wochen- und Monatszusammenfassungen"
-        case .heart: return "Herz und Blutdruck"
-        case .hendaAge: return "Henda-/Vital-Alter"
-        case .genes: return "Gen-Daten"
-        case .dnaPlan: return "DNA-Plan"
-        case .origin: return "Herkunft als Karte"
-        case .geneReport: return "DNA-Übersicht"
-        case .mealPlan: return "Essensplan"
-        case .askAI: return "KI fragen · persönlicher Verlauf"
-        case .sleep, .sleepNight: return route == .sleep ? "Schlaf" : "Schlaf im Detail"
-        case .sleepPlan: return "Schlafplaner"
-        case .training: return "Training"
-        case .nutrition: return "Ernährung"
-        case .achievements: return "Erfolge"
-        case .trends: return "Trends"
-        default: return route.slug
+
+    private var header: some View {
+        let top = model.bodyMap.top(20)
+        let act = top.filter { $0.status == .alert }.count
+        let odd = model.labSeries.filter { $0.latest?.status == .high || $0.latest?.status == .low }.count
+        var parts: [String] = []
+        if let years = model.personAge { parts.append(model.loc("\(years) Jahre", "\(years) years")) }
+        if odd > 0 { parts.append(model.loc("\(odd) \(odd == 1 ? "Blutwert" : "Blutwerte") außerhalb des Bereichs", "\(odd) lab values out of range")) }
+        if act > 0 { parts.append(model.loc("\(act) \(act == 1 ? "Punkt" : "Punkte") zum Handeln", "\(act) to act on")) }
+        return VStack(alignment: .leading, spacing: 4) {
+            Text(model.activeProfile.name).font(.system(.title, design: .rounded).weight(.bold)).foregroundStyle(Theme.textPrimary)
+            Text(parts.joined(separator: " · ")).font(.subheadline).foregroundStyle(Theme.textSecondary)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 2)
+    }
+
+    private var links: some View {
+        let items: [(BodyRoute, String, String, Color)] = [
+            (.labs, model.loc("Blutwerte", "Labs"), "drop.fill", Theme.heartRed),
+            (.doctor, model.loc("Arztbericht", "Doctor report"), "stethoscope", Theme.strainBlue),
+            (.measurements, model.loc("Messungen", "Measurements"), "scalemass.fill", Theme.green),
+            (.documents, model.loc("Befunde", "Documents"), "doc.text.fill", Theme.foodOrange),
+            (.mealPlan, model.loc("Essensplan", "Meal plan"), "fork.knife", Theme.foodOrange),
+            (.heart, model.loc("Herz & Blutdruck", "Heart"), "heart.fill", Theme.heartRed),
+            (.origin, model.loc("Herkunft", "Origin"), "globe.europe.africa.fill", Theme.strainBlue),
+            (.geneReport, model.loc("DNA-Übersicht", "DNA overview"), "allergens", Theme.sleepPurple),
+            (.summaries, model.loc("Wochen & Monate", "Weeks & months"), "calendar", Theme.green),
+            (.profiles, model.loc("Profil bearbeiten", "Edit profile"), "person.crop.circle", Theme.textSecondary),
+        ]
+        return LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
+            ForEach(items, id: \.0) { item in
+                NavigationLink(value: item.0) {
+                    HStack(spacing: 10) {
+                        Image(systemName: item.2).font(.subheadline).foregroundStyle(item.3).frame(width: 34, height: 34).background(Circle().fill(item.3.opacity(0.16)))
+                        Text(item.1).font(.system(.footnote, design: .rounded).weight(.semibold)).foregroundStyle(Theme.textPrimary).lineLimit(2).minimumScaleFactor(0.8)
+                        Spacer(minLength: 0)
+                    }
+                    .padding(12)
+                    .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Theme.card))
+                }
+                .buttonStyle(PressableStyle())
+            }
         }
     }
 }

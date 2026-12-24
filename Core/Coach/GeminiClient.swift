@@ -51,13 +51,30 @@ public final class GeminiClient: Sendable {
     }
 
     public func chat(system: String, messages: [CoachMessage]) async throws -> String {
+        try await send(Self.requestBody(system: system, messages: messages))
+    }
+
+    /// Frage zu einem Foto (JPEG), Antwort als JSON.
+    public static func imageBody(prompt: String, jpeg: Data) -> [String: Any] {
+        ["contents": [["role": "user", "parts": [
+            ["inline_data": ["mime_type": "image/jpeg", "data": jpeg.base64EncodedString()]],
+            ["text": prompt],
+         ] as [[String: Any]]] as [String: Any]],
+         "generationConfig": ["temperature": 0.2, "maxOutputTokens": 4096, "responseMimeType": "application/json"]]
+    }
+
+    public func look(at jpeg: Data, prompt: String) async throws -> String {
+        try await send(Self.imageBody(prompt: prompt, jpeg: jpeg))
+    }
+
+    private func send(_ body: [String: Any]) async throws -> String {
         let name = model.hasPrefix("models/") ? model : "models/\(model)"
         guard let url = URL(string: "\(Self.base)/\(name):generateContent") else { throw CoachError.unavailable("Ungültiger Modellname.") }
         var request = URLRequest(url: url, timeoutInterval: 90)
         request.httpMethod = "POST"
         request.setValue(apiKey, forHTTPHeaderField: "x-goog-api-key")
         request.setValue("application/json", forHTTPHeaderField: "content-type")
-        request.httpBody = try JSONSerialization.data(withJSONObject: Self.requestBody(system: system, messages: messages))
+        request.httpBody = try JSONSerialization.data(withJSONObject: body)
         let (data, response) = try await URLSession.shared.data(for: request)
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
         let json = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] ?? [:]

@@ -9,13 +9,17 @@ public struct BodyFile: Codable, Sendable, Equatable {
     public var herkunft: OriginData?
     /// DNA-Übersicht (fertiges Ergebnis aus einer Profil-Datei).
     public var genbericht: GeneReport?
+    /// Punkte, Zusammenhänge und Körperanalysen für die Körperfigur (aus Profil-Dateien).
+    public var findings: [BodyFinding] = []
+    public var links: [BodyLink] = []
+    public var scans: [BodyScan] = []
     public var notes: String = ""
     /// Aktivitätsfaktor für den Energiebedarf.
     public var pal: Double = 1.55
 
     public init() {}
 
-    enum CodingKeys: String, CodingKey { case labs, body, dna, herkunft, genbericht, notes, pal }
+    enum CodingKeys: String, CodingKey { case labs, body, dna, herkunft, genbericht, findings, links, scans, notes, pal }
 
     // Tolerant laden: fehlende Felder (ältere Dateien) bekommen Standardwerte.
     public init(from decoder: Decoder) throws {
@@ -25,6 +29,9 @@ public struct BodyFile: Codable, Sendable, Equatable {
         dna = try c.decodeIfPresent(DNAImport.self, forKey: .dna)
         herkunft = try? c.decodeIfPresent(OriginData.self, forKey: .herkunft)
         genbericht = try? c.decodeIfPresent(GeneReport.self, forKey: .genbericht)
+        findings = ((try? c.decodeIfPresent(LossyList<BodyFinding>.self, forKey: .findings)) ?? nil)?.elements ?? []
+        links = ((try? c.decodeIfPresent(LossyList<BodyLink>.self, forKey: .links)) ?? nil)?.elements ?? []
+        scans = BodyScan.sorted(((try? c.decodeIfPresent(LossyList<BodyScan>.self, forKey: .scans)) ?? nil)?.elements ?? [])
         notes = try c.decodeIfPresent(String.self, forKey: .notes) ?? ""
         pal = try c.decodeIfPresent(Double.self, forKey: .pal) ?? 1.55
     }
@@ -129,6 +136,44 @@ public final class BodyStore {
     public func setGeneReport(_ report: GeneReport?) {
         file.genbericht = report.flatMap { $0.isEmpty ? nil : $0 }
         save()
+    }
+
+    /// Befunde und Zusammenhänge kommen immer als ganzer Stand; leere Listen ändern nichts.
+    public func setFindings(_ findings: [BodyFinding], links: [BodyLink]) {
+        guard !findings.isEmpty || !links.isEmpty else { return }
+        file.findings = findings
+        file.links = links
+        save()
+    }
+
+    /// Neue Körperanalysen dazu; gleiche ID wird ersetzt. Gibt die Zahl der neuen zurück.
+    @discardableResult
+    public func addScans(_ scans: [BodyScan]) -> Int {
+        let known = Set(file.scans.map(\.id))
+        let usable = scans.filter(\.isValid)
+        guard !usable.isEmpty else { return 0 }
+        file.scans = BodyScan.merged(file.scans, usable)
+        for scan in usable { syncBody(with: scan) }
+        save()
+        return Set(usable.map(\.id)).subtracting(known).count
+    }
+
+    /// Die Messung in der Gewichtsliste an die Körperanalyse anpassen: Der Bericht der Waage zählt.
+    /// Gewicht und Fett kommen nur dazu, wenn sie für den Tag noch fehlen (z. B. schon aus Apple Health da).
+    private func syncBody(with scan: BodyScan) {
+        if let i = file.body.firstIndex(where: { $0.id == scan.id }) {
+            if file.body[i].weight != nil { file.body[i].weight = scan.weight }
+            if file.body[i].bodyFat != nil, let v = scan.fatPct { file.body[i].bodyFat = v }
+            if let v = scan.muscleKg { file.body[i].muscleKg = v }
+            if let v = scan.leanKg { file.body[i].leanKg = v }
+            if let v = scan.visceralFat { file.body[i].visceralFat = v }
+            return
+        }
+        let same = file.body.filter { $0.date == scan.date }
+        file.body.append(BodyEntry(id: scan.id, date: scan.date, weight: same.contains { $0.weight != nil } ? nil : scan.weight,
+                                   bodyFat: same.contains { $0.bodyFat != nil } ? nil : scan.fatPct,
+                                   visceralFat: scan.visceralFat, muscleKg: scan.muscleKg, leanKg: scan.leanKg, source: scan.source))
+        file.body.sort { $0.date < $1.date }
     }
 
     public func setNotes(_ text: String) {

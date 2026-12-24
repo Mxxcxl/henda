@@ -14,8 +14,8 @@ settings:
     CODE_SIGN_STYLE: Automatic
     # Team aus Tools/xcode.sh (Datei .henda-team, nicht im Repo). In CI leer.
     DEVELOPMENT_TEAM: ${HENDA_TEAM_ID}
-    CURRENT_PROJECT_VERSION: 6
-    MARKETING_VERSION: "0.5.4"
+    CURRENT_PROJECT_VERSION: 7
+    MARKETING_VERSION: "0.6.0"
     ENABLE_USER_SCRIPT_SANDBOXING: YES
 
 targets:
@@ -42,6 +42,11 @@ targets:
       - path: Core
         excludes:
           - Package.swift
+      # 3D-Figur: derselbe Betrachter wie in der Web-App.
+      - path: web/js/koerper3d.js
+        buildPhase: resources
+      - path: web/js/koerper3d-daten.js
+        buildPhase: resources
     info:
       path: App/Info.plist
       properties:
@@ -57,7 +62,7 @@ targets:
         NSBluetoothAlwaysUsageDescription: Henda verbindet sich per Bluetooth mit deinem Fitbit Air oder Brustgurt, um deine Herzfrequenz live anzuzeigen.
         NSMotionUsageDescription: Henda nutzt den Bewegungssensor des iPhones, damit Bewegung beim Live-Stress nicht als Stress zählt.
         NSHealthShareUsageDescription: Henda liest Schlaf, Puls, HRV, EKG-Ergebnisse, Trainings und weitere Werte deiner Apple Watch aus Apple Health, um Recovery, Schlafwert und Herz-Cockpit zu berechnen. Die Daten bleiben auf deinem iPhone.
-        NSCameraUsageDescription: Henda nutzt die Kamera nur zum Scannen von Barcodes auf Lebensmitteln.
+        NSCameraUsageDescription: Henda nutzt die Kamera, um dein Essen zu fotografieren und Barcodes zu scannen.
         NSLocationWhenInUseUsageDescription: Henda nutzt deinen ungefähren Ort nur für Wetter, UV-Index und Pollen. Der Ort wird nicht gespeichert oder weitergegeben.
         NSSupportsLiveActivities: true
         # Profil-Dateien, Labor-CSV, Web-Sicherungen und DNA-Rohdaten per „Öffnen in Henda“ (Dateien, AirDrop, Mail).

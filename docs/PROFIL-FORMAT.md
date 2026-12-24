@@ -19,6 +19,9 @@ Nur synthetische Beispiele in diesem Dokument.
   "dna": { … DNAImport … },
   "herkunft": { … Herkunft … },
   "genbericht": { … DNA-Übersicht … },
+  "findings": [ … Punkt für die Körperfigur … ],
+  "links": [ … Zusammenhang … ],
+  "scans": [ … Körperanalyse … ],
   "notes": "Freitext für den Arzt"
 }
 ```
@@ -135,3 +138,18 @@ Fertiger Bericht für die Seite „DNA-Übersicht“. Henda rechnet nichts. iPho
 | `compare` | `[{label, count, of}]` – „23 von 100“ als Punkte-Bild, `of` höchstens 1000 |
 | `scale` | `[{name, value}]` – Lage in Standardabweichungen (−3 … 3): ab 1 „höher“, ab −1 „niedriger“ |
 | `items` | `[{title, text?, tag?, status?: high/watch/good}]` – `tag` z. B. „gut belegt“ |
+
+## Körperfigur (`findings`, `links`, `scans`, Web ab 1.8, iPhone ab 0.6)
+
+Henda baut die Figur selbst aus Laborwerten, Messungen, Diagnosen und Gen-Hinweisen. Diese Felder ergänzen sie.
+iPhone: `Core/Body/BodyMap.swift`, `Core/Body/BodyScan.swift`. Web: `web/js/koerperkarte.js`. Beide gleich halten.
+Ungültige Einträge fallen einzeln weg. `findings` und `links` ersetzen immer den ganzen Stand, leere Listen ändern nichts.
+
+| Feld | Inhalt |
+|---|---|
+| `findings` | `[{id, region, title, status, kind?, value?, text?, todo?, date?, source?, lab?}]` – `region`: `gene, lunge, leber, blut, nieren, hormone, knochen, kopf, hals, herz, magen, stoffwechsel, muskeln`; `status`: `alert, open, watch, ok`; `kind`: `labor, messung, beschwerde, diagnose, familie, gene`; `lab` = Laborschlüssel, der damit abgedeckt ist |
+| `links` | `[{from, to, text}]` – Zusammenhang zwischen zwei Regionen |
+| `scans` | `[{id, date, time?, source?, weight, fatKg?, fatPct?, muscleKg?, skeletalKg?, leanKg?, waterKg?, proteinKg?, boneKg?, visceralFat?, bmr?, metabolicAge?, score?, segments?}]` – Körperanalyse einer Waage (Bioimpedanz, Schätzwerte). Gleiche `id` wird ersetzt |
+| `segments` | `{armL, armR, rumpf, beinL, beinR}` mit `{muscleKg, musclePct, muscleStd, muscleRating, fatKg, fatPct, fatStd, fatRating}` – Prozent = Anteil am Richtwert der Waage, `…Rating`: `low, normal, high` |
+
+Eine Körperanalyse gleicht den Eintrag mit derselben `id` in `body` an (iPhone): Der Bericht der Waage zählt.

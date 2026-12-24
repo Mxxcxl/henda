@@ -25,6 +25,9 @@ enum DashboardModule: String, CaseIterable, Codable, Identifiable {
 
     var id: String { rawValue }
 
+    /// Steht seit 0.6 fest oben auf der Startseite.
+    static let covered: Set<DashboardModule> = [.overview, .recovery, .sleep, .strain, .health, .nutrition, .steps, .heart]
+
     func title(_ lang: PulseLanguage) -> String {
         switch (self, lang) {
         case (.overview, .de): return "Tages-Übersicht"
@@ -94,7 +97,8 @@ struct DashboardCustomizeSheet: View {
         NavigationStack {
             List {
                 Section {
-                    ForEach(model.moduleOrder) { module in
+                    let rows = model.moduleOrder.filter { !DashboardModule.covered.contains($0) }
+                    ForEach(rows) { module in
                         HStack(spacing: 12) {
                             Image(systemName: module.symbol)
                                 .foregroundStyle(Theme.teal)
@@ -111,10 +115,12 @@ struct DashboardCustomizeSheet: View {
                         }
                     }
                     .onMove { from, to in
-                        model.moveModules(from: from, to: to)
+                        var next = rows
+                        next.move(fromOffsets: from, toOffset: to)
+                        model.reorderModules(next)
                     }
                 } footer: {
-                    Text(model.loc("Ziehen zum Sortieren, Schalter zum Ein-/Ausblenden. Gilt für die Heute-Seite.", "Drag to reorder, toggle to show/hide. Applies to the Today page."))
+                    Text(model.loc("Ziehen zum Sortieren, Schalter zum Ein-/Ausblenden. Ringe, Körper, Schlaf, Puls und Essen stehen immer oben.", "Drag to reorder, toggle to show/hide. Rings, body, sleep, heart rate and food always stay on top."))
                 }
             }
             .environment(\.editMode, .constant(.active))

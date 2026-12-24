@@ -1,20 +1,14 @@
-import Charts
 import SwiftUI
 
-/// Eine Nacht (oder ein Nickerchen) im Detail: Hypnogramm, Puls und HRV mit gemeinsamem Zoom,
-/// Scrollen und Fadenkreuz; Kennzahlen und Vergleich mit 7/30 Tagen.
+/// Eine Nacht (oder ein Nickerchen) im Detail: Phasen, Puls und HRV auf einer Zeitachse;
+/// Kennzahlen und Vergleich mit 7/30 Tagen.
 struct SleepNightView: View {
     @Environment(AppModel.self) private var model
     @State private var dayKey = ""
     @State private var sessionID: String?
-    /// Sichtbare Länge in Sekunden (0 = ganze Nacht).
-    @State private var visible: Double = 0
-    @State private var pinchBase: Double = 0
-    @State private var scrollX = Date()
-    @State private var selected: Date?
+    /// Aus der Aufwach-Liste angesprungene Stelle.
+    @State private var jump: Date?
     @State private var showFull = false
-
-    private static let stageOrder: [SleepStage] = [.awake, .rem, .light, .deep]
 
     var body: some View {
         ZStack {
@@ -55,7 +49,7 @@ struct SleepNightView: View {
             if let detail = model.nightDetail(for: dayKey, sessionID: sessionID) {
                 ExpandedPanel(title: model.loc("Schlaf im Detail", "Sleep in detail"),
                               subtitle: "\(Fmt.dayTitle(dayKey)) · \(Fmt.clock(detail.session.start))–\(Fmt.clock(detail.session.end))") {
-                    timeline(detail, scale: 2.1)
+                    NightTimeline(night: detail, laneHeight: 44)
                     stagesCard(detail)
                 }
             }
@@ -65,19 +59,8 @@ struct SleepNightView: View {
             guard model.expandOnOpen else { return }
             model.expandOnOpen = false
             try? await Task.sleep(nanoseconds: 500_000_000)
-            if let detail = model.nightDetail(for: dayKey.isEmpty ? model.selectedDayKey : dayKey, sessionID: sessionID) {
-                selected = detail.session.start.addingTimeInterval(detail.session.end.timeIntervalSince(detail.session.start) * 0.42)
-            }
             showFull = true
         }
-        .onChange(of: dayKey) { _, _ in resetZoom() }
-        .onChange(of: sessionID) { _, _ in resetZoom() }
-    }
-
-    private func resetZoom() {
-        visible = 0
-        pinchBase = 0
-        selected = nil
     }
 
     // MARK: - Kopf
@@ -165,169 +148,9 @@ struct SleepNightView: View {
                     Spacer()
                     ExpandButton { showFull = true }
                 }
-                timeline(d, scale: 1)
+                NightTimeline(night: d, jumpTo: jump)
             }
         }
-    }
-
-    /// Hypnogramm, Puls und HRV mit gemeinsamem Zoom; `scale` vergrößert die Höhen (Vollbild ≈ 2,2).
-    private func timeline(_ d: NightDetail, scale: CGFloat) -> some View {
-        let start = d.session.start
-        let end = max(d.session.end, start.addingTimeInterval(600))
-        let total = end.timeIntervalSince(start)
-        let zoomed = visible > 0 && visible < total - 60
-        let length = zoomed ? visible : total
-        let pinch = MagnifyGesture()
-            .onChanged { value in
-                let base = pinchBase > 0 ? pinchBase : (visible > 0 ? visible : total)
-                if pinchBase == 0 { pinchBase = base }
-                let next = min(total, max(1800, base / value.magnification))
-                if visible == 0 || !zoomed { scrollX = start }
-                visible = next >= total - 60 ? 0 : next
-            }
-            .onEnded { _ in pinchBase = 0 }
-        return VStack(alignment: .leading, spacing: 10 * scale) {
-            selectionInfo(d)
-            hypnogram(d, start: start, end: end, zoomed: zoomed, length: length)
-                .frame(height: 130 * scale)
-            heartChart(d, start: start, end: end, zoomed: zoomed, length: length)
-                .frame(height: 120 * scale)
-            if !d.hrv.isEmpty {
-                hrvChart(d, start: start, end: end, zoomed: zoomed, length: length)
-                    .frame(height: 90 * scale)
-            }
-            HStack(spacing: 10) {
-                Button { zoom(by: 0.5, total: total, start: start) } label: { Image(systemName: "plus.magnifyingglass") }
-                Button { zoom(by: 2, total: total, start: start) } label: { Image(systemName: "minus.magnifyingglass") }
-                    .disabled(!zoomed)
-                Button(model.loc("Ganze Nacht", "Whole night")) { resetZoom() }
-                    .disabled(!zoomed)
-                Spacer()
-                Text(zoomed ? model.loc("\(Fmt.hm(length / 60)) h sichtbar", "\(Fmt.hm(length / 60)) h visible") : "")
-                    .font(.caption)
-                    .foregroundStyle(Theme.textSecondary)
-            }
-            .font(.subheadline.weight(.semibold))
-            .buttonStyle(.borderless)
-            Text(zoomed
-                 ? model.loc("Mit zwei Fingern zoomen, wischen zum Scrollen. Gedrückt halten und ziehen zeigt die genaue Uhrzeit.", "Pinch to zoom, swipe to scroll. Press and drag for the exact time.")
-                 : model.loc("Antippen oder ziehen zeigt die genaue Uhrzeit und Werte. Mit zwei Fingern hineinzoomen.", "Tap or drag for the exact time and values. Pinch to zoom in."))
-                .font(.caption2)
-                .foregroundStyle(Theme.textSecondary)
-        }
-        .contentShape(Rectangle())
-        .simultaneousGesture(pinch)
-    }
-
-    private func zoom(by factor: Double, total: Double, start: Date) {
-        let current = visible > 0 ? visible : total
-        let next = min(total, max(1800, current * factor))
-        if visible == 0 { scrollX = selected.map { $0.addingTimeInterval(-next / 2) } ?? start }
-        visible = next >= total - 60 ? 0 : next
-    }
-
-    private func selectionInfo(_ d: NightDetail) -> some View {
-        let t = selected
-        let stage = t.flatMap { time in d.hypnogram.first { $0.start <= time && time < $0.end }?.stage }
-        let hr = t.flatMap { time in d.heartRate.min { abs($0.t.timeIntervalSince(time)) < abs($1.t.timeIntervalSince(time)) } }
-            .flatMap { s -> HRSample? in abs(s.t.timeIntervalSince(t ?? s.t)) <= 180 ? s : nil }
-        let hrv = t.flatMap { time in d.hrv.min { abs($0.t.timeIntervalSince(time)) < abs($1.t.timeIntervalSince(time)) } }
-            .flatMap { v -> TimedValue? in abs(v.t.timeIntervalSince(t ?? v.t)) <= 900 ? v : nil }
-        return HStack(spacing: 14) {
-            VStack(alignment: .leading, spacing: 1) {
-                Text(t.map { Fmt.clock($0) } ?? "––:––")
-                    .font(.system(.title3, design: .rounded).weight(.bold).monospacedDigit())
-                    .foregroundStyle(Theme.textPrimary)
-                Text(model.loc("Uhrzeit", "Time")).font(.caption2).foregroundStyle(Theme.textSecondary)
-            }
-            infoCell(stage.map { stageLabel($0) } ?? "–", model.loc("Phase", "Stage"), color: stage.map { Theme.stageColor($0) } ?? Theme.textSecondary)
-            infoCell(hr.map { "\(BodyFormat.de($0.bpm, 0))" } ?? "–", "bpm", color: Theme.red)
-            if !d.hrv.isEmpty { infoCell(hrv.map { "\(BodyFormat.de($0.v, 0))" } ?? "–", "HRV ms", color: Theme.textPrimary) }
-            Spacer(minLength: 0)
-        }
-        .animation(.snappy(duration: 0.15), value: t)
-    }
-
-    private func infoCell(_ value: String, _ label: String, color: Color) -> some View {
-        VStack(alignment: .leading, spacing: 1) {
-            Text(value).font(.system(.subheadline, design: .rounded).weight(.semibold).monospacedDigit()).foregroundStyle(color)
-            Text(label).font(.caption2).foregroundStyle(Theme.textSecondary)
-        }
-    }
-
-    @ChartContentBuilder
-    private func selectionRule() -> some ChartContent {
-        if let selected {
-            RuleMark(x: .value("Auswahl", selected))
-                .foregroundStyle(Theme.textPrimary.opacity(0.55))
-                .lineStyle(StrokeStyle(lineWidth: 1))
-        }
-    }
-
-    private func hypnogram(_ d: NightDetail, start: Date, end: Date, zoomed: Bool, length: Double) -> some View {
-        let spans = d.hypnogram.filter { $0.stage != .unknown }
-        return Chart {
-            ForEach(Array(spans.enumerated()), id: \.offset) { _, span in
-                RectangleMark(xStart: .value("Start", span.start), xEnd: .value("Ende", span.end),
-                              y: .value("Phase", stageLabel(span.stage)), height: .ratio(0.82))
-                    .foregroundStyle(Theme.stageColor(span.stage))
-                    .cornerRadius(2)
-            }
-            ForEach(d.wakeEvents) { event in
-                PointMark(x: .value("Aufwachen", event.start), y: .value("Phase", stageLabel(.awake)))
-                    .symbol(.triangle)
-                    .symbolSize(30)
-                    .foregroundStyle(Theme.orange)
-            }
-            selectionRule()
-        }
-        .chartYScale(domain: Self.stageOrder.map { stageLabel($0) })
-        .modifier(NightAxis(start: start, end: end, zoomed: zoomed, length: length, scrollX: $scrollX, selected: $selected))
-    }
-
-    private func heartChart(_ d: NightDetail, start: Date, end: Date, zoomed: Bool, length: Double) -> some View {
-        let bpms = d.heartRate.map(\.bpm)
-        let lo = (bpms.min() ?? 40) - 4
-        let hi = (bpms.max() ?? 90) + 4
-        return Chart {
-            ForEach(d.heartRate, id: \.t) { s in
-                LineMark(x: .value("Zeit", s.t), y: .value("Puls", s.bpm))
-                    .foregroundStyle(Theme.red.opacity(0.85))
-                    .interpolationMethod(.monotone)
-            }
-            if let minHR = d.minHR {
-                RuleMark(y: .value("Tiefster Puls", minHR))
-                    .foregroundStyle(Theme.textTertiary)
-                    .lineStyle(StrokeStyle(lineWidth: 1, dash: [2, 3]))
-            }
-            selectionRule()
-        }
-        .chartYScale(domain: lo...hi)
-        .padding(.top, 16)
-        .overlay(alignment: .topLeading) {
-            Text(d.heartRate.isEmpty ? model.loc("Kein Puls in dieser Zeit", "No heart rate in this period") : model.loc("Puls (bpm)", "Heart rate (bpm)"))
-                .font(.caption2).foregroundStyle(Theme.textSecondary)
-        }
-        .modifier(NightAxis(start: start, end: end, zoomed: zoomed, length: length, scrollX: $scrollX, selected: $selected))
-    }
-
-    private func hrvChart(_ d: NightDetail, start: Date, end: Date, zoomed: Bool, length: Double) -> some View {
-        Chart {
-            ForEach(d.hrv, id: \.t) { v in
-                LineMark(x: .value("Zeit", v.t), y: .value("HRV", v.v))
-                    .foregroundStyle(Theme.textSecondary)
-                PointMark(x: .value("Zeit", v.t), y: .value("HRV", v.v))
-                    .foregroundStyle(Theme.textPrimary)
-                    .symbolSize(18)
-            }
-            selectionRule()
-        }
-        .chartYScale(domain: .automatic(includesZero: false))
-        .padding(.top, 16)
-        .overlay(alignment: .topLeading) {
-            Text(model.loc("HRV (ms, Einzelmessungen der Uhr)", "HRV (ms, watch readings)")).font(.caption2).foregroundStyle(Theme.textSecondary)
-        }
-        .modifier(NightAxis(start: start, end: end, zoomed: zoomed, length: length, scrollX: $scrollX, selected: $selected))
     }
 
     // MARK: - Phasen, Aufwachen, Vergleich
@@ -382,7 +205,7 @@ struct SleepNightView: View {
                 VStack(spacing: 8) {
                     ForEach(d.wakeEvents) { event in
                         Button {
-                            selected = event.start
+                            jump = event.start
                         } label: {
                             HStack {
                                 Image(systemName: "eye").foregroundStyle(Theme.orange)
@@ -445,36 +268,3 @@ struct SleepNightView: View {
     }
 }
 
-/// Gemeinsame X-Achse für alle Nacht-Diagramme: gleicher Bereich, Zoom, Scrollen und Fadenkreuz.
-private struct NightAxis: ViewModifier {
-    let start: Date
-    let end: Date
-    let zoomed: Bool
-    let length: Double
-    @Binding var scrollX: Date
-    @Binding var selected: Date?
-
-    func body(content: Content) -> some View {
-        content
-            .chartXScale(domain: start...end)
-            .chartScrollableAxes(zoomed ? .horizontal : [])
-            .chartXVisibleDomain(length: length)
-            .chartScrollPosition(x: $scrollX)
-            .chartXSelection(value: $selected)
-            .chartXAxis {
-                AxisMarks(values: .stride(by: .hour, count: zoomed && length <= 3 * 3600 ? 1 : 2)) { value in
-                    AxisGridLine().foregroundStyle(Theme.stroke)
-                    AxisValueLabel(collisionResolution: .greedy) {
-                        if let date = value.as(Date.self) {
-                            Text(Fmt.clock(date)).font(.caption2).foregroundStyle(Theme.textSecondary)
-                        }
-                    }
-                }
-            }
-            .chartYAxis {
-                AxisMarks(position: .leading) { _ in
-                    AxisValueLabel().foregroundStyle(Theme.textSecondary)
-                }
-            }
-    }
-}

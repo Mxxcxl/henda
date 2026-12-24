@@ -131,13 +131,30 @@ public final class CoachClient: Sendable {
     }
 
     public func chat(system: String, messages: [CoachMessage]) async throws -> String {
+        try await send(Self.requestBody(model: model, system: system, messages: messages))
+    }
+
+    /// Frage zu einem Foto (JPEG).
+    public static func imageBody(model: String, prompt: String, jpeg: Data) -> [String: Any] {
+        ["model": model, "max_tokens": 4000, "output_config": ["effort": "low"], "fallbacks": "default",
+         "messages": [["role": "user", "content": [
+            ["type": "image", "source": ["type": "base64", "media_type": "image/jpeg", "data": jpeg.base64EncodedString()]],
+            ["type": "text", "text": prompt],
+         ] as [[String: Any]]] as [String: Any]]]
+    }
+
+    public func look(at jpeg: Data, prompt: String) async throws -> String {
+        try await send(Self.imageBody(model: model, prompt: prompt, jpeg: jpeg))
+    }
+
+    private func send(_ body: [String: Any]) async throws -> String {
         var request = URLRequest(url: Self.endpoint, timeoutInterval: 120)
         request.httpMethod = "POST"
         request.setValue(apiKey, forHTTPHeaderField: "x-api-key")
         request.setValue(Self.apiVersion, forHTTPHeaderField: "anthropic-version")
         request.setValue(Self.fallbackBeta, forHTTPHeaderField: "anthropic-beta")
         request.setValue("application/json", forHTTPHeaderField: "content-type")
-        request.httpBody = try JSONSerialization.data(withJSONObject: Self.requestBody(model: model, system: system, messages: messages))
+        request.httpBody = try JSONSerialization.data(withJSONObject: body)
 
         let (data, response) = try await URLSession.shared.data(for: request)
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0

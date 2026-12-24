@@ -263,7 +263,9 @@ struct ShareProfile: Transferable {
     static var transferRepresentation: some TransferRepresentation {
         DataRepresentation(exportedContentType: .json) { item in
             ProfileBundle(profile: item.profile, labs: item.body.labs, body: item.body.body,
-                          dna: item.body.dna, herkunft: item.body.herkunft, genbericht: item.body.genbericht, notes: item.body.notes.isEmpty ? nil : item.body.notes).encoded()
+                          dna: item.body.dna, herkunft: item.body.herkunft, genbericht: item.body.genbericht,
+                          findings: item.body.findings.isEmpty ? nil : item.body.findings, links: item.body.links.isEmpty ? nil : item.body.links,
+                          scans: item.body.scans.isEmpty ? nil : item.body.scans, notes: item.body.notes.isEmpty ? nil : item.body.notes).encoded()
         }.suggestedFileName { $0.fileName }
     }
 }
@@ -372,6 +374,12 @@ extension AppModel {
         guard url.scheme?.lowercased() == "henda" else { return }
         let host = (url.host ?? "").lowercased()
         expandOnOpen = url.fragment?.lowercased() == "gross" && host != "koerper"
+        openSpan = ["woche": VitalSpan.week, "monat": .month, "quartal": .quarter, "jahr": .year][url.fragment?.lowercased() ?? ""]
+        if url.fragment == nil, let query = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems {
+            // Körperfigur gezielt öffnen: henda://figur?ansicht=muskeln&teil=armL
+            openFigureMode = query.first { $0.name == "ansicht" }?.value.flatMap(FigureMode.init(rawValue:))
+            openFigureZone = query.first { $0.name == "teil" }?.value
+        }
         let parts = url.path.split(separator: "/").map { $0.lowercased() }
         switch host {
         case "heute", "today":
@@ -387,6 +395,13 @@ extension AppModel {
             bodyPath = [.trends]
         case "coach":
             selectedTab = .coach
+        case "essen", "food":
+            selectedTab = .food
+        case "foto":
+            selectedTab = .food
+            openFoodPhoto = true
+        case "nacht":
+            selectedTab = .sleep
         case "mehr", "more", "einstellungen":
             selectedTab = .more
         case "profile", "profil":
@@ -396,6 +411,9 @@ extension AppModel {
             selectedTab = .body
             bodyPath = [.labs]
             if let key = parts.first { bodyPath.append(.labMarker(key)) }
+        case "verlauf":
+            selectedTab = .body
+            bodyPath = [.vital(parts.first.flatMap { id in VitalKind.allCases.first { $0.rawValue.lowercased() == id } } ?? .restingHR)]
         default:
             // Kurzform: henda://herz, henda://training, henda://ernaehrung, henda://wetter …
             if let route = BodyRoute(slug: host) {

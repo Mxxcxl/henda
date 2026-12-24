@@ -15,6 +15,7 @@ struct NutritionView: View {
     @State private var showManual = false
     @State private var hints: [String] = []
     @State private var added = 0
+    @State private var showPhoto = false
 
     var body: some View {
         let entries = model.foodEntries(on: dayKey)
@@ -26,6 +27,8 @@ struct NutritionView: View {
                     dayPicker
                     ringsCard(totals)
                     if !hints.isEmpty { hintsCard }
+                    photoCard
+                    planCard
                     quickAdd
                     searchCard
                     entriesCard(entries)
@@ -66,7 +69,47 @@ struct NutritionView: View {
             .presentationDetents([.large])
             .presentationBackground(Theme.bg)
         }
+        .sheet(isPresented: $showPhoto) {
+            FoodPhotoView(dayKey: dayKey, preview: demoPhoto) { found in
+                hints = found
+                added += 1
+            }
+            .environment(model)
+        }
+        .task {
+            guard model.openFoodPhoto else { return }
+            model.openFoodPhoto = false
+            showPhoto = true
+        }
         .sensoryFeedback(.success, trigger: added)
+    }
+
+    /// Beispielbild für automatische Bildschirmfotos (Datei „essen.jpg“ im Dokumente-Ordner des Simulators).
+    private var demoPhoto: UIImage? {
+        guard ProcessInfo.processInfo.arguments.contains("-hendaScreenshotDemo") else { return nil }
+        return UIImage(contentsOfFile: URL.documentsDirectory.appendingPathComponent("essen.jpg").path)
+    }
+
+    /// Was der Wochenplan für diesen Tag vorschlägt.
+    @ViewBuilder
+    private var planCard: some View {
+        let plan = model.weekPlan()
+        if let day = plan.day(dayKey) {
+            SectionCard(model.loc("Vorschlag für den Tag", "Suggested for the day")) {
+                MealStrip(day: day, rhythm: plan.rhythm)
+            }
+        }
+    }
+
+    private var photoCard: some View {
+        HStack(spacing: 10) {
+            Button { showPhoto = true } label: { Label(model.loc("Essen fotografieren", "Photograph food"), systemImage: "camera.fill").frame(maxWidth: .infinity) }
+                .buttonStyle(PillButtonStyle())
+            NavigationLink { WeekMealView() } label: {
+                Image(systemName: "calendar").font(.headline).foregroundStyle(Theme.textPrimary).frame(width: 54, height: 50).background(Capsule().fill(Theme.cardElevated))
+            }
+            .accessibilityLabel(model.loc("Essensplan der Woche", "Weekly meal plan"))
+        }
     }
 
     private var dayPicker: some View {
@@ -92,7 +135,7 @@ struct NutritionView: View {
         return SectionCard {
             VStack(spacing: 14) {
                 HStack(spacing: 10) {
-                    ring(t.kcal, of: target?.kcal, label: "kcal", big: true)
+                    ring(t.kcal, of: target == nil ? nil : model.weekPlan().targetKcal, label: "kcal", big: true)
                     ring(t.protein, of: target?.proteinLow, label: model.loc("g Protein", "g protein"))
                     ring(t.fiber, of: target?.fiber ?? 30, label: model.loc("g Ballaststoffe", "g fibre"))
                 }
@@ -120,7 +163,7 @@ struct NutritionView: View {
     private func ring(_ value: Double, of target: Double?, label: String, big: Bool = false) -> some View {
         let fraction = target.map { $0 > 0 ? value / $0 : 0 } ?? 0
         return VStack(spacing: 6) {
-            RingGauge(progress: min(1, fraction), color: fraction > 1.15 && big ? Theme.yellow : Theme.textPrimary, lineWidth: big ? 10 : 8) {
+            RingGauge(progress: min(1, fraction), color: fraction > 1.15 && big ? Theme.yellow : (big ? Theme.foodOrange : label.contains("rotein") ? Color(hex: 0xFF7A6B) : Theme.green), lineWidth: big ? 10 : 8) {
                 VStack(spacing: 0) {
                     Text("\(Int(value.rounded()))")
                         .font(.system(big ? .title3 : .headline, design: .rounded).weight(.bold).monospacedDigit())
@@ -169,14 +212,18 @@ struct NutritionView: View {
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 96), spacing: 8)], spacing: 8) {
                     ForEach(NutritionMath.presets) { p in
                         Button { pick = p } label: {
-                            Text(p.name)
-                                .font(.caption.weight(.semibold))
-                                .foregroundStyle(Theme.textPrimary)
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.8)
-                                .frame(maxWidth: .infinity)
-                                .padding(.vertical, 10)
-                                .background(Capsule().fill(Color.white.opacity(0.06)))
+                            VStack(spacing: 5) {
+                                FoodImage(name: DishArt.picture(for: p.name)).frame(width: 40, height: 40)
+                                Text(p.name)
+                                    .font(.caption.weight(.semibold))
+                                    .foregroundStyle(Theme.textPrimary)
+                                    .lineLimit(1)
+                                    .minimumScaleFactor(0.7)
+                            }
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 10)
+                            .padding(.horizontal, 6)
+                            .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color.white.opacity(0.06)))
                         }
                         .buttonStyle(PressableStyle())
                     }
@@ -238,6 +285,7 @@ struct NutritionView: View {
                                 .font(.caption.monospacedDigit())
                                 .foregroundStyle(Theme.textTertiary)
                                 .frame(width: 42, alignment: .leading)
+                            FoodImage(name: DishArt.picture(for: e.name)).frame(width: 30, height: 30)
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(e.name).font(.subheadline).foregroundStyle(Theme.textPrimary).lineLimit(1)
                                 Text((e.grams.map { "\(Int($0.rounded())) g · " } ?? "") + "\(Int(e.protein.rounded())) g Protein"

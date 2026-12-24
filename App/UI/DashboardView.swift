@@ -12,7 +12,7 @@ struct DashboardView: View {
                 content
             }
             .navigationTitle(Fmt.dayTitle(model.selectedDayKey))
-            .navigationBarTitleDisplayMode(.large)
+            .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     HStack(spacing: 8) {
@@ -39,14 +39,8 @@ struct DashboardView: View {
                     }
                 }
                 ToolbarItem(placement: .topBarTrailing) {
-                    if model.hasData {
-                        NavigationLink {
-                            TrendsView(embedded: true)
-                        } label: {
-                            Image(systemName: "chart.xyaxis.line")
-                        }
-                        .accessibilityLabel("Trends")
-                    }
+                    Button { model.selectedTab = .coach } label: { Image(systemName: "bubble.left.and.text.bubble.right") }
+                        .accessibilityLabel(model.loc("KI-Coach", "AI coach"))
                 }
                 ToolbarItem(placement: .topBarTrailing) {
                     Menu {
@@ -81,7 +75,7 @@ struct DashboardView: View {
         ScrollView {
             LazyVStack(spacing: 14) {
                 OtherProfileBanner()
-                HomeWeekSummaryCard()
+                HomeHeadline()
                 DayChips()
 
                 if model.syncing {
@@ -94,14 +88,30 @@ struct DashboardView: View {
                     alertBanner(alert)
                 }
 
-                ForEach(model.visibleModules) { module in
+                HomeRings()
+                BodyHeroCard()
+                HomeSectionTitle(text: model.loc("Auf einen Blick", "At a glance"), trailing: model.loc("grün = dein Normalbereich", "green = normal range"))
+                LastSleepCard()
+                HeartGlanceCard()
+                VitalGrid(kinds: [.hrv, .respiratory, .spo2, .temperature, .steps, .weight])
+                HomeFoodCard()
+
+                // Alles, was oben schon steht, nicht doppelt zeigen.
+                let shown = model.visibleModules.filter { !DashboardModule.covered.contains($0) }
+                if !shown.isEmpty { HomeSectionTitle(text: model.loc("Mehr von heute", "More from today")) }
+                ForEach(shown) { module in
                     moduleView(module)
                 }
+                NavigationLink { PeriodSummaryView() } label: {
+                    HomeStyle.card(Label(model.loc("Wochen- und Monatsrückblick", "Weekly and monthly review"), systemImage: "calendar").font(.subheadline.weight(.semibold)).foregroundStyle(Theme.textPrimary))
+                }
+                .buttonStyle(PressableStyle())
                 footer
             }
             .padding(.horizontal, 16)
             .padding(.bottom, 24)
         }
+        .screenshotScroll()
         .refreshable {
             if model.canSync {
                 Haptics.soft()

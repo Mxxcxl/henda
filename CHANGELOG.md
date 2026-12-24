@@ -6,6 +6,22 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+### Körperfigur, neue Startseite, Wochenplan und Essensfoto (iPhone 0.6.0, Web 1.8.0)
+
+- Neue 3D-Körperfigur mit vier Ansichten: Befunde, Muskeln, Fett, Aufbau. Alles lässt sich antippen, drehen und vergrößern.
+  Muskeln und Fett je Arm, Bein und Rumpf kommen aus Körperanalysen einer Waage (neues Feld `scans`), Punkte und
+  Zusammenhänge aus `findings` und `links`. Läuft auf iPhone und im Web mit demselben Code (`web/js/koerper3d.js`).
+- Neue Startseite (iPhone): Ringe, Körperfigur, letzter Schlaf, Puls, Vitalwerte mit Normalbereich, Essen, auffällige
+  Laborwerte. Auch weitere Profile haben eine eigene Startseite mit Figur.
+- Untere Leiste neu: Heute, Schlaf, Essen, Körper, Mehr. Live und Coach öffnen sich unter „Mehr“.
+- Schlaf: Tag, Woche, Monat, 3 Monate, Jahr mit Schnitt, Zielband und Wochenmitteln; Nacht als Zeitleiste zum Vergrößern.
+- Essensplan für die ganze Woche, passend zu Werten, Diagnosen und Gewicht. Zwei oder drei Mahlzeiten je nach Person,
+  Tauschen, Einkaufsliste, Nutzen im Alltag. Bei niedrigem Gewicht oder starkem Verlust plant Henda kein Abnehmen.
+- Essen fotografieren: Das iPhone schlägt Lebensmittel vor, eingetragen wird erst nach der Auswahl. Gemischte Teller
+  kann die eigene KI (Gemini oder Claude) erkennen, erst nach Zustimmung.
+- Behoben: „Groß anzeigen“ zeigte ein leeres Diagramm. Das Vergrößern der Nacht und der Figur bleibt jetzt unter den Fingern.
+- Behoben: Eine Körperanalyse berichtigt den Eintrag vom selben Bericht, wenn dort ein falscher Wert stand.
+
 ### Herkunft nach Eltern getrennt, Daten direkt vom Mac (Web 1.7.2 und iPhone 0.5.4)
 
 - Die Regionen lassen sich nach Elternteil umschalten; eine neue Karte zeigt, wer welche Region beigetragen hat.

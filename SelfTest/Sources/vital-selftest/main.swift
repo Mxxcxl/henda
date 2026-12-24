@@ -1611,6 +1611,7 @@ runTests05()
 runPeriodSummaryTests()
 runOriginTests()
 runGeneReportTests()
+runTests06()
 
 // MARK: Ergebnis
 

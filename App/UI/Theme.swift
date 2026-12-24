@@ -18,9 +18,11 @@ enum Theme {
     static let green = Color(hex: 0x30D27A)
     static let yellow = Color(hex: 0xF2C94C)
     static let red = Color(hex: 0xF0524F)
-    /// Belastung: fast weiß. Schlaf: helles Grau. (Namen bleiben aus Kompatibilität.)
-    static let strainBlue = Color(hex: 0xEDEDF0)
-    static let sleepPurple = Color(hex: 0xA6A6AE)
+    /// Feste Farben je Thema (0.6): Belastung blau, Schlaf violett, Puls rot, Essen orange.
+    static let strainBlue = Color(hex: 0x5AB0FF)
+    static let sleepPurple = Color(hex: 0x9D8CFF)
+    static let heartRed = Color(hex: 0xFF6B6B)
+    static let foodOrange = Color(hex: 0xFFB04A)
     /// Früher Türkis, jetzt der weiße Akzent.
     static let teal = Color.white
     static let orange = Color(hex: 0xFF9F4A)
@@ -43,10 +45,10 @@ enum Theme {
 
     static func stageColor(_ stage: SleepStage) -> Color {
         switch stage {
-        case .awake: return Color(hex: 0xF5F5F7) // Weiß – wach
-        case .rem: return Color(hex: 0xC2C2CA)   // Hellgrau – REM
-        case .light: return Color(hex: 0x7A7A84) // Mittelgrau – leicht
-        case .deep: return Color(hex: 0x494951)  // Dunkelgrau – tief
+        case .awake: return Color(hex: 0xFF9B7A) // Koralle – wach
+        case .rem: return Color(hex: 0x7FE0F2)   // Hellblau – REM
+        case .light: return Color(hex: 0x6C9DFF) // Blau – leicht
+        case .deep: return Color(hex: 0x8257F0)  // Violett – tief
         case .unknown: return textSecondary
         }
     }

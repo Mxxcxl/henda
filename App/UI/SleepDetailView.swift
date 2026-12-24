@@ -5,14 +5,23 @@ struct SleepDetailView: View {
     @Environment(AppModel.self) private var model
     @State private var openComponent: String?
     @State private var chartTab: NightTab = .hr
+    @State private var span: VitalSpan = .day
+    @State private var metric: VitalKind = .sleep
+    @State private var showFull = false
 
     var body: some View {
         ZStack {
             Theme.bg.ignoresSafeArea()
             ScrollView {
                 VStack(spacing: 14) {
-                    if let sleep = model.sleep(for: model.selectedDayKey), sleep.hasData {
+                    SpanPicker(spans: VitalSpan.allCases, selection: $span, tint: Theme.sleepPurple)
+                        .padding(.top, 4)
+                    if span != .day {
+                        VitalHistoryContent(kind: $metric, kinds: VitalKind.sleepGroup, span: $span)
+                            .padding(.top, 6)
+                    } else if let sleep = model.sleep(for: model.selectedDayKey), sleep.hasData {
                         let score = model.sleepScore(for: model.selectedDayKey)
+                        nightCard(sleep)
                         heroCard(sleep, score: score)
                         HStack(spacing: 10) {
                             NavigationLink { SleepNightView() } label: {
@@ -30,9 +39,6 @@ struct SleepDetailView: View {
                         NightChartCard(samples: score?.sleepHRSamples ?? [], night: model.selectedRecord?.night,
                                        session: model.selectedRecord?.mainSleep, tab: $chartTab)
                         if let session = model.selectedRecord?.mainSleep, !session.stages.isEmpty {
-                            SectionCard(model.loc("Schlafphasen", "Sleep stages")) {
-                                StagesTimelineView(session: session)
-                            }
                             SectionCard(model.loc("Verteilung", "Distribution")) {
                                 StageDistributionView(stageMinutes: sleep.stageMinutes)
                             }
@@ -46,9 +52,58 @@ struct SleepDetailView: View {
                 .padding(.horizontal, 16)
                 .padding(.bottom, 24)
             }
+            .screenshotScroll()
         }
         .navigationTitle(model.loc("Schlaf", "Sleep"))
         .navigationBarTitleDisplayMode(.inline)
+        .task {
+            // Nur für Bildschirmfotos: henda://schlaf#monat öffnet den Verlauf.
+            if let wanted = model.openSpan { span = wanted; model.openSpan = nil }
+        }
+    }
+
+    /// Letzte Nacht: Dauer mit Normalbereich, Phasen als Spuren.
+    private func nightCard(_ sleep: SleepAnalysis) -> some View {
+        let range = BodyNorms.sleep(age: model.personAge)
+        let state = range.state(sleep.sleptMinutes)
+        let detail = model.nightDetail(for: model.selectedDayKey, sessionID: nil)
+        return SectionCard {
+            VStack(alignment: .leading, spacing: 14) {
+                HStack(alignment: .top) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(NightTimeline.duration(sleep.sleptMinutes))
+                            .font(.system(size: 40, weight: .bold, design: .rounded).monospacedDigit())
+                            .foregroundStyle(Theme.textPrimary)
+                            .minimumScaleFactor(0.7)
+                            .lineLimit(1)
+                        if let bed = sleep.bedTime, let wake = sleep.wakeTime {
+                            Text(model.loc("\(Fmt.clock(bed)) bis \(Fmt.clock(wake)) Uhr", "\(Fmt.clock(bed)) to \(Fmt.clock(wake))"))
+                                .font(.system(.headline, design: .rounded))
+                                .foregroundStyle(Theme.textSecondary)
+                        }
+                    }
+                    Spacer()
+                    VStack(alignment: .trailing, spacing: 10) {
+                        PillBadge(text: VitalText.state(state, kind: .sleep, model.language), color: Theme.bandColor(state))
+                        if detail != nil { ExpandButton { showFull = true } }
+                    }
+                }
+                RangeBar(value: sleep.sleptMinutes, range: range)
+                Text(model.loc("Normal sind 7 bis \(BodyFormat.de((range.upper ?? 540) / 60, 0)) Stunden.", "Normal: 7 to \(BodyFormat.de((range.upper ?? 540) / 60, 0)) hours.")
+                     + (detail?.efficiency.map { model.loc(" Du warst \(NightTimeline.duration(detail?.inBedMinutes ?? 0)) im Bett und hast \(BodyFormat.de($0, 0)) % davon geschlafen.", " In bed \(NightTimeline.duration(detail?.inBedMinutes ?? 0)), \(BodyFormat.de($0, 0)) % asleep.") } ?? ""))
+                    .font(.footnote)
+                    .foregroundStyle(Theme.textSecondary)
+                if let detail { NightTimeline(night: detail, showsCurves: false) }
+            }
+        }
+        .fullScreenCover(isPresented: $showFull) {
+            if let detail {
+                ExpandedPanel(title: model.loc("Letzte Nacht", "Last night"), subtitle: "\(Fmt.clock(detail.session.start))–\(Fmt.clock(detail.session.end))") {
+                    NightTimeline(night: detail, laneHeight: 44)
+                }
+                .environment(model)
+            }
+        }
     }
 
     static func rating(_ score: Int) -> SleepRating {
@@ -69,7 +124,7 @@ struct SleepDetailView: View {
             VStack(spacing: 14) {
                 ZStack {
                     RingGauge(progress: Double(score?.score ?? Int(sleep.performance.rounded())) / 100,
-                              color: Theme.textPrimary, lineWidth: 12) { EmptyView() }
+                              color: Theme.sleepPurple, lineWidth: 12) { EmptyView() }
                         .frame(width: 190, height: 190)
                     VStack(spacing: 2) {
                         CountUpText(value: Double(score?.score ?? Int(sleep.performance.rounded())), suffix: "%",

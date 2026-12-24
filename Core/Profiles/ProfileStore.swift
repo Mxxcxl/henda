@@ -165,6 +165,9 @@ public final class ProfileStore {
             body.setGeneReport(report)
             summary.geneReportImported = true
         }
+        body.setFindings(bundle.findings ?? [], links: bundle.links ?? [])
+        summary.findings = bundle.findings?.count ?? 0
+        summary.scans = body.addScans(bundle.scans ?? [])
         if let notes = bundle.notes?.trimmingCharacters(in: .whitespacesAndNewlines), !notes.isEmpty, !body.file.notes.contains(notes) {
             body.setNotes(body.file.notes.isEmpty ? notes : body.file.notes + "\n\n" + notes)
         }
@@ -210,6 +213,8 @@ public struct ProfileImportSummary: Sendable, Equatable {
     public var dnaImported = false
     public var originImported = false
     public var geneReportImported = false
+    public var findings = 0
+    public var scans = 0
 
     public init() {}
 
@@ -222,6 +227,8 @@ public struct ProfileImportSummary: Sendable, Equatable {
         if dnaImported { parts.append("Gen-Varianten") }
         if originImported { parts.append("Herkunft") }
         if geneReportImported { parts.append("DNA-Übersicht") }
+        if findings > 0 { parts.append("\(findings) Punkte für die Körperfigur") }
+        if scans > 0 { parts.append("\(scans) Körperanalysen") }
         return parts.joined(separator: ", ") + "."
     }
 }
@@ -268,10 +275,14 @@ public struct ProfileBundle: Codable, Sendable {
     public var dna: DNAImport?
     public var herkunft: OriginData?
     public var genbericht: GeneReport?
+    public var findings: [BodyFinding]?
+    public var links: [BodyLink]?
+    public var scans: [BodyScan]?
     public var notes: String?
 
     public init(profile: PersonProfile, labs: [LabEntry], body: [BodyEntry] = [], dna: DNAImport? = nil,
-                herkunft: OriginData? = nil, genbericht: GeneReport? = nil, notes: String? = nil, exportedAt: Date = Date()) {
+                herkunft: OriginData? = nil, genbericht: GeneReport? = nil, findings: [BodyFinding]? = nil, links: [BodyLink]? = nil,
+                scans: [BodyScan]? = nil, notes: String? = nil, exportedAt: Date = Date()) {
         format = Self.formatName
         version = Self.currentVersion
         self.exportedAt = exportedAt
@@ -282,10 +293,13 @@ public struct ProfileBundle: Codable, Sendable {
         self.dna = dna
         self.herkunft = herkunft
         self.genbericht = genbericht
+        self.findings = findings
+        self.links = links
+        self.scans = scans
         self.notes = notes
     }
 
-    enum CodingKeys: String, CodingKey { case format, version, exportedAt, app, profile, labs, body, dna, herkunft, genbericht, notes }
+    enum CodingKeys: String, CodingKey { case format, version, exportedAt, app, profile, labs, body, dna, herkunft, genbericht, findings, links, scans, notes }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -299,6 +313,9 @@ public struct ProfileBundle: Codable, Sendable {
         dna = try c.decodeIfPresent(DNAImport.self, forKey: .dna)
         herkunft = try? c.decodeIfPresent(OriginData.self, forKey: .herkunft)
         genbericht = try? c.decodeIfPresent(GeneReport.self, forKey: .genbericht)
+        findings = ((try? c.decodeIfPresent(LossyList<BodyFinding>.self, forKey: .findings)) ?? nil)?.elements
+        links = ((try? c.decodeIfPresent(LossyList<BodyLink>.self, forKey: .links)) ?? nil)?.elements
+        scans = ((try? c.decodeIfPresent(LossyList<BodyScan>.self, forKey: .scans)) ?? nil)?.elements
         notes = try c.decodeIfPresent(String.self, forKey: .notes)
     }
 

@@ -10,6 +10,14 @@ struct SettingsView: View {
         @Bindable var model = model
         NavigationStack {
             Form {
+                Section {
+                    toolButton(model.loc("KI-Coach", "AI coach"), "bubble.left.and.text.bubble.right.fill", Theme.sleepPurple) { model.selectedTab = .coach }
+                    if model.isDeviceProfileActive {
+                        toolButton(model.loc("Live-Puls", "Live heart rate"), "heart.circle.fill", Theme.heartRed) { model.selectedTab = .live }
+                    }
+                    NavigationLink { TrendsView(embedded: true) } label: { Label(model.loc("Trends", "Trends"), systemImage: "chart.xyaxis.line") }
+                    NavigationLink { ProfilesView() } label: { Label(model.loc("Profile", "Profiles"), systemImage: "person.2.fill") }
+                }
                 languageSection
                 if model.isDeviceProfileActive {
                 AppleHealthSection()
@@ -47,6 +55,16 @@ struct SettingsView: View {
             .navigationTitle(model.loc("Mehr", "More"))
             .sheet(isPresented: $showConnectSheet) {
                 ConnectSheet()
+            }
+        }
+    }
+
+    private func toolButton(_ title: String, _ symbol: String, _ color: Color, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack {
+                Label { Text(title).foregroundStyle(Theme.textPrimary) } icon: { Image(systemName: symbol).foregroundStyle(color) }
+                Spacer()
+                Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Theme.textTertiary)
             }
         }
     }

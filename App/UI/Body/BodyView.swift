@@ -8,7 +8,7 @@ enum BodyRoute: Hashable {
     case heart, sleep, dnaPlan, training, nutrition
     case weather, achievements, share
     // Henda 0.5
-    case profiles, labMarker(String), sleepNight, sleepPlan, hendaAge, mealPlan, askAI, summaries, documents, origin, geneReport
+    case profiles, labMarker(String), sleepNight, sleepPlan, hendaAge, mealPlan, askAI, summaries, documents, origin, geneReport, figure, vital(VitalKind)
 
     /// Kurzname für Deep-Links (henda://koerper/<slug> oder henda://<slug>).
     var slug: String {
@@ -37,11 +37,13 @@ enum BodyRoute: Hashable {
         case .documents: return "dokumente"
         case .origin: return "herkunft"
         case .geneReport: return "dna-uebersicht"
+        case .figure: return "figur"
+        case .vital(let kind): return "verlauf-\(kind.rawValue)"
         }
     }
 
     static let simple: [BodyRoute] = [.trends, .doctor, .genes, .labs, .measurements, .heart, .sleep, .dnaPlan, .training, .nutrition,
-                                      .weather, .achievements, .share, .profiles, .sleepNight, .sleepPlan, .hendaAge, .mealPlan, .askAI, .summaries, .documents, .origin, .geneReport]
+                                      .weather, .achievements, .share, .profiles, .sleepNight, .sleepPlan, .hendaAge, .mealPlan, .askAI, .summaries, .documents, .origin, .geneReport, .figure]
 
     init?(slug: String) {
         let s = slug.lowercased()
@@ -77,12 +79,14 @@ extension BodyRoute {
         case .sleepNight: SleepNightView()
         case .sleepPlan: SleepPlannerView()
         case .hendaAge: HendaAgeView()
-        case .mealPlan: MealPlanView()
+        case .mealPlan: WeekMealView()
         case .askAI: AskAIView()
         case .summaries: PeriodSummaryView()
         case .documents: ProfileDocumentsView()
         case .origin: OriginView()
         case .geneReport: GeneReportView()
+        case .figure: BodyFigureView()
+        case .vital(let kind): VitalDetailView(kind: kind)
         }
     }
 }
@@ -223,6 +227,7 @@ struct BodyView: View {
 
     private var quickLinks: some View {
         let tiles: [(BodyRoute, String, String, String)] = [
+            (.figure, model.loc("Körperfigur", "Body figure"), model.loc("Drehen, vergrößern, antippen", "Rotate, zoom, tap"), "figure.stand"),
             (.summaries, model.loc("Wochen & Monate", "Weeks & months"), model.loc("Rückblick & Normalbereiche", "Summary & reference ranges"), "calendar"),
             (.documents, model.loc("Originalbefunde", "Original reports"), model.loc("Alle Dokumente dieses Profils", "All documents for this profile"), "doc.text.magnifyingglass"),
             (.labs, model.loc("Laborverlauf", "Lab history"), model.loc("Werte über Jahre", "Values over years"), "chart.line.uptrend.xyaxis"),

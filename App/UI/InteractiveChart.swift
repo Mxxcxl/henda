@@ -11,13 +11,16 @@ struct ChartReading {
 extension View {
     func interactiveChart(_ title: String, readings: [ChartReading], height: CGFloat = 150,
                           intraday: Bool = false, compact: Bool = false) -> some View {
-        modifier(ChartInspection(title: title, readings: readings, height: height, intraday: intraday, compact: compact))
+        ChartInspection(chart: self, title: title, readings: readings, height: height, intraday: intraday, compact: compact)
     }
 }
 
 /// Gleiche Bedienung für Linien, Balken und kleine Vorschauen: berühren, ziehen, groß anzeigen.
-private struct ChartInspection: ViewModifier {
+/// Eine eigene Ansicht statt eines ViewModifiers: Dessen `content` bleibt in einem Vollbild leer,
+/// deshalb zeigte „Groß anzeigen“ früher kein Diagramm.
+private struct ChartInspection<ChartView: View>: View {
     @Environment(AppModel.self) private var model
+    let chart: ChartView
     let title: String
     let readings: [ChartReading]
     let height: CGFloat
@@ -32,10 +35,10 @@ private struct ChartInspection: ViewModifier {
         return readings.filter { $0.date == nearest.date }
     }
 
-    func body(content: Content) -> some View {
+    var body: some View {
         Group {
           if compact {
-            content.frame(height: height).contentShape(Rectangle())
+            chart.frame(height: height).contentShape(Rectangle())
                 .onTapGesture { expanded = true }
                 .accessibilityLabel(title + model.loc(". Antippen zum Vergrößern", ". Tap to enlarge"))
           } else {
@@ -46,18 +49,19 @@ private struct ChartInspection: ViewModifier {
                 Spacer()
                 ExpandButton { expanded = true }
             }
-            plot(content, height: height)
+            plot(height: height)
             readout
             }
           }
         }
         .fullScreenCover(isPresented: $expanded) {
             ExpandedPanel(title: title) {
-                plot(content, height: 380)
+                plot(height: 430)
                 readout
                 Text(model.loc("Im Diagramm antippen oder ziehen: Datum und exakte Messwerte ablesen.", "Tap or drag in the chart to read the date and exact measurements."))
                     .font(.caption).foregroundStyle(Theme.textSecondary)
             }
+            .environment(model)
         }
         .onChange(of: model.activeProfileID) { _, _ in
             selectedDate = nil
@@ -85,7 +89,7 @@ private struct ChartInspection: ViewModifier {
         .accessibilityIdentifier("chart-readout")
     }
 
-    private func plot(_ chart: Content, height: CGFloat) -> some View {
+    private func plot(height: CGFloat) -> some View {
         chart
             .frame(height: height)
             .chartOverlay { proxy in

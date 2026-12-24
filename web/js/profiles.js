@@ -6,6 +6,7 @@
 //   vc.labs            Liste von LabEntry + profileId (wird synchronisiert)
 //   vc.dna             {profileId: DNAImport} für andere Personen (wird synchronisiert)
 //   vc.herkunft        {profileId: Herkunft aus der DNA} (wird wie vc.dna synchronisiert, wenn Sync an ist)
+//   vc.befunde         {profileId: {findings, links, scans}} für die Körperfigur (nur dieses Gerät)
 //   vc.profile.device  id des Profils „auf diesem Gerät“ (nur dieses Gerät)
 //   vc.profile.active  gerade gezeigtes Profil (nur dieses Gerät)
 
@@ -206,6 +207,7 @@ export function removeProfile(storage, id) {
     write(storage, 'dna', dna);
   }
   setOrigin(storage, id, null);
+  setFindings(storage, id, null);
   if (activeId(storage) === id) setActive(storage, deviceId(storage));
   return true;
 }
@@ -281,6 +283,7 @@ export function removeBody(storage, profileId, id) {
 
 export function clearPersonData(storage, profileId) {
   setOrigin(storage, profileId, null);
+  setFindings(storage, profileId, null);
   write(storage, 'labs', allLabs(storage).filter((entry) => entry.profileId !== profileId));
   if (profileId === deviceId(storage)) {
     write(storage, 'health.labs', []); write(storage, 'health.body', []); write(storage, 'health.dna', null);
@@ -308,6 +311,20 @@ export function dnaOf(storage, profileId) {
   return (read(storage, 'dna', {}) || {})[profileId] || null;
 }
 
+/** Eigene Befunde und Zusammenhänge einer Person für die Körperfigur (Prüfung der Felder: koerperkarte.js). */
+export function findingsOf(storage, profileId) {
+  const e = (read(storage, 'befunde', {}) || {})[profileId];
+  return { findings: Array.isArray(e?.findings) ? e.findings.filter(isObj) : [], links: Array.isArray(e?.links) ? e.links.filter(isObj) : [], scans: Array.isArray(e?.scans) ? e.scans.filter(isObj) : [] };
+}
+/** Ersetzt die Befunde einer Person ganz; null löscht sie. */
+export function setFindings(storage, profileId, value) {
+  const all = { ...(read(storage, 'befunde', {}) || {}) };
+  if (!value && !(profileId in all)) return true;
+  if (value) all[profileId] = { findings: value.findings || [], links: value.links || [], scans: value.scans || [] };
+  else delete all[profileId];
+  return write(storage, 'befunde', all);
+}
+
 export function activeId(storage) {
   const list = profiles(storage);
   const id = read(storage, 'profile.active', null);
@@ -327,7 +344,7 @@ export const active = (storage) => profiles(storage).find((p) => p.id === active
 export const BUNDLE_FORMAT = 'henda-profil';
 export const BUNDLE_VERSION = 1;
 
-/** Liest eine Profil-Datei der App: {profile, labs, body, dna, notes}. */
+/** Liest eine Profil-Datei der App: {profile, labs, body, dna, notes, findings, links}. findings fehlt = null. */
 export function parseBundle(input) {
   let d;
   try {
@@ -343,11 +360,12 @@ export function parseBundle(input) {
   const labs = (Array.isArray(d.labs) ? d.labs : [])
     .filter((e) => isObj(e) && typeof e.key === 'string' && typeof e.date === 'string' && fin(e.value))
     .map((e) => L.clean({ id: String(e.id || `${e.date}-${e.key}`), date: e.date, key: e.key, value: e.value, name: e.name, group: e.group, unit: e.unit, refMin: e.refMin, refMax: e.refMax, refText: e.refText, rating: e.rating, lab: e.lab, note: e.note, display: e.display }));
-  return { profile, labs, body: Array.isArray(d.body) ? d.body : [], dna: isObj(d.dna) ? d.dna : null, notes: typeof d.notes === 'string' ? d.notes : null, herkunft: normalizeOrigin(d.herkunft) };
+  return { profile, labs, body: Array.isArray(d.body) ? d.body : [], dna: isObj(d.dna) ? d.dna : null, notes: typeof d.notes === 'string' ? d.notes : null, herkunft: normalizeOrigin(d.herkunft),
+    findings: Array.isArray(d.findings) ? d.findings.filter(isObj) : null, links: Array.isArray(d.links) ? d.links.filter(isObj) : [], scans: Array.isArray(d.scans) ? d.scans.filter(isObj) : null };
 }
 
 /** Profil-Datei erzeugen (isThisDevice und aiSharing immer false, wie in der App). */
-export function makeBundle(profile, labs, { dna = null, notes = null, body = [], herkunft = null } = {}) {
+export function makeBundle(profile, labs, { dna = null, notes = null, body = [], herkunft = null, findings = [], links = [], scans = [] } = {}) {
   return {
     format: BUNDLE_FORMAT,
     version: BUNDLE_VERSION,
@@ -359,6 +377,8 @@ export function makeBundle(profile, labs, { dna = null, notes = null, body = [],
     ...(dna ? { dna } : {}),
     ...(normalizeOrigin(herkunft) ? { herkunft: normalizeOrigin(herkunft) } : {}),
     ...(notes ? { notes } : {}),
+    ...(findings.length ? { findings, links } : {}),
+    ...(scans.length ? { scans } : {}),
   };
 }
 
@@ -406,6 +426,11 @@ export function importBundle(storage, bundle) {
   if (bundle.notes && bundle.notes.trim() && !target.notes.includes(bundle.notes.trim())) {
     saveProfile(storage, { ...target, notes: target.notes ? `${target.notes}\n\n${bundle.notes.trim()}` : bundle.notes.trim() });
   }
+  if (bundle.findings || bundle.scans) {
+    // Nur ersetzen, was die Datei mitbringt.
+    const old = findingsOf(storage, target.id);
+    setFindings(storage, target.id, { findings: bundle.findings || old.findings, links: bundle.findings ? bundle.links : old.links, scans: bundle.scans || old.scans });
+  }
   const parts = [existing ? `Profil „${target.name}“ aktualisiert` : `Profil „${target.name}“ angelegt`];
   if (r.added) parts.push(`${r.added} Laborwerte neu`);
   if (r.updated) parts.push(`${r.updated} aktualisiert`);
@@ -414,5 +439,7 @@ export function importBundle(storage, bundle) {
   const herkunft = Boolean(bundle.herkunft) && setOrigin(storage, target.id, bundle.herkunft);
   if (herkunft) parts.push('Herkunft');
   else if (bundle.herkunft) parts.push('Herkunft nicht gespeichert (Speicher voll)');
+  if (bundle.findings?.length) parts.push(`${bundle.findings.length} Befunde`);
+  if (bundle.scans?.length) parts.push(`${bundle.scans.length} Körperanalysen`);
   return { id: target.id, created: !existing, added: r.added, updated: r.updated, bodyAdded, dna, herkunft, text: `${parts.join(', ')}.` };
 }

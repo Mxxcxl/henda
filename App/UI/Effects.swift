@@ -266,3 +266,33 @@ struct MiniBar: View {
         .onChange(of: fraction) { _, f in withAnimation(.spring) { shown = Stats.clamp(f, 0, 1) } }
     }
 }
+
+// MARK: - Bildschirmfotos
+
+extension View {
+    /// Nur für automatische Simulator-Fotos (`-hendaScroll 800`): Seite nach dem Laden nach unten schieben.
+    @ViewBuilder
+    func screenshotScroll() -> some View {
+        if ProcessInfo.processInfo.arguments.contains("-hendaScreenshotDemo"), #available(iOS 18.0, *) {
+            modifier(ScreenshotScroll())
+        } else {
+            self
+        }
+    }
+}
+
+@available(iOS 18.0, *)
+private struct ScreenshotScroll: ViewModifier {
+    @State private var position = ScrollPosition()
+
+    func body(content: Content) -> some View {
+        content
+            .scrollPosition($position)
+            .task {
+                let y = UserDefaults.standard.double(forKey: "hendaScroll")
+                guard y > 0 else { return }
+                try? await Task.sleep(nanoseconds: 1_500_000_000)
+                position.scrollTo(y: y)
+            }
+    }
+}

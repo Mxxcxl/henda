@@ -111,6 +111,9 @@ for source in App Core Shared VitalWidget UITests ModelTests; do
     rsync -a --delete --exclude '.build/' --exclude '.DS_Store' "$source/" "$SOURCE_DIR/$source/"
   fi
 done
+# Die 3D-Figur teilt sich die App mit der Web-App.
+mkdir -p "$SOURCE_DIR/web/js"
+cp web/js/koerper3d.js web/js/koerper3d-daten.js "$SOURCE_DIR/web/js/"
 cp project.yml "$SOURCE_DIR/project.yml"
 (cd "$SOURCE_DIR" && HENDA_TEAM_ID="$TEAM" xcodegen generate --quiet)
 sed -i '' -e "s/PRODUCT_BUNDLE_IDENTIFIER = de.vitalcockpit.app;/PRODUCT_BUNDLE_IDENTIFIER = $BUNDLE_ID;/g" \

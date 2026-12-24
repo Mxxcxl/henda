@@ -317,7 +317,7 @@ export const actions = {
   },
   'pf-export': () => {
     const p = activeProfile();
-    download(`henda-profil-${slug(p.name)}.json`, JSON.stringify(P.makeBundle(p, activeLabs(), { dna: P.dnaOf(ls(), p.id), body: P.bodyOf(ls(), p.id), herkunft: P.originOf(ls(), p.id) }), null, 2));
+    download(`henda-profil-${slug(p.name)}.json`, JSON.stringify(P.makeBundle(p, activeLabs(), { dna: P.dnaOf(ls(), p.id), body: P.bodyOf(ls(), p.id), herkunft: P.originOf(ls(), p.id), ...P.findingsOf(ls(), p.id) }), null, 2));
   },
   'pf-csv': () => {
     const p = activeProfile();
