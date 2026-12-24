@@ -6,6 +6,15 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+### Ruhig beim Scrollen (iPhone 0.6.2, Web 1.8.2)
+
+- Behoben: Die Körperfigur pendelte dauernd nach links und rechts. Sie steht jetzt still und dreht sich nur, wenn man sie
+  zur Seite wischt.
+- Behoben: In Diagrammen sprang die Markierung mit, wenn man beim Scrollen darüberkam. Sie reagiert nur noch auf
+  Antippen und seitliches Ziehen.
+- Neuer Simulator-Test `-hendaAudit` (`App/UI/ScrollAudit.swift`): öffnet alle Seiten und meldet, wenn eine breiter ist als
+  der Bildschirm.
+
 ### Schlaf für andere Personen, Figur scrollt immer (iPhone 0.6.1, Web 1.8.1)
 
 - Behoben: Nach dem Antippen oder Vergrößern der Körperfigur ließ sich die Seite nicht mehr scrollen. Ein Finger scrollt

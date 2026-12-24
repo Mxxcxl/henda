@@ -47,6 +47,22 @@ final class GestureTests: XCTestCase {
         XCTAssertTrue(whole.waitForExistence(timeout: 3), "Doppeltipp vergrößert")
     }
 
+    /// Beim Scrollen über ein Diagramm darf die Markierung nicht mitwandern.
+    func testScrollingAcrossAChartKeepsItStill() {
+        let app = open("trends")
+        let chart = app.descendants(matching: .any)["chart-interaction"].firstMatch
+        XCTAssertTrue(chart.waitForExistence(timeout: 20))
+        let readout = app.descendants(matching: .any)["chart-readout"].firstMatch
+        XCTAssertTrue(readout.waitForExistence(timeout: 5))
+        let before = readout.label
+        let from = chart.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.8))
+        from.press(forDuration: 0.03, thenDragTo: from.withOffset(CGVector(dx: 45, dy: -170)))
+        XCTAssertEqual(readout.label, before, "Hochwischen mit leichtem Bogen verschiebt nichts")
+        app.swipeDown()
+        chart.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.5)).press(forDuration: 0.03, thenDragTo: chart.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.5)))
+        XCTAssertNotEqual(readout.label, before, "Seitlich ziehen liest andere Tage ab")
+    }
+
     func testEnlargedChartIsNotEmpty() {
         let app = open("trends")
         let enlarge = app.buttons["Groß anzeigen"].firstMatch

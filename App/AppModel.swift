@@ -685,6 +685,9 @@ final class AppModel {
         defaults.set(DayKey.addDays(DayKey.today(), -1), forKey: "journal.promptedFor")
         journalPromptDay = nil
         fillScreenshotExtras()
+        #if DEBUG
+        ScrollAudit.runIfRequested(self)
+        #endif
         // Ziel direkt per Startargument (-hendaOpen henda://…), ohne den Systemdialog von „openurl“.
         if let link = defaults.string(forKey: "hendaOpen"), let url = URL(string: link) {
             handleDeepLink(url)

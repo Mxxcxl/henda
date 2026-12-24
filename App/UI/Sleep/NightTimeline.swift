@@ -271,6 +271,7 @@ private struct NightGestures: ViewModifier {
     @Binding var panBase: ZoomWindow?
     let width: CGFloat
     let onPick: (CGFloat) -> Void
+    @State private var drag = SidewaysDrag()
 
     func body(content: Content) -> some View {
         if enabled {
@@ -296,7 +297,7 @@ private struct NightGestures: ViewModifier {
                     })
                 .simultaneousGesture(DragGesture(minimumDistance: 10)
                     .onChanged { g in
-                        guard pinchBase == nil, abs(g.translation.width) > abs(g.translation.height) else { return }
+                        guard drag.accepts(g), pinchBase == nil else { return }
                         if zoom.isZoomed {
                             let base = panBase ?? zoom
                             if panBase == nil { panBase = base }

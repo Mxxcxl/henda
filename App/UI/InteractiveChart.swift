@@ -8,6 +8,20 @@ struct ChartReading {
     let value: String
 }
 
+/// Entscheidet am Anfang jeder Berührung, ob sie seitlich gemeint ist. Beim Scrollen der Seite bleibt das Diagramm still.
+struct SidewaysDrag {
+    private var start: CGPoint?
+    private var sideways = false
+
+    mutating func accepts(_ g: DragGesture.Value) -> Bool {
+        if g.startLocation != start {
+            start = g.startLocation
+            sideways = abs(g.translation.width) > abs(g.translation.height) * 1.5
+        }
+        return sideways
+    }
+}
+
 extension View {
     func interactiveChart(_ title: String, readings: [ChartReading], height: CGFloat = 150,
                           intraday: Bool = false, compact: Bool = false) -> some View {
@@ -28,6 +42,7 @@ private struct ChartInspection<ChartView: View>: View {
     let compact: Bool
     @State private var selectedDate: Date?
     @State private var expanded = false
+    @State private var drag = SidewaysDrag()
 
     private var selected: [ChartReading] {
         guard let date = selectedDate ?? readings.map(\.date).max(),
@@ -112,10 +127,12 @@ private struct ChartInspection<ChartView: View>: View {
                                 })
                                 .simultaneousGesture(DragGesture(minimumDistance: 8)
                                     .onChanged { gesture in
+                                        guard drag.accepts(gesture) else { return }
                                         let x = min(max(gesture.location.x, 0), frame.width)
                                         selectedDate = proxy.value(atX: x, as: Date.self)
                                     }
                                     .onEnded { gesture in
+                                        guard drag.accepts(gesture) else { return }
                                         let x = min(max(gesture.location.x, 0), frame.width)
                                         selectedDate = proxy.value(atX: x, as: Date.self)
                                     })

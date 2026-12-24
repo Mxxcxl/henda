@@ -340,7 +340,8 @@ export function createFigure(host, BODY, { onPick = () => {}, onTurn = () => {},
     }
     // Kamera
     if (!drag) {
-      if (cam.auto && !touched) { cam.tyaw = -0.08 + 0.42 * Math.sin((performance.now() - (t0 ?? 0)) / 3600); }
+      // Einmal leicht schräg hindrehen und dann ruhig stehen. Dauerndes Pendeln stört beim Scrollen.
+      if (cam.auto && !touched) cam.tyaw = -0.2;
       if (Math.abs(cam.vyaw) > 0.02) { cam.tyaw += cam.vyaw * dt; cam.yaw += cam.vyaw * dt; cam.vyaw *= Math.exp(-dt * 3); }
     }
     const kc = calm ? 1 : 1 - Math.exp(-dt * (drag ? 22 : 4.5));
@@ -505,9 +506,9 @@ export function createFigure(host, BODY, { onPick = () => {}, onTurn = () => {},
     if (pts.size >= 2) { if (drag.pinch) { const [, cy, d] = middle(); zoomTo(drag.zoom * d / drag.pinch, cy, drag.world); } return; }
     const [x, y] = pos(e), dx = x - drag.x, dy = y - drag.y, n = performance.now();
     drag.moved = Math.max(drag.moved, Math.hypot(x - drag.sx, y - drag.sy));
-    if (scroll && drag.moved > 6 && drag.page === undefined) drag.page = Math.abs(y - drag.sy) > Math.abs(x - drag.sx) * 1.1;
+    if (scroll && drag.moved > 10 && drag.page === undefined) drag.page = Math.abs(x - drag.sx) < Math.abs(y - drag.sy) * 1.6;
     // Ein Finger senkrecht gehört immer der Seite, auch wenn die Figur vergrößert ist. Verschieben geht mit zwei Fingern.
-    if (drag.moved > 6 && !drag.page && scroll) {
+    if (drag.page === false && scroll) {
       cam.tyaw += dx * 0.0095;
       drag.v = mix(drag.v, dx * 0.0095 / Math.max(0.008, (n - drag.lt) / 1000), 0.4);
     } else if (drag.moved > 6 && !scroll) {
@@ -530,7 +531,7 @@ export function createFigure(host, BODY, { onPick = () => {}, onTurn = () => {},
       lastTap = n;
       const id = pick(d.sx, d.sy);
       onPick(id === want.selected ? null : id);
-    } else if (!calm && performance.now() - d.lt < 90) cam.vyaw = clamp(d.v, -9, 9);
+    } else if (!calm && !d.page && e.type === 'pointerup' && performance.now() - d.lt < 90) cam.vyaw = clamp(d.v, -9, 9);
     onTurn();
   };
   // Zwei Finger gehören der Figur: nicht nebenbei die Seite verschieben.

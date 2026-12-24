@@ -315,6 +315,7 @@ struct RangeChart: View {
     let kind: VitalKind
     var height: CGFloat = 230
     @Binding var selected: String?
+    @State private var drag = SidewaysDrag()
 
     private let labelWidth: CGFloat = 52
 
@@ -329,7 +330,7 @@ struct RangeChart: View {
                 .contentShape(Rectangle())
                 .simultaneousGesture(SpatialTapGesture().onEnded { pick($0.location.x, plotWidth) })
                 .simultaneousGesture(DragGesture(minimumDistance: 10).onChanged { g in
-                    if abs(g.translation.width) > abs(g.translation.height) { pick(g.location.x, plotWidth) }
+                    if drag.accepts(g) { pick(g.location.x, plotWidth) }
                 })
                 .animation(.snappy, value: window.lastDay)
             }
