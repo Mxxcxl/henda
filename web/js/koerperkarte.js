@@ -338,6 +338,7 @@ const ls = () => localStorage;
 let openMarker = () => {};
 let redraw = () => {};
 let pulseOf = () => null;
+let navigate = () => {};
 
 function currentMap() {
   const p = P.active(ls());
@@ -434,10 +435,22 @@ export function teaser() {
   </section>`;
 }
 
+/** Große Startseiten-Karte mit derselben Figur und denselben Ansichten wie die iPhone-App. */
+export function homeHero() {
+  const { p, map, scans } = currentMap(), mode = UI.mode;
+  const scan = scanFor(scans, mode, p.id).scan;
+  F3.want = figureState({ map, scan, mode: mode !== 'befunde' && !scan ? 'befunde' : mode, selected: null, sex: p.sex, pulse: pulseOf(p) });
+  F3.fromHome = true;
+  const findings = topFindings(map, 6);
+  const side = mode === 'befunde' ? findings.map((f) => `<button class="body-hero-finding" data-act="figur-home-pick" data-region="${f.region}"><i style="background:${STATUS[f.status].color}"></i><span><b>${esc(region(f.region)?.label || f.title)}</b><small>${esc(f.title)}</small></span></button>`).join('') || '<p class="small muted">Nichts Auffälliges eingetragen.</p>' : scan ? `<div class="body-hero-value"><span>${mode === 'fett' ? 'Fettmasse' : mode === 'muskeln' ? 'Muskelmasse' : 'Gewicht'}</span><b>${kg(mode === 'fett' ? scan.fatKg : mode === 'muskeln' ? scan.muscleKg : scan.weight)}</b></div>` : '<p class="small muted">Noch keine Körperanalyse.</p>';
+  return `<section class="card body-hero"><div class="between"><div><h2>${p.isThisDevice ? 'Dein Körper' : 'Körper'}</h2><div class="tiny muted">Antippen zeigt, was dahinter steckt</div></div><button class="circle-tool" data-act="go" data-view="figur" aria-label="Körperfigur groß öffnen">↗</button></div><div class="body-hero-layout"><div class="kk-3d" id="kk-3d">${F3.off ? figureSVG(map, { interactive: false, labels: false }) : ''}</div><div class="body-hero-side">${side}</div></div><div class="seg pill-seg" role="group" aria-label="Ansicht">${MODES.map(([m, t]) => `<button data-act="figur-modus" data-mode="${m}" aria-pressed="${mode === m}">${t}</button>`).join('')}</div></section>`;
+}
+
 const selectedNow = (pid) => { const v = UI.selected[pid]; return v?.mode === UI.mode ? v.id : null; };
 
 export function viewFigur(chips = '') {
   const { p, map, scans } = currentMap();
+  F3.fromHome = false;
   const mode = UI.mode;
   const { list, scan } = mode === 'befunde' ? { list: [], scan: null } : scanFor(scans, mode, p.id);
   const id = selectedNow(p.id);
@@ -481,7 +494,7 @@ async function load3D() {
   F3.fig = createFigure(F3.host, BODY, {
     scroll: true,
     calm: matchMedia('(prefers-reduced-motion: reduce)').matches,
-    onPick: (id) => { choose(id); redraw(); },
+    onPick: (id) => { choose(id); if (F3.fromHome) navigate('figur'); else redraw(); },
   });
   if (!F3.fig) throw new Error('kein WebGL');
 }
@@ -518,8 +531,10 @@ export function setup(app) {
   openMarker = app.openMarker || openMarker;
   redraw = app.render || redraw;
   pulseOf = app.pulse || pulseOf;
+  navigate = app.go || navigate;
 }
 export const actions = {
+  'figur-home-pick': (el) => { choose(el.dataset.region); navigate('figur'); },
   'figur-wahl': (el) => {
     const id = UI.mode === 'aufbau' ? Number(el.dataset.region) : el.dataset.region;
     choose(selectedNow(P.activeId(ls())) === id ? null : id);

@@ -206,6 +206,8 @@ export function removeProfile(storage, id) {
     delete dna[id];
     write(storage, 'dna', dna);
   }
+  const mealplans = read(storage, 'mealplans', {});
+  if (mealplans && mealplans[id]) { delete mealplans[id]; write(storage, 'mealplans', mealplans); }
   setOrigin(storage, id, null);
   setFindings(storage, id, null);
   if (activeId(storage) === id) setActive(storage, deviceId(storage));

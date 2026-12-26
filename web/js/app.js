@@ -1,6 +1,8 @@
 // Henda – Web-App (früher „Vital Cockpit“). Oberfläche und Ablauf; die Rechnungen stehen in core.js.
 
 import * as C from './core.js';
+import * as Native from './nativeui.js';
+import { TABS } from './ui.js';
 import * as store from './store.js';
 import { HeartRateLink, bluetoothAvailable } from './ble.js';
 import { PulsoidLink, cleanToken } from './pulsoid.js';
@@ -44,16 +46,6 @@ const I = {
   up: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>`,
   trash: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>`,
 };
-
-const TABS = [
-  ['heute', 'Heute', `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 8 8"/><path d="M12 8v4l3 2"/></svg>`],
-  ['live', 'Live', `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 20s-7-4.3-8.9-8.6A4.9 4.9 0 0 1 12 6.6a4.9 4.9 0 0 1 8.9 4.8C19 15.7 12 20 12 20z"/></svg>`],
-  ['schlaf', 'Schlaf', `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M20.9 13A9 9 0 0 1 11 3.1 9 9 0 1 0 20.9 13z"/></svg>`],
-  ['stress', 'Stress', `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 17a8 8 0 1 1 16 0"/><path d="M12 17l4-5"/></svg>`],
-  ['koerper', 'Körper', `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="4.5" r="2"/><path d="M5 9h14M12 9v6M12 15l-3 6M12 15l3 6"/></svg>`],
-  ['coach', 'Coach', `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg>`],
-  ['mehr', 'Mehr', `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>`],
-];
 
 // ---------- Zustand ----------
 
@@ -1049,13 +1041,14 @@ function viewMehr() {
 }
 
 const VIEWS = {
-  heute: () => PR.active(localStorage).isThisDevice ? SU.statusChip() + Hx.viewHeute(S.settings, profile()) : K.view(S.settings, PF.chips() + KK.teaser() + PV.hub()),
+  heute: Native.home,
+  erholung: Native.recovery,
   live: viewLive,
   stress: viewStress,
-  koerper: () => K.view(S.settings, PF.chips() + KK.teaser() + PV.hub()),
+  koerper: Native.body,
   figur: () => KK.viewFigur(PF.chips()),
   coach: () => PR.active(localStorage)?.isThisDevice ? viewCoach() : V5.viewKI(),
-  mehr: () => PR.active(localStorage).isThisDevice ? viewMehr() : `<div class="title-row"><h1>Mehr</h1></div>${PF.chips()}<section class="card stack"><h2>${esc(PR.active(localStorage).name)}</h2><button class="btn" data-act="go" data-view="profil">Profil und alle persönlichen Angaben</button><button class="btn" data-act="go" data-view="koerper">Alle gespeicherten Befunde und Messungen</button></section>`,
+  mehr: () => Native.more(PR.active(localStorage).isThisDevice ? viewMehr() : `<div class="title-row"><h1>Mehr</h1></div>${PF.chips()}<section class="card stack"><h2>${esc(PR.active(localStorage).name)}</h2><button class="btn" data-act="go" data-view="profil">Profil und alle persönlichen Angaben</button><button class="btn" data-act="go" data-view="koerper">Alle gespeicherten Befunde und Messungen</button></section>`),
   // Unterseiten ohne eigenen Tab
   atmen: viewAtmen,
   laufband: viewLaufband,
@@ -1064,22 +1057,23 @@ const VIEWS = {
   training: PV.viewTraining,
   player: PV.viewPlayer,
   kraft: PV.viewKraft,
-  ernaehrung: PV.viewErnaehrung,
+  ernaehrung: Native.food,
   wetter: PV.viewWetter,
   erfolge: PV.viewErfolge,
-  schlaf: PV.viewSchlaf,
+  schlaf: Native.sleep,
   profil: PF.viewProfil,
   labor: PF.viewLabor,
   marker: PF.viewMarker,
   alter: V5.viewAlter,
   schlafdetail: V5.viewSchlafDetail,
   schlafplan: V5.viewSchlafplan,
-  essen: V5.viewEssen,
+  essen: Native.week,
+  essensplan: Native.week,
   ki: V5.viewKI,
   herkunft: HK.viewHerkunft,
 };
 const TAB_IDS = TABS.map((t) => t[0]);
-const PARENT = { ...PF.PARENTS, ...V5.PARENTS, ...HK.PARENTS, ...KK.PARENTS, atmen: 'stress', laufband: 'live', trends: 'heute', bericht: 'heute', training: 'koerper', player: 'koerper', kraft: 'koerper', ernaehrung: 'koerper', wetter: 'koerper', erfolge: 'koerper', schlafdetail: 'schlaf', schlafplan: 'schlaf' };
+const PARENT = { ...PF.PARENTS, ...V5.PARENTS, ...HK.PARENTS, ...KK.PARENTS, atmen: 'stress', laufband: 'live', trends: 'heute', bericht: 'heute', training: 'koerper', player: 'koerper', kraft: 'koerper', ernaehrung: 'koerper', wetter: 'koerper', erfolge: 'koerper', schlafdetail: 'schlaf', schlafplan: 'schlaf', essen: 'ernaehrung', essensplan: 'ernaehrung', live: 'mehr', coach: 'mehr', stress: 'mehr', erholung: 'heute' };
 const TAB_LABEL = { ...Object.fromEntries(TABS.map((t) => [t[0], t[1]])), labor: 'Laborwerte', profil: 'Profile' };
 
 /** Feld im Hauptbereich, in dem gerade getippt wird (Text, Zahl, Auswahl), sonst null. */
@@ -1107,17 +1101,24 @@ function userBusy() {
 }
 
 function render() {
+  Native.prepare();
   const main = $('#main');
   const selectedProfile = PR.active(localStorage);
-  const keep = S.renderedProfileID === selectedProfile.id ? focusedField() : null;
+  const sameView = S.renderedProfileID === selectedProfile.id && S.renderedView === S.view;
+  const keep = sameView ? focusedField() : null;
+  const disclosureKey = (el) => el.id || el.querySelector(':scope > summary')?.textContent.trim();
+  const expanded = new Set(sameView ? [...main.querySelectorAll('details[open]')].map(disclosureKey) : []);
   S.renderedProfileID = selectedProfile.id;
+  S.renderedView = S.view;
   const sub = !TAB_IDS.includes(S.view);
   const up = PARENT[S.view];
   const backTo = sub ? (up && !TAB_IDS.includes(up) ? up : S.prevView && S.prevView !== S.view ? S.prevView : up) : null;
   // Animation nur beim ersten Zeichnen nach einem Seitenwechsel (das Neuzeichnen direkt danach zählt mit).
   main.classList.toggle('enter', Date.now() - (S.enterAt || 0) < 120);
-  main.innerHTML = (sub ? Hx.backButton(backTo, TAB_LABEL[backTo] || 'Zurück') : '') + renderForProfile(selectedProfile, S.view, VIEWS[S.view], () =>
+  const content = renderForProfile(selectedProfile, S.view, VIEWS[S.view], () =>
     `<div class="title-row"><h1>${esc(selectedProfile.name)}</h1></div>${PF.chips()}<section class="card stack"><h2>Keine eigenen Uhr- oder Live-Daten</h2><p>Fitbit-, Apple-Health- und Live-Daten anderer Personen werden für dieses Profil nicht angezeigt oder ausgewertet. Ein Henda-/Vital-Alter wird ohne eigene Messwerte nicht berechnet.</p><button class="btn" data-act="go" data-view="koerper">Persönliche Daten anzeigen</button></section>`);
+  main.innerHTML = Native.frame(S.view, content, backTo);
+  main.querySelectorAll('details').forEach((el) => { if (expanded.has(disclosureKey(el))) el.open = true; });
   // Eingabe retten, falls doch neu gezeichnet wurde (z. B. Verbindungswechsel beim Tippen).
   if (keep) {
     const el = main.querySelector(keep.sel);
@@ -1131,9 +1132,11 @@ function render() {
       }
     }
   }
+  main.insertAdjacentHTML('beforeend', Native.dialog());
+  Native.mount();
   KK.mount();
   $('#alert').innerHTML = S.alert ? `<div class="banner err" role="alert">${esc(S.alert)} <button class="btn" style="min-height:32px;margin-left:8px" data-act="alert-close">OK</button></div>` : '';
-  let active = S.view;
+  let active = sub && TAB_IDS.includes(S.prevView) ? S.prevView : S.view;
   while (!TAB_IDS.includes(active) && PARENT[active]) active = PARENT[active];
   document.querySelectorAll('nav.tabs button').forEach((b) => b.setAttribute('aria-current', b.dataset.view === active ? 'page' : 'false'));
   if (S.view === 'coach') {
@@ -1162,6 +1165,7 @@ function go(view) {
   if (!VIEWS[view]) view = 'heute';
   if (TAB_IDS.includes(S.view) && !TAB_IDS.includes(view)) S.prevView = S.view;
   else if (TAB_IDS.includes(view)) S.prevView = null;
+  if (S.view !== view) Native.onNavigate();
   S.view = view;
   if (location.hash !== `#${view}`) history.replaceState(null, '', `#${view}`);
   // Einblenden nur beim Seitenwechsel, nicht bei jedem Neuzeichnen (sonst flackern Live-Seiten).
@@ -1482,6 +1486,7 @@ const actions = {
   ...V5.actions,
   ...HK.actions,
   ...KK.actions,
+  ...Native.actions,
 };
 
 function bind() {
@@ -1678,7 +1683,7 @@ function init() {
   });
   PF.setup({ render, go, onProfileChange: profileToSettings, onSwitch: () => { S.refCache = null; HK.resetView(); } });
   HK.setup({ chips: () => PF.chips(), current: () => { const p = PR.active(localStorage); return { name: p.name, data: PR.originOf(localStorage, p.id) }; }, remove: () => PR.setOrigin(localStorage, PR.active(localStorage).id, null) });
-  KK.setup({ render, pulse: (p) => (p.isThisDevice ? S.bpm || restingInfo().value : null), openMarker: (key) => PF.actions['lab-open']({ dataset: { key } }) });
+  KK.setup({ render, go, pulse: (p) => (p.isThisDevice ? S.bpm || restingInfo().value : null), openMarker: (key) => PF.actions['lab-open']({ dataset: { key } }) });
   CH.bind(document);
   V5.setup({
     render: renderSoon,
@@ -1711,6 +1716,8 @@ function init() {
     maxHR: () => profile().maxHR,
     defaultModel: CONFIG.geminiModel,
   });
+  Native.setup({ settings: () => S.settings, profile, render, go, analyze, parent: () => S.prevView || PARENT[S.view] || 'heute' });
+  Native.bind();
   SU.setup({ render: renderSoon, onData: reloadFromStorage, clientId: googleClientId });
   bind();
   PV.bind();

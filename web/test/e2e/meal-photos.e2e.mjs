@@ -12,12 +12,12 @@ try {
  const page=await context.newPage();
  const errors=[];page.on('pageerror', e=>errors.push(e.message));
  await page.goto(url+'#essen');
- await page.locator('.meal-photos').first().waitFor();
- await page.locator('.meal-photos').last().scrollIntoViewIfNeeded();
- await page.waitForFunction(()=>[...document.querySelectorAll('.meal-photos img')].every(i=>i.complete&&i.naturalWidth>0));
- assert.ok(await page.locator('.meal-photos').count()>=3);
- await page.locator('[data-act="meal-open"]').first().click();
- await page.locator('.meal-photos').first().scrollIntoViewIfNeeded();
+ await page.locator('.native-meal .dish-photo').first().waitFor();
+ await page.locator('.native-meal .dish-photo').last().scrollIntoViewIfNeeded();
+ await page.waitForFunction(()=>[...document.querySelectorAll('.native-meal .dish-photo img')].every(i=>i.complete&&i.naturalWidth>0));
+ assert.ok(await page.locator('.native-meal .dish-photo').count()>=3);
+ await page.locator('[data-act="native-meal-open"]').first().click();
+ await page.locator('.native-meal .dish-photo').first().scrollIntoViewIfNeeded();
  await page.screenshot({path:`${process.argv[2] || '/tmp'}/henda-essen-fotos-web.png`});
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>window.innerWidth),false,'Kein horizontaler Überlauf');
  await page.evaluate(async()=>{
@@ -27,7 +27,7 @@ try {
  });
  await context.setOffline(true);
  await page.reload();
- await page.locator('.meal-photos').first().waitFor();
+ await page.locator('.native-meal .dish-photo').first().waitFor();
  // Alle Fotos müssen offline tatsächlich dekodiert werden können, auch noch nie geöffnete Gerichte.
  const count=await page.evaluate(async()=>{
   const catalog=await (await fetch('./photos/catalog.json')).json();
