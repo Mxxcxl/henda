@@ -88,3 +88,13 @@ third party's proprietary algorithms (FRIEND registry / Kaminsky 2015; Mandsager
 JAMA Netw Open 2018; Uth 2004; Zhang, CMAJ 2016; Tanaka 2001; Karvonen; Keytel
 2005 for heart-rate based energy expenditure; Task Force of the ESC/NASPE 1996
 for HRV measures; Lehrer & Gevirtz 2014 for resonance-frequency breathing).
+
+--------------------------------------------------------------------------------
+Meal planner photographs
+
+The photographs in web/photos are individually licensed as documented in
+web/photos/catalog.json and docs/ESSENSFOTOS.md (Creative Commons or public domain).
+They are bundled with the iPhone app as well. Photographer credits, source links,
+license links and modification notices are accessible in each expanded recipe.
+Images are resized/re-encoded as JPEG; the UI displays cropped portions. These
+photographs retain their individual licenses, separately from the Apache-2.0 code.

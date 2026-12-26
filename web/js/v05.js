@@ -6,6 +6,7 @@ import * as L from './labs.js';
 import * as H from './hendaage.js';
 import * as S from './sleep05.js';
 import * as M from './meals.js';
+import { MEAL_PHOTOS } from './meal-photos.js';
 import * as K from './ki.js';
 import * as CH from './chart.js';
 import { askGeminiWith } from './coach.js';
@@ -461,13 +462,16 @@ export function viewEssen() {
     ${plan.focus.length ? `<section class="card stack" style="gap:8px"><h2 class="sec" style="margin:0">Schwerpunkte</h2>${plan.focus.map((f) => `<div><b class="small">${esc(f.because)}</b><div class="small">${esc(f.action)}</div>${f.doctorHint ? `<div class="small" style="color:var(--yellow)">⚠ ${esc(f.doctorHint)}</div>` : ''}</div>`).join('')}</section>` : `<section class="card small muted">Keine besonderen Schwerpunkte erkannt (keine auffälligen Laborwerte, Erkrankungen, Ziele oder Gen-Hinweise) – der Plan ist allgemein ausgewogen.</section>`}
     ${plan.meals.map((m) => {
       const open = UI.mealOpen === m.slot;
+      const photos = MEAL_PHOTOS[m.recipe.id];
       return `<section class="card stack" style="gap:4px;${open ? 'border-color:rgba(255,255,255,.25)' : ''}">
       <button class="press" data-act="meal-open" data-slot="${m.slot}" aria-expanded="${open}" style="all:unset;cursor:pointer;display:block">
+        <div class="meal-photos">${photos.map((photo) => `<img src="./photos/${esc(photo.file)}" alt="${esc(photo.caption)} – Serviervorschlag" width="800" height="500" loading="lazy" decoding="async">`).join('')}</div>
         <div class="between"><span class="tiny muted">${M.SLOT_LABEL[m.slot]}</span><span class="tiny muted num">${de(m.kcal, 0)} kcal${m.portion !== 1 ? ` · ${de(m.portion, 2)}× Portion` : ''} ${open ? '▴' : '▾'}</span></div>
         <b>${esc(m.recipe.name)}</b>
         <div class="why">→ ${esc(m.reasons[0])}${m.reasons.length > 1 && !open ? ` <span class="muted">(+${m.reasons.length - 1})</span>` : ''}</div>
       </button>
       ${open ? `
+        <div class="tiny muted">Serviervorschlag · Zubereitung, Beilagen und Mengen können abweichen. ${photos.map((photo) => `<a href="${esc(photo.source)}" target="_blank" rel="noopener noreferrer">Foto: ${esc(photo.author)}</a> · <a href="${esc(photo.licenseURL)}" target="_blank" rel="noopener noreferrer">${esc(photo.license)}</a>`).join(' / ')} · skaliert und zugeschnitten</div>
         ${m.reasons.slice(1).map((r) => `<div class="why">→ ${esc(r)}</div>`).join('')}
         <div class="grid2" style="gap:6px;margin-top:6px">${[['Eiweiß', m.protein, 'g'], ['Kohlenhydrate', m.carbs, 'g'], ['Fett', m.fat, 'g'], ['davon gesättigt', m.recipe.satFat * m.portion, 'g'], ['Ballaststoffe', m.fiber, 'g'], ['Zucker', m.recipe.sugar * m.portion, 'g'], ['Salz', m.recipe.salt * m.portion, 'g'], ['Zubereitung', m.recipe.minutes, 'min']].map(([l, v, u]) => `<div class="stat" style="padding:6px 0"><div class="l">${l}</div><b class="num">${de(v, v < 10 && u === 'g' ? 1 : 0)} ${u}</b></div>`).join('')}</div>
         <div class="small" style="margin-top:4px"><b>Zutaten</b> (${m.portion !== 1 ? `Rezept für 1 Portion, du isst ${de(m.portion, 2)}×` : '1 Portion'}): ${m.recipe.ingredients.map(esc).join(' · ')}</div>

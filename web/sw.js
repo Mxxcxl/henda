@@ -1,6 +1,6 @@
 // Service Worker: hält die App-Dateien offline bereit. Daten liegen nicht hier,
 // sondern im localStorage. Bei neuer Version VERSION erhöhen.
-const VERSION = 'henda-web-1.8.3';
+const VERSION = 'henda-web-1.8.4';
 const FILES = [
   './',
   './index.html',
@@ -34,6 +34,8 @@ const FILES = [
   './js/hendaage.js',
   './js/sleep05.js',
   './js/meals.js',
+  './js/meal-photos.js',
+  './photos/catalog.json',
   './js/ki.js',
   './js/v05.js',
   './js/herkunft.js',
@@ -48,7 +50,15 @@ const FILES = [
 ];
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(VERSION).then((cache) => cache.addAll(FILES)).then(() => self.skipWaiting()));
+  event.waitUntil((async () => {
+    const response = await fetch('./photos/catalog.json');
+    if (!response.ok) throw new Error('Fotokatalog nicht verfügbar');
+    const photos = await response.json();
+    const images = [...new Set(Object.values(photos).flat().map((photo) => `./photos/${photo.file}`))];
+    const cache = await caches.open(VERSION);
+    await cache.addAll([...FILES, ...images]);
+    await self.skipWaiting();
+  })());
 });
 
 self.addEventListener('activate', (event) => {

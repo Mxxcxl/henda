@@ -35,7 +35,7 @@ struct WeekMealView: View {
                             ForEach(day.meals) { meal in mealCard(meal, day: day.dayKey, plan: plan) }
                         }
                         whyCard(plan)
-                        Text(model.loc("Vorschläge, keine Diät-Therapie. Nährwerte sind Richtwerte aus typischen Zutatenmengen. Bei Krankheiten, Medikamenten oder ungewolltem Gewichtsverlust bitte mit Arzt oder Ernährungsberatung absprechen. Bilder sind Symbolbilder.", "Suggestions, not diet therapy. Nutrition values are estimates. Pictures are illustrations."))
+                        Text(model.loc("Vorschläge, keine Diät-Therapie. Nährwerte sind Richtwerte aus typischen Zutatenmengen. Bei Krankheiten, Medikamenten oder ungewolltem Gewichtsverlust bitte mit Arzt oder Ernährungsberatung absprechen. Fotos zeigen Serviervorschläge; Beilagen und Mengen können abweichen.", "Suggestions, not diet therapy. Nutrition values are estimates. Photos show serving suggestions; sides and quantities may differ."))
                             .font(.caption2)
                             .foregroundStyle(Theme.textTertiary)
                             .frame(maxWidth: .infinity, alignment: .leading)
@@ -225,7 +225,10 @@ struct WeekMealView: View {
                         Label(b.text, systemImage: b.symbol).font(.footnote).foregroundStyle(Theme.textPrimary).labelStyle(TintedIcon(color: Theme.foodOrange))
                     }
                 }
-                if open { details(meal) }
+                if open {
+                    DishPhotoCredit(recipe: meal.recipe)
+                    details(meal)
+                }
                 HStack(spacing: 8) {
                     Button {
                         Haptics.success()
@@ -262,7 +265,6 @@ struct WeekMealView: View {
             LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)], spacing: 8) {
                 ForEach(meal.recipe.ingredients, id: \.self) { item in
                     HStack(spacing: 8) {
-                        FoodImage(name: DishArt.picture(for: item)).frame(width: 28, height: 28)
                         Text(item).font(.caption).foregroundStyle(Theme.textPrimary).lineLimit(2)
                         Spacer(minLength: 0)
                     }
@@ -404,7 +406,6 @@ private struct ShoppingSheet: View {
                         } label: {
                             HStack(spacing: 12) {
                                 Image(systemName: on ? "checkmark.circle.fill" : "circle").font(.title3).foregroundStyle(on ? Theme.green : Theme.textTertiary)
-                                FoodImage(name: item.picture).frame(width: 30, height: 30).opacity(on ? 0.35 : 1)
                                 Text(item.name).font(.subheadline).strikethrough(on).foregroundStyle(on ? Theme.textTertiary : Theme.textPrimary)
                                 Spacer()
                                 Text(item.amount).font(.system(.subheadline, design: .rounded).monospacedDigit()).foregroundStyle(Theme.textSecondary)

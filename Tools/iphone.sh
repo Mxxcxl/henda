@@ -114,6 +114,9 @@ done
 # Die 3D-Figur teilt sich die App mit der Web-App.
 mkdir -p "$SOURCE_DIR/web/js"
 cp web/js/koerper3d.js web/js/koerper3d-daten.js "$SOURCE_DIR/web/js/"
+# Gerichtsfotos und Katalog werden mit der App ausgeliefert.
+mkdir -p "$SOURCE_DIR/web/photos"
+rsync -a --delete --exclude '.DS_Store' web/photos/ "$SOURCE_DIR/web/photos/"
 cp project.yml "$SOURCE_DIR/project.yml"
 (cd "$SOURCE_DIR" && HENDA_TEAM_ID="$TEAM" xcodegen generate --quiet)
 sed -i '' -e "s/PRODUCT_BUNDLE_IDENTIFIER = de.vitalcockpit.app;/PRODUCT_BUNDLE_IDENTIFIER = $BUNDLE_ID;/g" \

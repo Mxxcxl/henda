@@ -23,6 +23,11 @@ Gesundheits-App (WHOOP-/Bevel-ähnlich) in zwei Teilen. Sprache: Deutsch, ehrlic
 - Keine Modellnamen in Commits/Code. Kein Medizinprodukt – Werte als Schätzung kennzeichnen.
 - Vor der Arbeit `git fetch` und mit `main` abgleichen: Es haben schon parallele Sitzungen dieselben Dateien geändert.
 
+## Essensbilder
+
+- Im Essensplan immer echte, passende Food-Fotos verwenden, auch in der iPhone-App, Wochenübersicht und Tauschauswahl. Keine generierten Bilder oder Zutaten-Illustrationen als Gerichtsfoto.
+- Gemeinsamer Katalog: `web/photos/catalog.json`; Nachweise und Pflege: `docs/ESSENSFOTOS.md`. Neue Rezepte brauchen ebenfalls ein geprüftes Foto.
+
 ## Wo was steht
 - Pulsoid (Live-Puls Apple Watch): Web `web/js/pulsoid.js`; App `Core/Live/Pulsoid.swift`, `App/Live/PulsoidLink.swift`.
   Web reicht `state=app.…` an `henda://pulsoid` weiter (`web/index.html`).
