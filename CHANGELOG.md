@@ -6,6 +6,12 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+### Echte Gerichtsfotos (iPhone 0.6.4, Web 1.8.4)
+
+- Alle 71 Rezepte haben feste echte Fotos. In der App ersetzen sie die Zutaten-Illustrationen in Wochenplan, Tageskarten, Gerichtetausch und Startseite. Im Web stehen sie direkt bei der Mahlzeit.
+- 74 Fotos werden mitgeliefert und im Web vollständig offline gespeichert. Drei einfache Snacks zeigen ihre beiden Zutaten als separate Fotos. Zutatenliste und Einkaufsliste im Plan verwenden Text.
+- Fotos sind Serviervorschläge; Zubereitung, Beilagen und Mengen können abweichen. Quellen und Lizenzen stehen in den aufgeklappten Rezepten und unter `docs/ESSENSFOTOS.md`.
+
 ### Gemini überlastet (iPhone 0.6.3, Web 1.8.3)
 
 - Behoben: Bei Fehler 503 (Google überlastet) brach „KI fragen“ sofort ab. Henda versucht es jetzt noch einmal und weicht
