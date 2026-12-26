@@ -36,6 +36,21 @@ Stress-Tagesverlauf, Workout-Belastung, Kalorien, Atemübung und Coach.
 
 ---
 
+## Neu in 1.9
+
+Die Oberfläche folgt jetzt der iPhone-App: **Heute · Schlaf · Essen · Körper · Mehr**.
+Live-Puls und Coach findest du unter **Mehr**, weitere Bereiche wie Training und Wetter
+unter **Mehr → Weitere Bereiche**. Das Profil wechselst du über den Kreis oben links.
+
+Unter **Essen → Kalender** stehen Wochenplan, Gerichtetausch und Einkaufsliste.
+Alle Gerichte verwenden echte Fotos, die auch offline verfügbar sind. Der Mahlzeitenrhythmus
+und getauschte Gerichte werden je Profil lokal gespeichert.
+
+**Essen fotografieren** zeigt zunächst eine lokale Vorschau. Erst **Foto analysieren**
+sendet das Bild an Google mit deinem unter Mehr → Coach hinterlegten Schlüssel.
+Profil- und Laborwerte werden dabei nicht mitgeschickt. Mengen sind Schätzungen und
+lassen sich vor dem Eintragen ändern. Die Vorschau wird nicht dauerhaft gespeichert.
+
 ## Neu in 1.6
 
 - **Sync & Backup (Google Drive)** unter „Mehr“: einmal „Mit Google Drive verbinden“, danach

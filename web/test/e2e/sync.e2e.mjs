@@ -12,6 +12,10 @@ const { server, url } = await serve();
 const browser = await chromium.launch();
 const drive = fakeDrive();
 const errors = [];
+async function openSync(page) {
+  const group = page.locator('.native-settings-group').filter({ has: page.locator('#sync-card') });
+  if (await group.getAttribute('open') === null) await group.locator('summary').first().click();
+}
 try {
   // Gerät A (Handy): synthetische Daten, verbinden, verschlüsseln
   const a = await context(browser, drive, PHONE);
@@ -24,6 +28,7 @@ try {
     localStorage.setItem('vc.notes', JSON.stringify('Synthetische Notiz A'));
   });
   await pa.goto(`${url}#mehr`);
+  await openSync(pa);
   await pa.click('[data-act="sync-signin"]');
   await pa.waitForSelector('text=Zuletzt synchronisiert');
   const main = () => [...drive.files.values()].find((f) => f.name === 'henda-sync.json');
@@ -45,6 +50,7 @@ try {
   const pb = await b.newPage();
   pb.on('pageerror', (e) => errors.push(`B: ${e.message}`));
   await pb.goto(`${url}#mehr`);
+  await openSync(pb);
   await pb.click('[data-act="sync-signin"]');
   await pb.waitForSelector('#sync-pw-unlock');
   await pb.locator('#sync-card').screenshot({ path: `${out}/sync-desktop-passwort.png` });
@@ -70,11 +76,13 @@ try {
   });
   await pa.waitForFunction(() => JSON.parse(localStorage.getItem('vc.notes')) === 'Geändert auf B', null, { timeout: 20000 });
 
-  // Status oben auf „Heute“
-  await pa.goto(`${url}#heute`);
-  await pa.waitForSelector('.sync-chip');
+  // Sync-Status bleibt in Mehr erreichbar.
+  await pa.goto(`${url}#mehr`);
+  await openSync(pa);
+  await pa.waitForSelector('#sync-card');
   await pa.screenshot({ path: `${out}/sync-handy-heute.png` });
   await pb.goto(`${url}#mehr`);
+  await openSync(pb);
   await pb.waitForSelector('#sync-card');
   await pb.screenshot({ path: `${out}/sync-desktop-mehr.png`, fullPage: false });
   assert.deepEqual(errors, []);

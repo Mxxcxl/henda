@@ -6,6 +6,14 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+### Website im Aufbau der iPhone-App (Web 1.9.0)
+
+- Dieselben fünf Hauptbereiche: Heute, Schlaf, Essen, Körper und Mehr. Farben, runde Karten, Tagesauswahl, Ringe, Kopfzeilen und schwebende Navigation folgen der App; Zusatzfunktionen bleiben unter Mehr erreichbar.
+- Heute zeigt die gemeinsame Körperfigur, Tageswerte und Gerichtsfotos. Schlaf bietet Nachtphasen und Zeiträume. Körper und Mehr verwenden die Reihenfolge und gruppierte Bedienung der App.
+- Der Wochenplan bietet zwei oder drei Mahlzeiten plus Snack, echte Fotos, Gerichtetausch, Einkaufsliste und direktes Eintragen. Auswahl und Tausche bleiben je Profil gespeichert.
+- Essensfotos lassen sich nach ausdrücklichem Bestätigen mit dem vorhandenen Google-Schlüssel auswerten. Nur das Foto wird gesendet; geschätzte Mengen können vor dem Eintragen geändert werden.
+- Die Website bleibt eine Browser-App: Verbindungen zu Apple Health, Bluetooth und Hintergrundfunktionen behalten ihre bisherigen Grenzen.
+
 ### Echte Gerichtsfotos (iPhone 0.6.4, Web 1.8.4)
 
 - Alle 71 Rezepte haben feste echte Fotos. In der App ersetzen sie die Zutaten-Illustrationen in Wochenplan, Tageskarten, Gerichtetausch und Startseite. Im Web stehen sie direkt bei der Mahlzeit.

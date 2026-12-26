@@ -460,15 +460,16 @@ export function viewErnaehrung() {
   const isToday = day === todayKey();
   return `<div class="title-row"><h1>Ernährung</h1></div>
   <div class="stack">
-    <div class="between card" style="padding:8px 10px"><button class="iconbtn" data-act="nu-day" data-key="${prev}" aria-label="Vortag">‹</button><b>${isToday ? 'Heute' : new Date(`${day}T12:00:00`).toLocaleDateString('de-DE', { weekday: 'long', day: '2-digit', month: '2-digit' })}</b><button class="iconbtn" data-act="nu-day" data-key="${next}" ${isToday ? 'disabled style="opacity:.3"' : ''} aria-label="Nächster Tag">›</button></div>
+    <div class="between food-day-picker"><button class="iconbtn" data-act="nu-day" data-key="${prev}" aria-label="Vortag">‹</button><b>${isToday ? 'Heute' : new Date(`${day}T12:00:00`).toLocaleDateString('de-DE', { weekday: 'long', day: '2-digit', month: '2-digit' })}</b><button class="iconbtn" data-act="nu-day" data-key="${next}" ${isToday ? 'disabled style="opacity:.3"' : ''} aria-label="Nächster Tag">›</button></div>
 
     <section class="card stack center-card" style="gap:12px">
       <div class="rings3">
-        <div>${ring(kcalT ? tot.kcal / kcalT : 0, { size: 104, stroke: 9, label: fmt(tot.kcal), sub: kcalT ? `von ${fmt(kcalT)} kcal` : 'kcal' })}</div>
-        <div>${ring(tg ? tot.protein / tg.proteinLow : 0, { size: 104, stroke: 9, label: `${fmt(tot.protein)} g`, sub: tg ? `Eiweiß ${fmt(tg.proteinLow)}–${fmt(tg.proteinHigh)}` : 'Eiweiß' })}</div>
-        <div>${ring(tot.fiber / 30, { size: 104, stroke: 9, label: `${fmt(tot.fiber)} g`, sub: 'Ballaststoffe 30' })}</div>
+        <div>${ring(kcalT ? tot.kcal / kcalT : 0, { size: 104, stroke: 9, label: fmt(tot.kcal), sub: kcalT ? `von ${fmt(kcalT)} kcal` : 'kcal', color: '#FFB04A' })}</div>
+        <div>${ring(tg ? tot.protein / tg.proteinLow : 0, { size: 104, stroke: 9, label: `${fmt(tot.protein)} g`, sub: tg ? `Eiweiß ${fmt(tg.proteinLow)}–${fmt(tg.proteinHigh)}` : 'Eiweiß', color: '#FFB04A' })}</div>
+        <div>${ring(tot.fiber / 30, { size: 104, stroke: 9, label: `${fmt(tot.fiber)} g`, sub: 'Ballaststoffe 30', color: '#FFB04A' })}</div>
       </div>
-      <div class="tiny muted">${tg ? esc(tg.reason) : 'Für Ziele unter „Mehr“ Gewicht, Größe und Alter eintragen.'} Kohlenhydrate ${fmt(tot.carbs)} g · Fett ${fmt(tot.fat)} g. Richtwerte, keine Laboranalyse.</div>
+      <div class="grid2 food-macros"><div><b>${fmt(tot.carbs)} g</b><span>Kohlenhydrate</span></div><div><b>${fmt(tot.fat)} g</b><span>Fett</span></div></div>
+      <div class="tiny muted">${tg ? esc(tg.reason) : 'Für Ziele unter „Mehr“ Gewicht, Größe und Alter eintragen.'} Richtwerte, keine Laboranalyse.</div>
     </section>
 
     ${f.hints.length ? `<div class="banner info">${f.hints.map((h) => `<div>${esc(h)}</div>`).join('')}</div>` : ''}
@@ -988,3 +989,5 @@ export function coachFacts() {
     return '';
   }
 }
+
+export const foodDayKey = () => foodDay();

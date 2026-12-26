@@ -10,6 +10,7 @@ import { MEAL_PHOTOS } from './meal-photos.js';
 import * as K from './ki.js';
 import * as CH from './chart.js';
 import { askGeminiWith } from './coach.js';
+import { addDays as mealAddDays } from './plus.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const fin = Number.isFinite;
@@ -412,7 +413,8 @@ export function mealContext() {
   const bp = [...body].reverse().find((b) => fin(b.systolic));
   return {
     profile: p, labs, genes: findings.length ? M.genesFrom(findings) : undefined,
-    weightKg: weights.length ? weights.at(-1).weight : p.weightKg, heightCm: p.heightCm, age: P.age(p) ?? undefined,
+    weightKg: weights.length ? weights.at(-1).weight : p.weightKg,
+    weightLossPercent: (() => { const last = weights.at(-1); if (!last || last.date < mealAddDays(today(), -60)) return null; const old = weights.filter((b) => b.date >= mealAddDays(last.date, -245) && b.date <= mealAddDays(last.date, -120)); if (!old.length) return null; const before = old.reduce((sum, b) => sum + b.weight, 0) / old.length; return before > 0 ? (before - last.weight) / before * 100 : null; })(), heightCm: p.heightCm, age: P.age(p) ?? undefined,
     pal: Number(s.pal) || 1.55, strainToday: p.isThisDevice ? APP.strainToday() : null, systolic: bp ? bp.systolic : null,
   };
 }

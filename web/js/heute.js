@@ -205,7 +205,7 @@ function recsCard(x) {
   </section>`;
 }
 
-export function viewHeute(settings, profile) {
+export function legacyHome(settings, profile) {
   const x = context(settings, profile);
   const dateLabel = new Date().toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' });
   return `<div class="title-row"><div><div class="eyebrow">${esc(dateLabel)}</div><h1>Heute</h1></div><button class="iconbtn" data-act="go" data-view="trends" aria-label="Trends öffnen">${ICON.trend}</button></div>
@@ -429,3 +429,6 @@ export const actions = {
   'trend-range': (el) => (UI.range = Number(el.dataset.d)),
   print: () => window.print(),
 };
+
+export const viewHeute = legacyHome;
+export function readinessCard(settings, profile) { return heroReadiness(context(settings, profile)); }

@@ -259,15 +259,12 @@ export function view(settings, top = '') {
   ${top}
   <div class="stack">
     ${cardRecs(ctx)}
-    ${ctx.isDevice ? cardWarning(ctx) : ''}
-    ${ctx.isDevice ? cardSleep(ctx) : ''}
-    ${ctx.isDevice ? cardLoad(ctx) : ''}
+    ${cardLabs(ctx).replace('<section ', '<section id="body-labs" ')}
+    ${cardBody(ctx).replace('<section ', '<section id="body-measurements" ')}
     ${ctx.isDevice ? cardFitness(ctx) : ''}
-    ${ctx.isDevice ? cardHabits(ctx) : ''}
-    ${cardLabs(ctx)}
-    ${cardBody(ctx)}
     ${ctx.isDevice ? cardEnergy(ctx) : ''}
     ${cardDNA(ctx)}
+    ${ctx.isDevice ? `<details class="card native-disclosure"><summary>Weitere Auswertungen</summary><div class="stack">${cardWarning(ctx)}${cardSleep(ctx)}${cardLoad(ctx)}${cardHabits(ctx)}</div></details>` : ''}
     ${ctx.isDevice ? cardImport(ctx) : ''}
     <section class="card stack" style="gap:8px"><div class="tiny muted">Hinweise und Rechnungen sind keine Diagnose und ersetzen keinen Arzt. Alles liegt nur in diesem Browser.</div><button class="btn danger" data-act="health-clear">Körper-Daten löschen</button></section>
   </div>`;

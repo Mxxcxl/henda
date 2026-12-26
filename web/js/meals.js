@@ -207,7 +207,8 @@ export function focus(ctx) {
   if (fin(ctx.systolic) && ctx.systolic >= 130) add('bloodPressure', `Blutdruck ${de(ctx.systolic, 0)} mmHg systolisch`, 'Wenig Salz, kaliumreiches Gemüse und Hülsenfrüchte.', ctx.systolic >= 140 ? 'Blutdruck ≥ 140: mehrfach messen und ärztlich besprechen.' : null);
   else if (goal('bloodPressure')) add('bloodPressure', 'Ziel „Blutdruck senken“', 'Wenig Salz.');
   const b = bmi(ctx.weightKg, ctx.heightCm);
-  if (goal('loseWeight') || (b ?? 0) >= 27) add('weightLoss', goal('loseWeight') ? 'Ziel „Abnehmen“' : `BMI ${de(b, 1)}`, 'Etwa 400 kcal unter dem Bedarf, viel Eiweiß und Ballaststoffe für die Sättigung.');
+  if (b !== null && (b < 20 || (b < 25 && (ctx.weightLossPercent ?? 0) >= 10))) add('weightGain', `BMI ${de(b, 1)}${(ctx.weightLossPercent ?? 0) >= 5 ? `, ${de(ctx.weightLossPercent, 0)} % leichter als vor einem halben Jahr` : ''}`, 'Nicht weiter abnehmen: genug essen, etwa 300 kcal über dem Bedarf, viel Eiweiß, keine Mahlzeit auslassen.', (ctx.weightLossPercent ?? 0) >= 5 ? 'Gewicht verloren, ohne es zu wollen? Dann bitte bald zum Arzt.' : null);
+  else if (goal('loseWeight') || (b ?? 0) >= 27) add('weightLoss', goal('loseWeight') ? 'Ziel „Abnehmen“' : `BMI ${de(b, 1)}`, 'Etwa 400 kcal unter dem Bedarf, viel Eiweiß und Ballaststoffe für die Sättigung.');
   if (goal('buildMuscle')) add('muscle', 'Ziel „Muskeln aufbauen“', 'Eiweißreich (≈ 1,6 g/kg/Tag), leichter Überschuss.');
   if (g.lactose === 'maybeIntolerant' && !(p.avoid || []).includes('milk')) add('lactose', 'Gen-Hinweis LCT (Laktose evtl. schlechter verträglich)', 'Milchgerichte seltener (laktosefreie Varianten gehen).');
   if ((g.omega3Conversion ?? 0) >= 1) add('omega3Gene', 'Gen-Hinweis FADS1 (wandelt pflanzliches Omega-3 schlechter um)', 'Fisch-Omega-3 bevorzugt.');
@@ -253,6 +254,9 @@ export function targetKcal(ctx, focusList) {
   if (focusList.some((f) => f.kind === 'weightLoss')) {
     kcal -= 400;
     note.push('−400 kcal zum Abnehmen');
+  } else if (focusList.some((f) => f.kind === 'weightGain')) {
+    kcal += 300;
+    note.push('+300 kcal, damit das Gewicht wieder steigt');
   } else if (focusList.some((f) => f.kind === 'muscle')) {
     kcal += 250;
     note.push('+250 kcal für Muskelaufbau');
@@ -366,6 +370,10 @@ export function score(r, slot, kinds, focusList, likes, ctx) {
     if (r.kcal > (main ? 600 : 450)) d -= 0.5;
     s += d;
     if (density >= 6 && main) reasons.push(`weil ${because('weightLoss')}: ${g0(r.protein)} g Eiweiß, ${g0(r.fiber)} g Ballaststoffe machen satt`);
+  }
+  if (kinds.has('weightGain')) {
+    s += Math.min(r.kcal, 620) / 220 + Math.min(r.protein, 40) / 16;
+    if (main) reasons.push(`weil ${because('weightGain')}: ${g0(r.kcal)} kcal und ${g0(r.protein)} g Eiweiß pro Portion geben Reserve`);
   }
   if (kinds.has('muscle')) {
     s += Math.min(r.protein, 45) / 15;
