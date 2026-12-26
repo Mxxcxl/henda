@@ -35,7 +35,7 @@ export function context(settings) {
   const labEntries = P.labsOf(localStorage, profile.id);
   const body = P.bodyOf(localStorage, profile.id);
   const labs = H.latestLabs(labEntries);
-  const days = isDevice ? I.mergeDays(data.days, store.google.days(), store.apple.days()) : {};
+  const days = isDevice ? I.mergeDays(data.days, store.google.days(), I.mergeDays(P.dayValuesOf(localStorage, profile.id), {}, store.apple.days())) : P.dayValuesOf(localStorage, profile.id);
   const scopedSettings = isDevice ? settings : { ...settings, age: P.age(profile), sex: profile.sex, heightCm: profile.heightCm, weightKg: profile.weightKg, restingHR: null, maxHR: null, pal: 1.55 };
   return { data, dna, labEntries, labs, body, days, settings: scopedSettings, profile, isDevice };
 }

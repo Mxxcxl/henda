@@ -21,6 +21,7 @@ struct SettingsView: View {
                 languageSection
                 if model.isDeviceProfileActive {
                 AppleHealthSection()
+                WebHealthSyncSection()
                 connectionSection
                 syncSection
                 notificationsSection

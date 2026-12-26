@@ -218,7 +218,7 @@ function nightsAvailable() {
 const LEVEL = { awake: 0, rem: 1, light: 2, asleep: 2, deep: 3, unknown: 2 };
 
 export function viewSchlafDetail() {
-  if (!isDevice()) return `<div class="title-row"><h1>Schlaf im Detail</h1></div>${APP.chips()}${notDevice('Schlafdetails')}`;
+  if (!isDevice() && !Object.keys(APP.days()).length) return `<div class="title-row"><h1>Schlaf im Detail</h1></div>${APP.chips()}${notDevice('Schlafdetails')}`;
   const nights = nightsAvailable();
   if (!nights.length) {
     return `<div class="title-row"><h1>Schlaf im Detail</h1></div>${APP.chips()}<section class="card small muted">Noch keine Schlafdaten. Phasen (Wach/REM/Leicht/Tief) liefert der Apple-Health-Kurzbefehl; Google Health und WHOOP-Import liefern nur Beginn, Ende und Dauer.</section>`;
@@ -256,6 +256,11 @@ export function viewSchlafDetail() {
   const cmp = (label, v, c, fmt) => `<div class="between small" style="padding:6px 0;border-top:1px solid var(--stroke)"><span>${label}</span><span class="num">${fmt(v)}${c7 && c ? ` <span class="tiny muted">· 7 T. ${fmt(c[0])} · 30 T. ${c30 ? fmt(c[1]) : '–'}</span>` : ''}</span></div>`;
   const pct = (v) => (fin(v) ? `${de(v * 100, 0)} %` : '–');
   const share = (st) => [c7?.[`${st}Share`] ?? null, c30?.[`${st}Share`] ?? null];
+  const rawNight=APP.days()[key]?.night||{};
+  const nightCharts=[['hrv','HRV (SDNN)','ms','#9D8CFF'],['respiratory','Atmung','/min','#5AB0FF'],['spo2','Sauerstoff','%','#5AB0FF']].map(([field,label,unit,color])=>{
+    const pts=(Array.isArray(rawNight[field])?rawNight[field]:[]).map(p=>({x:Date.parse(p.t),y:p.value})).filter(p=>fin(p.x)&&fin(p.y)&&p.x>=sess.start&&p.x<=sess.end);
+    return pts.length?`<section class="card"><h2>${label}</h2>${CH.render({id:`night-${field}-${key}`,group:`night-${key}`,label,height:130,x,zoom:true,lines:[{pts,color}],yFmt:v=>`${de(v,1)} ${unit}`,xTicks:ticks})}</section>`:'';
+  }).join('');
   const idx = nights.indexOf(key);
   return `<div class="title-row"><h1>Schlaf im Detail</h1></div>
   <div class="stack">
@@ -267,6 +272,7 @@ export function viewSchlafDetail() {
       </div>
       ${hyp}
       ${hrChart}
+      ${nightCharts}
       <div class="row tiny" style="gap:10px;flex-wrap:wrap">${['awake', 'rem', 'light', 'deep'].map((s) => `<span><span class="sync-dot" style="background:${S.STAGE_COLOR[s]}"></span> ${S.STAGE_LABEL[s]}</span>`).join('')}</div>
     </section>
     <section class="card stack" style="gap:0">
@@ -312,7 +318,7 @@ export function planner() {
 }
 
 export function viewSchlafplan() {
-  if (!isDevice()) return `<div class="title-row"><h1>Schlafplaner</h1></div>${APP.chips()}${notDevice('Der Schlafplaner und seine Werte')}`;
+  if (!isDevice() && !Object.keys(APP.days()).length) return `<div class="title-row"><h1>Schlafplaner</h1></div>${APP.chips()}${notDevice('Der Schlafplaner und seine Werte')}`;
   const pl = planner();
   const s = APP.settings();
   // Letzte 14 Nächte als Balken: oben früher, unten später (y = −Minuten relativ zu Mitternacht).

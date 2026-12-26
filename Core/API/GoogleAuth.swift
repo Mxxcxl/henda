@@ -125,13 +125,14 @@ public enum AuthError: Error, LocalizedError, Sendable {
 /// inklusive Keychain-Persistenz und automatischem Refresh.
 public final class GoogleAuth: @unchecked Sendable {
     public static let keychainService = "de.vitalcockpit.app.oauth"
-    private let keychainAccount = "google"
+    private let keychainAccount: String
     private let session: URLSession
     private let usesKeychain: Bool
     private let lock = NSLock()
     private var _tokens: TokenSet?
 
-    public init(session: URLSession = .shared, usesKeychain: Bool = true) {
+    public init(session: URLSession = .shared, usesKeychain: Bool = true, account: String = "google") {
+        self.keychainAccount = account
         self.session = session
         self.usesKeychain = usesKeychain
         if usesKeychain,
@@ -153,14 +154,14 @@ public final class GoogleAuth: @unchecked Sendable {
 
     // MARK: Autorisierungs-URL
 
-    public func authorizationURL(config: GoogleOAuthConfig, pkce: PKCE, state: String) -> URL? {
+    public func authorizationURL(config: GoogleOAuthConfig, pkce: PKCE, state: String, scopes: String = HealthScopes.scopeString) -> URL? {
         guard let redirect = config.redirectURI else { return nil }
         var components = URLComponents(string: "https://accounts.google.com/o/oauth2/v2/auth")
         components?.queryItems = [
             URLQueryItem(name: "client_id", value: config.clientID),
             URLQueryItem(name: "redirect_uri", value: redirect),
             URLQueryItem(name: "response_type", value: "code"),
-            URLQueryItem(name: "scope", value: HealthScopes.scopeString),
+            URLQueryItem(name: "scope", value: scopes),
             URLQueryItem(name: "code_challenge", value: pkce.challenge),
             URLQueryItem(name: "code_challenge_method", value: "S256"),
             URLQueryItem(name: "state", value: state),

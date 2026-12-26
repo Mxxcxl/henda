@@ -384,6 +384,7 @@ extension AppModel {
             openFigureZone = query.first { $0.name == "teil" }?.value
         }
         let parts = url.path.split(separator: "/").map { $0.lowercased() }
+        if host == "web-sync" { if let owner = deviceProfile { switchProfile(to:owner.id) }; selectedTab = .more; if webSyncEnabled { Task { if appleHealthEnabled { await syncAppleHealth() } else { await syncHealthToWeb() } } }; return }
         switch host {
         case "heute", "today":
             selectedTab = .today

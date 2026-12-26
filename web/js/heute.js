@@ -44,7 +44,7 @@ export function context(settings, profile) {
     profile = { age: PR.age(selected), restingHR: null, maxHR: null };
   }
   const data = device ? store.health.data() : { days: {}, workouts: [], journal: [] };
-  const days = device ? I.mergeDays(data.days, store.google.days(), store.apple.days()) : {};
+  const days = device ? I.mergeDays(data.days, store.google.days(), I.mergeDays(PR.dayValuesOf(localStorage, selected.id), {}, store.apple.days())) : PR.dayValuesOf(localStorage, selected.id);
   const sessions = device ? store.sessions.all() : [];
   const items = I.trainingItems(data.workouts, sessions, C.dayKey);
   const age = Number(settings.age) || 30;

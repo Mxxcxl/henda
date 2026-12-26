@@ -119,7 +119,7 @@ export function viewProfil() {
     </section>
 
     <section class="card stack" style="gap:10px">
-      <h2 class="sec" style="margin:0">Laborwerte importieren</h2>
+      <h2 class="sec" style="margin:0">Profil und Laborwerte importieren</h2>
       <div class="small muted">CSV mit Kopfzeile <span class="num tiny" style="word-break:break-all">${L.CSV_HEADER.replace(/,/g, ', ')}</span> (Komma, Semikolon oder Tab; nur datum, wert und key oder name sind Pflicht) oder eine Henda-Profil-Datei (JSON aus der iPhone-App). Bleibt auf deinem Gerät – und in deinem Drive, wenn Sync an ist.</div>
       <div class="grid2">
         <label class="btn primary" style="position:relative;text-align:center">CSV für ${esc(p.name)}<input type="file" accept=".csv,text/csv,text/plain" data-import="labcsv" style="position:absolute;inset:0;opacity:0"></label>
@@ -317,7 +317,7 @@ export const actions = {
   },
   'pf-export': () => {
     const p = activeProfile();
-    download(`henda-profil-${slug(p.name)}.json`, JSON.stringify(P.makeBundle(p, activeLabs(), { dna: P.dnaOf(ls(), p.id), body: P.bodyOf(ls(), p.id), herkunft: P.originOf(ls(), p.id), ...P.findingsOf(ls(), p.id) }), null, 2));
+    download(`henda-profil-${slug(p.name)}.json`, JSON.stringify(P.makeBundle(p, activeLabs(), { days: P.daysOf(ls(), p.id), genbericht: P.geneReportOf(ls(),p.id), dna: P.dnaOf(ls(), p.id), body: P.bodyOf(ls(), p.id), herkunft: P.originOf(ls(), p.id), ...P.findingsOf(ls(), p.id) }), null, 2));
   },
   'pf-csv': () => {
     const p = activeProfile();
@@ -367,6 +367,7 @@ export async function importFile(kind, file) {
       const bundle = P.parseBundle(text);
       const r = P.importBundle(ls(), bundle);
       P.setActive(ls(), r.id);
+      APP.go('profil');
       UI.msg = { ok: true, text: r.text };
     }
   } catch (e) {

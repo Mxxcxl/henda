@@ -241,11 +241,42 @@ ist noch nicht festgelegt.
 `vc.profile.*` (welches Profil gezeigt wird und welches „auf diesem Gerät“ ist). In der App entsprechend:
 Keychain-Inhalte, Tokens, HealthKit-Rohdaten nur, wenn ausdrücklich als Sammlung definiert.
 
-## 7. Stand der iPhone-App
+## 7. Apple Health aus der iPhone-App (ab App 0.6.5 / Web 1.10.0)
 
-Die native Seite (Drive-Sync in Swift) ist **noch nicht gebaut** (Stand Web 1.6). Bis dahin
-synchronisiert nur das Web. Die App kann aber schon jetzt dieselben Profil-Dateien (`henda-profil`)
-lesen und schreiben.
+Die App kann nach jedem Health-Abruf einen verschlüsselten Snapshot in denselben privaten
+Drive-App-Ordner übertragen. Einrichtung: **App → Mehr → Apple Health auf der Website**.
+Dafür ist eine iOS-OAuth-Client-ID aus demselben Cloud-Projekt wie die Web-Client-ID nötig;
+Drive-API und Scope `drive.appdata` müssen dort freigegeben sein. Die App verwendet eine
+separate Anmeldung für Drive; die bestehende Google-Health-Anmeldung bleibt getrennt.
+
+Die Datei heißt `henda-apple-health-<Gerätekennung>.json` und verwendet die Hülle aus Abschnitt 3.
+Ihre Sammlung `apple.health` enthält pro Profil-ID einen Datensatz mit `bundle` (vollständige
+`henda-profil`-Datei) und `isDeviceProfile` (Profil des Quell-iPhones). Zeitstempel stehen wie
+üblich unter `t`. Sie enthält alle in Henda erfassten `DayRecord`-Felder einschließlich
+Schlafphasen, Minutenpuls, Trainings, Nachtserien, EKG-Ergebnissen und Herzereignissen. Optionale
+`webMetrics` je Tag liefern die in der App berechneten Tagesergebnisse. Andere Personen bleiben
+an ihre Profil-ID gebunden. Originaldokumente sind kein Bestandteil eines Profil-Bündels.
+
+Die App verwendet vorhandenes Salt und Iterationszahl der Web-Sicherung. Beim ersten Verbinden
+muss das vorhandene Sync-Passwort eingegeben werden; ein falsches Passwort blockiert den Upload.
+Ohne Web-Sicherung wird ein neuer Schlüssel eingerichtet. Das Passwort wird nicht gespeichert;
+der abgeleitete Schlüssel und die separaten OAuth-Tokens bleiben in der Keychain. Neue IV je
+Übertragung. Ein im Web geänderter Schlüssel pausiert den App-Upload bis zur erneuten Einrichtung.
+Große Dateien verwenden den resumierbaren Drive-Upload.
+
+Im Web: **Mehr → Sync & Backup**, gleiches Konto und Passwort. Beim Abgleich werden native
+Snapshots entschlüsselt, geprüft und pro Profil übernommen; bereits übernommene Zeitstände
+werden lokal gemerkt. Die Quell-Datei wird vom Web niemals überschrieben. Das Web synchronisiert
+seine übernommenen Tagesdaten anschließend im normalen verschlüsselten Datenstand weiter.
+
+**Mehr → Apple Health** zeigt Stand und Einrichtung. Der Besitzer des Quell-iPhones kann dort
+seine Daten bewusst dem Geräteprofil des Browsers zuordnen. Ohne diese Bestätigung entsteht ein
+eigenes Profil. Daten anderer Personen werden dabei nicht dem Geräteprofil zugeordnet.
+
+Diese Verbindung überträgt Health-Daten **von der App ins Web**. Sie schreibt nichts nach Apple
+Health zurück und ersetzt keinen allgemeinen bidirektionalen Sync aller App-Einstellungen.
+Die App muss einen Health-Abruf ausführen dürfen; das Web braucht eine gültige Drive-Anmeldung.
+Nach etwa einer Stunde kann Google im Web erneutes Anmelden verlangen.
 
 ## 8. Grenzen (ehrlich)
 

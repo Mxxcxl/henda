@@ -22,10 +22,10 @@ export function sd(values) {
 
 export const STAGES = ['awake', 'rem', 'light', 'deep'];
 export const STAGE_LABEL = { awake: 'Wach', rem: 'REM', light: 'Leicht', deep: 'Tief', asleep: 'Schlaf', unknown: 'unbekannt' };
-export const STAGE_COLOR = { awake: '#f5c542', rem: '#9b8cff', light: '#8fb8ff', deep: '#4a6cff', asleep: '#8fb8ff', unknown: '#3a3a40' };
+export const STAGE_COLOR = { awake: '#FF9B7A', rem: '#7FE0F2', light: '#6C9DFF', deep: '#8257F0', asleep: '#8fb8ff', unknown: '#3a3a40' };
 export const isAsleep = (stage) => stage === 'light' || stage === 'deep' || stage === 'rem' || stage === 'asleep';
 
-const CODE = { d: 'deep', r: 'rem', l: 'light', s: 'asleep', w: 'awake', b: 'inbed' };
+const CODE = { d: 'deep', r: 'rem', l: 'light', s: 'asleep', w: 'awake', b: 'inbed', u: 'asleep' };
 
 function fromSegs(id, segs) {
   const spans = segs.map(([a, b, c]) => ({ stage: CODE[c], start: a * MIN, end: b * MIN })).filter((s) => s.stage && s.end > s.start);
