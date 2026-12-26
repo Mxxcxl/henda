@@ -36,4 +36,6 @@ test('Fotos werden im Web offline gespeichert und in die App sowie Veröffentlic
   assert.match(project, /path: web\/photos\s+type: folder\s+buildPhase: resources/);
   const deploy = await readFile(new URL('../../.github/workflows/web.yml', import.meta.url), 'utf8');
   assert.match(deploy, /web\/photos "\$site\/"/);
+  const installer = await readFile(new URL('../../Tools/iphone.sh', import.meta.url), 'utf8');
+  assert.match(installer, /rsync[^\n]*web\/photos\/ "\$SOURCE_DIR\/web\/photos\/"/);
 });
