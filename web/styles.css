@@ -601,3 +601,54 @@ html { scroll-padding-top:72px; }
 .field input,.field select,.field textarea { min-width:0; width:100%; }
 @media (max-width:360px) { .grid2:has(> .field) { grid-template-columns:1fr; } }
 .pchip { max-width:100%; overflow-wrap:anywhere; text-align:left; }
+
+/* Maße und Schriftrollen entsprechen den SwiftUI-Karten und HubTile. */
+.native-quick-links { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+.native-hub-tile { min-width:0; display:flex; flex-direction:column; gap:7px; text-align:left; min-height:108px; padding:14px; border:1px solid rgba(255,255,255,.06); border-radius:20px; background:var(--card); }
+.native-hub-tile > span { display:flex; align-items:center; justify-content:space-between; color:var(--muted); }
+.native-hub-tile b { font-size:14px; font-weight:650; overflow-wrap:anywhere; }
+.native-hub-tile small { color:var(--muted); font-size:11px; line-height:1.35; }
+.profile-headline h1 { font-size:28px; margin:4px 2px; }
+.profile-headline p { margin:4px 2px; color:var(--muted); font-size:15px; }
+.card h2.sec { font-size:20px; text-transform:none; letter-spacing:0; color:var(--text); font-weight:700; }
+.native-settings-group { background:var(--card2); border:0; border-radius:12px; }
+.native-settings-group > summary { font-size:17px; font-weight:500; }
+.native-settings-tools { background:var(--card2); border:0; border-radius:12px; }
+.native-settings-tools button { min-height:48px; font-size:17px; }
+.native-settings-tools button b { font-weight:400; }
+.native-event { padding:10px 0; border-top:1px solid var(--stroke); }
+a.btn { text-decoration:none; }
+
+.rings3 { grid-template-columns:1.25fr 1fr 1fr; align-items:start; gap:10px; }
+.rings3 > div { max-width:110px; text-align:center; }
+.rings3 > div:not(:first-child) { max-width:88px; padding-top:11px; }
+.food-ring-label { display:block; font-size:11px; color:var(--muted); margin-top:7px; }
+.rings3 .pring-v { font-size:22px; }
+.rings3 > div:first-child .pring-v { font-size:28px; }
+.food-macros b { font-size:17px; }
+.sleep-score .native-ring > b { font-size:50px; line-height:1.1; }
+.sleep-rating { display:block; font-size:15px; font-weight:600; color:var(--purple); margin-top:4px; }
+@media (max-width:360px) { .rings3 .pring-v { font-size:19px; } .rings3 > div:first-child .pring-v { font-size:24px; } }
+
+.native-days { display:flex; overflow-x:auto; scrollbar-width:none; scroll-snap-type:x proximity; }
+.native-days::-webkit-scrollbar { display:none; }
+.native-days button { flex:0 0 calc((100% - 30px)/7); scroll-snap-align:center; }
+
+/* Abgleich mit der laufenden SwiftUI-App: Glas-Kopfzeile und dunkle Tageskapseln. */
+.profile-avatar { width:auto; max-width:142px; height:40px; padding:4px 10px 4px 5px; gap:6px; border-radius:24px; background:linear-gradient(180deg,#333336,#252527); }
+.profile-avatar i { display:grid;place-items:center; width:24px;height:24px;flex:none;border-radius:50%;background:white;color:#070708;font-size:12px;font-style:normal; }
+.profile-avatar span { overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:76px;font-size:15px; }
+.profile-avatar > svg { transform:rotate(90deg);flex:none;color:var(--muted); }
+.native-toolbar { grid-template-columns:minmax(40px,auto) minmax(0,1fr) auto; }
+.native-tools:has(> :nth-child(2)) { background:linear-gradient(180deg,#333336,#252527);border:1px solid rgba(255,255,255,.1);border-radius:24px;gap:0; }
+.native-tools:has(> :nth-child(2)) > button { background:transparent; }
+.native-days { gap:8px; }
+.native-days button { flex-basis:40px; background:#111113; min-height:64px; padding:7px 0; border:1.5px solid transparent; border-radius:18px; }
+.native-days button[aria-pressed=true] { background:#1a1a1e;color:var(--text);border-color:#f5f5f7; }
+.native-days button[aria-pressed=true] > span { color:var(--muted); }
+.native-days button > i { width:6px;height:6px; }
+.native-days button > .no-day-value { visibility:hidden; }
+.home-headline h2 { font-size:22px; }
+nav.tabs button { color:#f5f5f7; }
+nav.tabs button[data-view=heute][aria-current=page] svg { fill:none; }
+@media (max-width:360px) { .profile-avatar { max-width:108px; }.profile-avatar span { max-width:44px; }.native-tools .circle-tool { width:36px;height:36px; } }

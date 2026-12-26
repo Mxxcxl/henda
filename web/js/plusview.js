@@ -435,7 +435,7 @@ function caffeineCutoff(c) {
   return (((c.sleep.bedtime - c.genes.caffeineHoursBeforeBed * 60) % 1440) + 1440) % 1440;
 }
 
-export function viewErnaehrung() {
+export function viewErnaehrung({ targetKcal = null } = {}) {
   const c = ctx();
   const day = foodDay();
   const all = store.nutrition.all();
@@ -454,7 +454,7 @@ export function viewErnaehrung() {
     if (c.genes.alcoholFlush) geneLines.push('ALDH2: Alkohol möglichst meiden.');
     if (c.genes.metabolicRisk) geneLines.push('Stoffwechsel-Gene: Ballaststoffe und 10 Minuten gehen nach dem Essen lohnen sich besonders.');
   }
-  const kcalT = tg?.kcal;
+  const kcalT = targetKcal ?? tg?.kcal;
   const prev = P.addDays(day, -1);
   const next = P.addDays(day, 1);
   const isToday = day === todayKey();
@@ -464,11 +464,11 @@ export function viewErnaehrung() {
 
     <section class="card stack center-card" style="gap:12px">
       <div class="rings3">
-        <div>${ring(kcalT ? tot.kcal / kcalT : 0, { size: 104, stroke: 9, label: fmt(tot.kcal), sub: kcalT ? `von ${fmt(kcalT)} kcal` : 'kcal', color: '#FFB04A' })}</div>
-        <div>${ring(tg ? tot.protein / tg.proteinLow : 0, { size: 104, stroke: 9, label: `${fmt(tot.protein)} g`, sub: tg ? `Eiweiß ${fmt(tg.proteinLow)}–${fmt(tg.proteinHigh)}` : 'Eiweiß', color: '#FFB04A' })}</div>
-        <div>${ring(tot.fiber / 30, { size: 104, stroke: 9, label: `${fmt(tot.fiber)} g`, sub: 'Ballaststoffe 30', color: '#FFB04A' })}</div>
+        <div>${ring(kcalT ? tot.kcal / kcalT : 0, { size: 110, stroke: 9, label: fmt(tot.kcal), sub: kcalT ? `/ ${fmt(kcalT)}` : '', color: '#FFB04A' })}<small class="food-ring-label">kcal</small></div>
+        <div>${ring(tg ? tot.protein / tg.proteinLow : 0, { size: 88, stroke: 9, label: fmt(tot.protein), sub: tg ? `/ ${fmt(tg.proteinLow)}` : '', color: '#FFB04A' })}<small class="food-ring-label">g Protein</small></div>
+        <div>${ring(tot.fiber / 30, { size: 88, stroke: 9, label: fmt(tot.fiber), sub: '/ 30', color: '#FFB04A' })}<small class="food-ring-label">g Ballaststoffe</small></div>
       </div>
-      <div class="grid2 food-macros"><div><b>${fmt(tot.carbs)} g</b><span>Kohlenhydrate</span></div><div><b>${fmt(tot.fat)} g</b><span>Fett</span></div></div>
+      <div class="grid3 food-macros"><div><b>${fmt(tot.carbs)} g</b><span>Kohlenhydrate</span></div><div><b>${fmt(tot.fat)} g</b><span>Fett</span></div><div><b>${tg?`${fmt(tg.proteinLow)}–${fmt(tg.proteinHigh)} g`: '–'}</b><span>Protein-Ziel</span></div></div>
       <div class="tiny muted">${tg ? esc(tg.reason) : 'Für Ziele unter „Mehr“ Gewicht, Größe und Alter eintragen.'} Richtwerte, keine Laboranalyse.</div>
     </section>
 

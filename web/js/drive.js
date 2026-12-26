@@ -1,3 +1,4 @@
+import { NATIVE_FILE, applyNativeHealth } from './native-health.js';
 // Google Drive als kostenloser Sync-Speicher: nur der versteckte App-Ordner (appDataFolder),
 // Berechtigung drive.appdata. Henda sieht damit keine anderen Dateien im Drive.
 // Ablauf und Dateiformat: docs/SYNC.md. Die Zusammenführ-Logik steht in sync.js.
@@ -89,7 +90,8 @@ const sameDoc = (a, b) => Y.canonical(a) === Y.canonical(b);
  */
 export async function syncOnce({ storage, drive, state, now = Date.now(), forceBackup = false }) {
   const webCols = Y.webCollections();
-  const local = Y.snapshot(storage, state.index, now);
+  let local = Y.snapshot(storage, state.index, now);
+  const nativeChanges = [];
   let index = Y.indexFrom(local, webCols);
   for (let attempt = 0; attempt < 3; attempt++) {
     const files = await drive.list();
@@ -109,6 +111,11 @@ export async function syncOnce({ storage, drive, state, now = Date.now(), forceB
       remote = Y.mergeDocs(remote, await Y.openEnvelope(env, state.key));
       if (remoteEncrypted === null) remoteEncrypted = Boolean(env.encrypted);
     }
+    for (const file of files.filter(f=>NATIVE_FILE.test(f.name))) {
+      const nativeDoc = await Y.openEnvelope(JSON.parse(await drive.download(file.id)), state.key);
+      nativeChanges.push(...applyNativeHealth(storage,nativeDoc));
+    }
+    if(nativeChanges.length) local=Y.snapshot(storage,state.index,now);
     const merged = Y.mergeDocs(remote, local, { now });
     const applied = Y.applyDoc(storage, merged);
     index = Y.indexFrom(merged, webCols);
@@ -139,7 +146,7 @@ export async function syncOnce({ storage, drive, state, now = Date.now(), forceB
         for (const extra of mains.slice(1)) await drive.remove(extra.id).catch(() => {});
       }
     }
-    return { index, uploaded: needUpload, changed: applied.changed, failed: applied.failed, backup: Boolean(backup), records: Y.countLive(merged), merged };
+    return { index, uploaded: needUpload, changed: [...new Set([...applied.changed, ...nativeChanges])], failed: applied.failed, backup: Boolean(backup), records: Y.countLive(merged), merged };
   }
   throw new Error('Die Sync-Datei wurde gleichzeitig von einem anderen Gerät geändert – gleich noch einmal versuchen.');
 }

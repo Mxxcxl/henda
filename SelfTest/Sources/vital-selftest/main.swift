@@ -1615,6 +1615,26 @@ runTests06()
 
 // MARK: Ergebnis
 
+section("Web-Health-Sync: Standardformat und Verschlüsselung")
+do {
+    let key = try DriveHealthBridge.derive(password:"henda-testpasswort",salt:"aGVuZGEtdGVzdHNhbHQxNg==")
+    check(key.raw.base64EncodedString() == "VZsO6A2BoicUTBSbATx/0nugFseO7LPwoizyUcPuFLs=", "PBKDF2 stimmt mit WebCrypto überein")
+    let env: [String:Any] = ["format":"henda-sync","version":1,"encrypted":true,"kdf":["salt":key.salt,"iterations":310000],"cipher":["iv":"aGVuZGEtaXYtMTJi"],"ciphertext":"VWQhziTra9I9t2SQcHN1MO5SfbmOwNdU6spEi7Xv1ExZiYdp6TN1nbA7tnLQm205GI8lNaz8dDJWHDfW9mWn4wMGyT07YaWEMPUnSs02lvGXKqAUVaGhBjRxLmZwAPxtJfCcdeO9"]
+    let opened = try DriveHealthBridge.open(env,key:key)
+    check(opened["schema"] as? Int == 1, "Web-Datei mit CryptoKit gelesen")
+    let profile = PersonProfile(id:"synthetic-health",name:"Synthetisches Testprofil")
+    var day = DayRecord(date:"2026-01-02");day.restingHR=59;day.hrvRmssd=42;day.hrvIsSDNN=true;day.steps=4321;day.source="apple"
+    let start = ISO8601DateFormatter().date(from:"2026-01-01T22:00:00Z")!, end = start.addingTimeInterval(8*3600)
+    day.sleepSessions=[SleepSession(id:"test-night",start:start,end:end,minutesAsleep:470,minutesAwake:10,stages:[StageSpan(stage:.light,start:start,end:end)])]
+    day.hrSamples=[HRSample(t:start,bpm:58),HRSample(t:end,bpm:62)]
+    let bundle = ProfileBundle(profile:profile,labs:[],days:[day])
+    let doc: [String:Any] = ["schema":1,"collections":["apple.health":[profile.id:["v":["bundle":try JSONSerialization.jsonObject(with:bundle.encoded())],"t":["bundle":12345]]]]]
+    let encoded = try DriveHealthBridge.envelope(doc,key:key,device:"synthetic-ios")
+    let roundtrip = try DriveHealthBridge.open(JSONSerialization.jsonObject(with:encoded) as! [String:Any],key:key)
+    check(roundtrip["collections"] != nil, "App-Health-Daten verschlüsselt zurückgelesen")
+    if let output = ProcessInfo.processInfo.environment["HENDA_BRIDGE_TEST_FIXTURE"] { try encoded.write(to:URL(fileURLWithPath:output)) }
+} catch { check(false,"Web-Health-Sync: \(error)") }
+
 print("")
 if failures.isEmpty {
     print("ALLE TESTS BESTANDEN ✅")

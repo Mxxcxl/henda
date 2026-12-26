@@ -194,7 +194,7 @@ extension AppModel {
     /// Profil-Datei der aktiven Person (enthält Gesundheitsdaten – nur bewusst teilen).
     var activeProfileExport: ShareProfile {
         let slug = LabCatalog.normalize(activeProfile.name)
-        return ShareProfile(profile: activeProfile, body: bodyFile, days: guestDays.map { Array($0.store.days.values).sorted { $0.date < $1.date } }, fileName: "henda-profil-\(slug.isEmpty ? "person" : slug)-\(DayKey.today()).json")
+        return ShareProfile(profile: activeProfile, body: bodyFile, days: shownStore.map { Array($0.days.values).sorted { $0.date < $1.date } }, fileName: "henda-profil-\(slug.isEmpty ? "person" : slug)-\(DayKey.today()).json")
     }
 
     /// Datei, die iOS an Henda übergibt (Dateien, AirDrop, Mail): einlesen, Ergebnis anzeigen, zum Körper-Tab.

@@ -66,6 +66,7 @@ extension AppModel {
         }
         rescheduleRoutineNotifications()
         maybeShowJournalPrompt()
+        if webSyncEnabled { await syncHealthToWeb() }
     }
 
     /// Beim Öffnen: Apple Health nachladen, wenn der letzte Abruf über 30 Minuten her ist.

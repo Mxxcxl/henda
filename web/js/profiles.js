@@ -1,3 +1,4 @@
+import { cleanDays, webDays, heartSamples } from './profile-days.js';
 // Profile (Ich, Vater, Mutter, …) – Speicher und Profil-Datei wie in der iPhone-App 0.5
 // (Core/Profiles/PersonProfile.swift, ProfileStore.swift). Laborlogik: labs.js.
 //
@@ -206,6 +207,9 @@ export function removeProfile(storage, id) {
     delete dna[id];
     write(storage, 'dna', dna);
   }
+  const reports=read(storage,'genberichte',{}); if(reports?.[id]){delete reports[id];write(storage,'genberichte',reports);}
+  const documents = read(storage, 'documents', {}); if(documents?.[id]) { delete documents[id]; write(storage, 'documents', documents); }
+  const dayProfiles = read(storage, 'profiledays', {}); if (dayProfiles?.[id]) { delete dayProfiles[id]; write(storage, 'profiledays', dayProfiles); }
   const mealplans = read(storage, 'mealplans', {});
   if (mealplans && mealplans[id]) { delete mealplans[id]; write(storage, 'mealplans', mealplans); }
   setOrigin(storage, id, null);
@@ -341,6 +345,20 @@ export function setActive(storage, id) {
 }
 export const active = (storage) => profiles(storage).find((p) => p.id === activeId(storage));
 
+export function geneReportOf(storage,id) { return read(storage,'genberichte',{})?.[id] || null; }
+export function daysOf(storage, id) { return cleanDays(read(storage, 'profiledays', {})?.[id] || []); }
+export function dayValuesOf(storage, id) { return webDays(daysOf(storage, id)); }
+export function heartOf(storage, id, key) { return heartSamples(daysOf(storage, id), key); }
+export function addDays(storage, id, days) {
+  const all = read(storage, 'profiledays', {}) || {}, old = new Map(daysOf(storage,id).map(d=>[d.date,d]));
+  let added=0;
+  for(const d of cleanDays(days)) { const previous=old.get(d.date); if(!previous)added++;
+    if(!previous || !previous.syncedAt || !d.syncedAt || Date.parse(d.syncedAt)>=Date.parse(previous.syncedAt)) old.set(d.date,{...previous,...d}); }
+  all[id]=[...old.values()].sort((a,b)=>a.date.localeCompare(b.date));
+  if(!write(storage,'profiledays',all))throw new Error('Speicher voll – Tagesdaten nicht gespeichert.');
+  return added;
+}
+
 // ---------- Profil-Datei „henda-profil“ ----------
 
 export const BUNDLE_FORMAT = 'henda-profil';
@@ -362,12 +380,12 @@ export function parseBundle(input) {
   const labs = (Array.isArray(d.labs) ? d.labs : [])
     .filter((e) => isObj(e) && typeof e.key === 'string' && typeof e.date === 'string' && fin(e.value))
     .map((e) => L.clean({ id: String(e.id || `${e.date}-${e.key}`), date: e.date, key: e.key, value: e.value, name: e.name, group: e.group, unit: e.unit, refMin: e.refMin, refMax: e.refMax, refText: e.refText, rating: e.rating, lab: e.lab, note: e.note, display: e.display }));
-  return { profile, labs, body: Array.isArray(d.body) ? d.body : [], dna: isObj(d.dna) ? d.dna : null, notes: typeof d.notes === 'string' ? d.notes : null, herkunft: normalizeOrigin(d.herkunft),
+  return { profile, labs, genbericht: isObj(d.genbericht)?d.genbericht:null, days: cleanDays(d.days).map(day=>({...day,...(isObj(d.webMetrics?.[day.date])?{webMetrics:d.webMetrics[day.date]}:{})})), body: Array.isArray(d.body) ? d.body : [], dna: isObj(d.dna) ? d.dna : null, notes: typeof d.notes === 'string' ? d.notes : null, herkunft: normalizeOrigin(d.herkunft),
     findings: Array.isArray(d.findings) ? d.findings.filter(isObj) : null, links: Array.isArray(d.links) ? d.links.filter(isObj) : [], scans: Array.isArray(d.scans) ? d.scans.filter(isObj) : null };
 }
 
 /** Profil-Datei erzeugen (isThisDevice und aiSharing immer false, wie in der App). */
-export function makeBundle(profile, labs, { dna = null, notes = null, body = [], herkunft = null, findings = [], links = [], scans = [] } = {}) {
+export function makeBundle(profile, labs, { dna = null, notes = null, body = [], herkunft = null, findings = [], links = [], scans = [], days = [], genbericht = null } = {}) {
   return {
     format: BUNDLE_FORMAT,
     version: BUNDLE_VERSION,
@@ -377,10 +395,12 @@ export function makeBundle(profile, labs, { dna = null, notes = null, body = [],
     labs: labs.filter((l) => !l.legacy).map(({ profileId, legacy, ...l }) => l),
     body: body.map(normalizeBody).filter(Boolean),
     ...(dna ? { dna } : {}),
+    ...(genbericht ? { genbericht } : {}),
     ...(normalizeOrigin(herkunft) ? { herkunft: normalizeOrigin(herkunft) } : {}),
     ...(notes ? { notes } : {}),
     ...(findings.length ? { findings, links } : {}),
     ...(scans.length ? { scans } : {}),
+    ...(days.length ? { days: cleanDays(days) } : {}),
   };
 }
 
@@ -408,7 +428,8 @@ export function importBundle(storage, bundle) {
   const list = profiles(storage);
   const name = bundle.profile.name.trim().toLowerCase();
   const matchingNames = list.filter((p) => !p.isThisDevice && p.name.trim().toLowerCase() === name);
-  const existing = list.find((p) => p.id === bundle.profile.id) || (matchingNames.length === 1 ? matchingNames[0] : null);
+  const birthdays=bundle.profile.birthday?list.filter(p=>!p.isThisDevice&&p.birthday===bundle.profile.birthday&&(p.sex==='unspecified'||bundle.profile.sex==='unspecified'||p.sex===bundle.profile.sex)):[];
+  const existing = list.find((p) => p.id === bundle.profile.id) || (birthdays.length===1?birthdays[0]:null) || (matchingNames.length === 1 ? matchingNames[0] : null);
   let target;
   if (existing) target = mergeProfile(existing, bundle.profile);
   else {
@@ -416,7 +437,9 @@ export function importBundle(storage, bundle) {
     if (list.some((p) => p.id === target.id)) target.id = uuid();
   }
   saveProfile(storage, target);
+  if(bundle.genbericht) { const reports=read(storage,'genberichte',{})||{};reports[target.id]=bundle.genbericht; if(!write(storage,'genberichte',reports))throw new Error('Speicher voll – DNA-Bericht nicht gespeichert.'); }
   const r = upsertLabs(storage, target.id, bundle.labs);
+  const dayAdded = bundle.days?.length ? addDays(storage, target.id, bundle.days) : 0;
   const bodyAdded = addBody(storage, target.id, bundle.body || []);
   let dna = false;
   if (bundle.dna && target.id !== deviceId(storage)) {
@@ -434,6 +457,7 @@ export function importBundle(storage, bundle) {
     setFindings(storage, target.id, { findings: bundle.findings || old.findings, links: bundle.findings ? bundle.links : old.links, scans: bundle.scans || old.scans });
   }
   const parts = [existing ? `Profil „${target.name}“ aktualisiert` : `Profil „${target.name}“ angelegt`];
+  if (bundle.days?.length) parts.push(`${bundle.days.length} Tagesdatensätze mit Schlaf und Puls (${dayAdded} neu)`);
   if (r.added) parts.push(`${r.added} Laborwerte neu`);
   if (r.updated) parts.push(`${r.updated} aktualisiert`);
   if (bodyAdded) parts.push(`${bodyAdded} Messungen`);
@@ -443,5 +467,5 @@ export function importBundle(storage, bundle) {
   else if (bundle.herkunft) parts.push('Herkunft nicht gespeichert (Speicher voll)');
   if (bundle.findings?.length) parts.push(`${bundle.findings.length} Befunde`);
   if (bundle.scans?.length) parts.push(`${bundle.scans.length} Körperanalysen`);
-  return { id: target.id, created: !existing, added: r.added, updated: r.updated, bodyAdded, dna, herkunft, text: `${parts.join(', ')}.` };
+  return { id: target.id, created: !existing, added: r.added, updated: r.updated, bodyAdded, dayAdded, dna, herkunft, text: `${parts.join(', ')}.` };
 }

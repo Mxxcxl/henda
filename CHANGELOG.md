@@ -6,6 +6,14 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+### App-Ansichten und Apple Health im Web (iPhone 0.6.5, Web 1.10.0)
+
+- Eigene Startseite für weitere Personen, kompakte Profil-Auswahl, dieselben 19 Körper-Verknüpfungen wie in der App, angeglichene Ernährungsringe, Schlafwert-Anzeige, Schlafphasenfarben, Überschriften und Einstellungsgruppen. Herz- und Gen-Daten sowie Originalbefunde sind über die entsprechenden Ziele erreichbar.
+- Optionaler verschlüsselter Apple-Health-Abgleich von der iPhone-App in den privaten Drive-App-Ordner. Separate Drive-Anmeldung, Schlüssel in der Keychain, automatische Übertragung nach Health-Abrufen. Die Website übernimmt Tageswerte, Schlafphasen, Minutenpuls, Trainings, Nachtserien, EKG-Ergebnisse und Herzereignisse je Profil. Kein Zurückschreiben nach Apple Health.
+- Der Web-Abgleich zeigt übertragene Tagesergebnisse der App und ermöglicht eine bewusste Zuordnung des iPhone-Geräteprofils zum Geräteprofil des Browsers. Weitere Personen bleiben getrennt.
+- Profil-Dateien funktionieren auch über „Sicherung einlesen“. Tagesdaten und DNA-Berichte bleiben beim Import/Export erhalten. App-Exporte enthalten jetzt auch die Tage des Geräteprofils.
+- Einrichtung erfordert dieselben Google-Projektzuordnungen und dasselbe Sync-Passwort auf beiden Seiten; Einzelheiten in `docs/SYNC.md`.
+
 ### Website im Aufbau der iPhone-App (Web 1.9.0)
 
 - Dieselben fünf Hauptbereiche: Heute, Schlaf, Essen, Körper und Mehr. Farben, runde Karten, Tagesauswahl, Ringe, Kopfzeilen und schwebende Navigation folgen der App; Zusatzfunktionen bleiben unter Mehr erreichbar.

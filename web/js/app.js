@@ -925,6 +925,7 @@ async function restoreBackup(file) {
     } catch {
       throw new Error('Die Datei ist kein lesbares JSON.');
     }
+    if (data?.format === PR.BUNDLE_FORMAT) { await PF.importFile('profilefile', file); go('profil'); return; }
     if (!confirm('Sicherung einlesen? Gleichnamige Einträge auf diesem Gerät werden ersetzt.')) return;
     const r = store.importAll(data);
     S.settings = store.settings.get();
@@ -1043,6 +1044,7 @@ function viewMehr() {
 const VIEWS = {
   heute: Native.home,
   erholung: Native.recovery,
+  'apple-health':Native.appleHealth, heart:Native.heart, documents:Native.documents, 'dna-report':()=>Native.dnaOverview(), 'dna-plan':()=>Native.dnaOverview(true),
   live: viewLive,
   stress: viewStress,
   koerper: Native.body,
@@ -1073,7 +1075,7 @@ const VIEWS = {
   herkunft: HK.viewHerkunft,
 };
 const TAB_IDS = TABS.map((t) => t[0]);
-const PARENT = { ...PF.PARENTS, ...V5.PARENTS, ...HK.PARENTS, ...KK.PARENTS, atmen: 'stress', laufband: 'live', trends: 'heute', bericht: 'heute', training: 'koerper', player: 'koerper', kraft: 'koerper', ernaehrung: 'koerper', wetter: 'koerper', erfolge: 'koerper', schlafdetail: 'schlaf', schlafplan: 'schlaf', essen: 'ernaehrung', essensplan: 'ernaehrung', live: 'mehr', coach: 'mehr', stress: 'mehr', erholung: 'heute' };
+const PARENT = { ...PF.PARENTS, ...V5.PARENTS, ...HK.PARENTS, ...KK.PARENTS, atmen: 'stress', laufband: 'live', trends: 'heute', bericht: 'heute', training: 'koerper', player: 'koerper', kraft: 'koerper', ernaehrung: 'koerper', wetter: 'koerper', erfolge: 'koerper', schlafdetail: 'schlaf', schlafplan: 'schlaf', essen: 'ernaehrung', essensplan: 'ernaehrung', live: 'mehr', coach: 'mehr', stress: 'mehr', erholung: 'heute', 'apple-health':'mehr', heart:'koerper', documents:'koerper', 'dna-report':'koerper', 'dna-plan':'koerper' };
 const TAB_LABEL = { ...Object.fromEntries(TABS.map((t) => [t[0], t[1]])), labor: 'Laborwerte', profil: 'Profile' };
 
 /** Feld im Hauptbereich, in dem gerade getippt wird (Text, Zahl, Auswahl), sonst null. */
@@ -1689,12 +1691,12 @@ function init() {
     render: renderSoon,
     go,
     chips: () => PF.chips(),
-    days: () => In.mergeDays(store.health.data().days, googleDays(), store.apple.days()),
-    google: googleDays,
-    hrDay: (key) => dayMinutes(key),
+    days: () => Hx.context(S.settings, profile()).days,
+    google: () => PR.active(localStorage).isThisDevice ? googleDays() : {},
+    hrDay: (key) => PR.heartOf(localStorage, PR.activeId(localStorage), key).length ? PR.heartOf(localStorage, PR.activeId(localStorage), key) : PR.active(localStorage).isThisDevice ? dayMinutes(key) : [],
     hrBetween: (a, b) => {
       const keys = new Set([C.dayKey(a), C.dayKey(b)]);
-      return [...keys].flatMap((k) => dayMinutes(k)).filter((x) => x.t >= a && x.t <= b).sort((x, y) => x.t - y.t);
+      return [...keys].flatMap((k) => PR.heartOf(localStorage, PR.activeId(localStorage), k).length ? PR.heartOf(localStorage, PR.activeId(localStorage), k) : PR.active(localStorage).isThisDevice ? dayMinutes(k) : []).filter((x) => x.t >= a && x.t <= b).sort((x, y) => x.t - y.t);
     },
     settings: () => S.settings,
     workouts: () => store.health.data().workouts || [],

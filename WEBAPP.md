@@ -36,6 +36,25 @@ Stress-Tagesverlauf, Workout-Belastung, Kalorien, Atemübung und Coach.
 
 ---
 
+## Neu in 1.10
+
+Die Profil-Auswahl öffnet dieselbe kompakte Auswahl wie die App. Andere Personen haben ihre
+eigene Profil-Startseite mit Körper, Nachtwerten, Blutwerten und Essen. Körper verwendet dieselben
+19 Verknüpfungen in zwei Spalten. Größen und Anordnung der Ernährungsringe, Schlafwert-Anzeige,
+Schlafphasenfarben, Überschriften und Einstellungsgruppen wurden an die App angeglichen.
+
+**Apple Health im Web:** In App 0.6.5 unter **Mehr → Apple Health auf der Website** den
+verschlüsselten Drive-Abgleich einschalten. Dazu ist eine iOS-OAuth-Client-ID aus demselben
+Google-Projekt wie die Website nötig. Im Web unter **Mehr → Sync & Backup** mit demselben Konto
+verbinden und dasselbe Passwort eingeben. **Mehr → Apple Health** zeigt Einrichtung und Datenstand.
+Die App überträgt ihre in Henda gespeicherten Health-Daten nach jedem Health-Abruf; die Website
+liest sie beim Abgleich. Ein direkter HealthKit-Zugriff aus Safari ist nicht verfügbar.
+Details, Schlüsselwechsel und Grenzen: [SYNC.md](docs/SYNC.md#7-apple-health-aus-der-iphone-app-ab-app-065--web-1100).
+
+Profil-Dateien aus der App lassen sich jetzt auch unter **Mehr → Daten → Sicherung einlesen**
+verwenden. Schlaf- und Tagesdaten werden dabei je Person übernommen und bleiben beim erneuten
+Export erhalten. Auch beim Export des Geräteprofils aus der App werden die Health-Tage mitgegeben.
+
 ## Neu in 1.9
 
 Die Oberfläche folgt jetzt der iPhone-App: **Heute · Schlaf · Essen · Körper · Mehr**.

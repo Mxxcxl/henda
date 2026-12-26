@@ -1,6 +1,6 @@
 // Service Worker: hält die App-Dateien offline bereit. Daten liegen nicht hier,
 // sondern im localStorage. Bei neuer Version VERSION erhöhen.
-const VERSION = 'henda-web-1.9.0';
+const VERSION = 'henda-web-1.10.0';
 const FILES = [
   './',
   './index.html',
@@ -28,8 +28,10 @@ const FILES = [
   './js/plusview.js',
   './js/sync.js',
   './js/drive.js',
+  './js/native-health.js',
   './js/syncui.js',
   './js/profiles.js',
+  './js/profile-days.js',
   './js/profile-scope.js',
   './js/profilview.js',
   './js/labs.js',

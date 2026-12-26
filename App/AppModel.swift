@@ -248,6 +248,11 @@ final class AppModel {
     /// Zählt hoch, wenn Essensplan-Einstellungen geändert werden (gespeichert in UserDefaults).
     var mealSettingsRevision = 0
     let auth = GoogleAuth()
+    let webAuth = GoogleAuth(account: "web-drive")
+    var webSyncEnabled = UserDefaults.standard.bool(forKey: "webHealthSync.enabled")
+    var webSyncing = false
+    var webSyncStatus = ""
+
     private(set) var strainResults: [String: StrainResult] = [:] { didSet { summaryCalculationRevision &+= 1 } }
     private(set) var sleepAnalyses: [String: SleepAnalysis] = [:] { didSet { summaryCalculationRevision &+= 1 } }
     private(set) var recoveryResults: [String: RecoveryResult] = [:] { didSet { summaryCalculationRevision &+= 1 } }
