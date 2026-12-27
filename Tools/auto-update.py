@@ -450,6 +450,9 @@ def einrichten(a):
     }))
     bereich = f'gui/{os.getuid()}'
     subprocess.run(['/bin/launchctl', 'bootout', f'{bereich}/{LABEL}'], capture_output=True)
+    stand = lade(ORT / 'stand.json', {'apps': {}})
+    stand.pop('nachgesehen', None)  # gleich nachsehen, nicht erst in 30 Minuten
+    schreibe(ORT / 'stand.json', stand)
     befehl(['/bin/launchctl', 'bootstrap', bereich, AGENT])
     print('Eingerichtet für:', ', '.join(x['name'] for x in apps.values()))
 
