@@ -103,5 +103,77 @@ class Quellen(unittest.TestCase):
             self.assertTrue(U.geaendert(t, alt, ['App']))
 
 
+
+class NachgestelltesIPhone(unittest.TestCase):
+    """Der ganze Ablauf beim Anstecken, nur devicectl und die Mitteilungen sind ersetzt."""
+
+    def setUp(self):
+        self.ordner = tempfile.TemporaryDirectory()
+        self.gesperrt, self.sicherung_geht, self.schritte, self.meldungen = False, True, [], []
+        self.drauf = {'version': '0.6.5', 'bundleVersion': '12'}
+        self.alt = {n: getattr(U, n) for n in ('ORT', 'geraet', 'befehl', 'melde')}
+        U.ORT, U.geraet, U.befehl, U.melde = pathlib.Path(self.ordner.name), self.geraet, self.befehl, self.meldungen.append
+        self.app = {'name': 'Henda', 'bundle': 'de.beispiel', 'daten': ['Library/Application Support', 'Library/Preferences'],
+                    'bereit': {**fassung('neu', 7, '0.6.6'), 'build': '13', 'pfad': '/x.app'}}
+
+    def tearDown(self):
+        for name, wert in self.alt.items():
+            setattr(U, name, wert)
+        self.ordner.cleanup()
+
+    def geraet(self, args, timeout=40):
+        if 'lockState' in args:
+            return {'passcodeRequired': self.gesperrt, 'unlockedSinceBoot': True}
+        if 'install' in args:
+            self.schritte.append('installiert')
+            self.drauf = {'version': '0.6.6', 'bundleVersion': '13'}
+            return {}
+        return {'apps': [self.drauf] if self.drauf else []}
+
+    def befehl(self, args, timeout=60, **mehr):
+        if not self.sicherung_geht:
+            raise RuntimeError('kein Zugriff')
+        self.schritte.append('gesichert')
+        pathlib.Path(args[-1]).mkdir()
+
+    def einspielen(self, stand=None):
+        return U.einspielen('henda', self.app, {'udid': 'X'}, {} if stand is None else stand, JETZT)
+
+    def test_erst_sichern_dann_einspielen(self):
+        self.assertEqual(self.einspielen(), 'aktuell')
+        self.assertEqual(self.schritte, ['gesichert', 'gesichert', 'installiert'])
+        self.assertEqual(self.app['installiert']['version'], '0.6.6')
+        self.assertFalse(U.muss_einspielen(self.app, JETZT), 'danach ist nichts mehr zu tun')
+        self.assertIn('Henda 0.6.6 ist auf dem iPhone', self.meldungen[0])
+
+    def test_gesperrt_meldet_sich_einmal(self):
+        self.gesperrt, stand = True, {}
+        self.assertEqual([self.einspielen(stand), self.einspielen(stand)], ['wartet auf Entsperren'] * 2)
+        self.assertEqual((self.schritte, len(self.meldungen)), ([], 1))
+        self.gesperrt = False
+        self.assertEqual(self.einspielen(stand), 'aktuell')
+
+    def test_ohne_sicherung_kein_ersetzen(self):
+        self.sicherung_geht = False
+        self.assertIn('nichts ersetzt', self.einspielen())
+        self.assertEqual(self.schritte, [])
+        self.assertEqual(list((U.ORT / 'sicherungen/henda').iterdir()), [])
+
+    def test_geloeschte_und_neuere_app_bleiben_unberuehrt(self):
+        self.drauf = None
+        self.assertIn('nicht ungefragt', self.einspielen())
+        self.drauf = {'version': '0.7.0', 'bundleVersion': '14'}
+        self.assertIn('neuere Fassung', self.einspielen())
+        self.assertEqual(self.schritte, [])
+
+    def test_nur_fuenf_sicherungen(self):
+        for i in range(8):
+            (U.ORT / 'sicherungen/henda' / f'2020010{i}-000000').mkdir(parents=True)
+        self.einspielen()
+        rest = sorted(x.name for x in (U.ORT / 'sicherungen/henda').iterdir())
+        self.assertEqual(len(rest), 5)
+        self.assertFalse(rest[-1].startswith('2020'), 'die neue bleibt')
+
+
 if __name__ == '__main__':
     unittest.main()
