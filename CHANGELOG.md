@@ -12,6 +12,7 @@ All notable changes to this project are documented here. The format is based on
 - Ab drei Einträgen vergleicht Henda gute Tage mit allen anderen: Was wurde davor öfter oder seltener gegessen, war der Schlaf in der Nacht davor länger, waren es am Vortag mehr Schritte? Genannt wird nur, was sich deutlich unterscheidet.
 - Der Rückblick zeigt bei einem guten Tag, was geholfen haben könnte. Im Kalender sind gute Tage grün.
 - Gute Tage zählen nie als Beschwerde, stehen nicht im Arztbericht und lassen sich ausblenden.
+- Behoben: Im Kalender der iPhone-App fehlte die erste Woche.
 - „So rechnet Henda“ erklärt, warum auch das Essen von gestern und vorgestern zählt.
 
 ### Beschwerden ohne Anrufknopf (iPhone 0.6.8, Web 1.11.2)

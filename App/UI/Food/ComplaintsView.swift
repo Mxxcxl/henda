@@ -286,7 +286,8 @@ struct ComplaintsView: View {
         return SectionCard(model.loc("Letzte Wochen", "Recent weeks")) {
             VStack(alignment: .leading, spacing: 10) {
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 7), spacing: 6) {
-                    ForEach(keys.prefix(7), id: \.self) { Text(Fmt.weekdayLetter($0)).font(.caption2).foregroundStyle(Theme.textTertiary) }
+                    // Eigene Kennung: Mit denselben Schlüsseln wie unten verschwände die erste Woche.
+                    ForEach(Array(keys.prefix(7).enumerated()), id: \.offset) { Text(Fmt.weekdayLetter($0.element)).font(.caption2).foregroundStyle(Theme.textTertiary) }
                     ForEach(keys, id: \.self) { key in
                         let list = byDay[key] ?? []
                         let level = list.map(\.level).max() ?? 0
