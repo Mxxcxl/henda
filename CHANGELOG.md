@@ -6,6 +6,14 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+### Gute Tage: Was tut mir gut? (iPhone 0.6.9, Web 1.12.0)
+
+- Auf der Seite **Beschwerden** lässt sich jetzt auch Gutes eintragen: guter Tag, gut geschlafen, viel Energie, klarer Kopf, ruhiger Bauch. Dazu freiwillig ein Grund, zum Beispiel wenig Stress oder viel Bewegung.
+- Ab drei Einträgen vergleicht Henda gute Tage mit allen anderen: Was wurde davor öfter oder seltener gegessen, war der Schlaf in der Nacht davor länger, waren es am Vortag mehr Schritte? Genannt wird nur, was sich deutlich unterscheidet.
+- Der Rückblick zeigt bei einem guten Tag, was geholfen haben könnte. Im Kalender sind gute Tage grün.
+- Gute Tage zählen nie als Beschwerde, stehen nicht im Arztbericht und lassen sich ausblenden.
+- „So rechnet Henda“ erklärt, warum auch das Essen von gestern und vorgestern zählt.
+
 ### Beschwerden ohne Anrufknopf (iPhone 0.6.8, Web 1.11.2)
 
 - Der Knopf „112 anrufen“ ist entfernt. Der Warnhinweis bleibt als Text.

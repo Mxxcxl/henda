@@ -19,7 +19,10 @@ export const SUSPECT_OTHER = 0.005;
 export const OFTEN_DAYS = 6;
 
 export const TRIGGERS = Object.fromEntries(DATA.triggers.map((t) => [t.key, t]));
-export const KINDS = Object.fromEntries(DATA.complaints.map((c) => [c.key, c]));
+export const KINDS = Object.fromEntries([...DATA.complaints, ...DATA.good].map((c) => [c.key, c]));
+const GOOD = new Set(DATA.good.map((g) => g.key));
+/** Guter Tag, guter Schlaf usw.: steht im selben Tagebuch, zählt aber nie als Beschwerde. */
+export const isGood = (kind) => GOOD.has(kind);
 
 const isCustom = (kind) => typeof kind === 'string' && kind.startsWith('eigen:');
 const cleanText = (s) => String(s ?? '').trim().replace(/\s+/g, ' ');
@@ -287,10 +290,20 @@ function explain(rows, nCases, nControls) {
   for (const r of suspects) if (r.via) r.verdict = 'unclear';
 }
 
-/** Kompletter Vergleich für eine Beschwerde. */
+/** Was an guten Tagen auffällig selten dabei war: derselbe Test, nur andersherum gefragt. */
+function rarely(rows, typical) {
+  return rows.filter((r) => r.with >= 3 && r.without >= 3 && r.b >= 3 && r.rateWithout >= 1.5 * r.rateWith && r.rateWithout - r.rateWith >= 0.15)
+    .map((r) => ({ key: r.key, a: r.a, b: r.b, with: r.with, without: r.without, p: fisher(r.b, r.a, r.d, r.c) }))
+    .filter((r) => r.p <= (typical.includes(r.key) ? SUSPECT_KNOWN : SUSPECT_OTHER))
+    .sort((x, y) => byChance(x, y) || (x.key < y.key ? -1 : 1)).slice(0, 3);
+}
+
+/** Kompletter Vergleich für eine Beschwerde (oder für gute Tage). */
 export function analyzeKind(items, complaints, kind, now = Date.now()) {
   const win = windowsOf(items, complaints, kind, now);
-  const rows = judge(rowsFor(win, (it) => it.set), win.cases.length, win.controls.length, kindInfo(kind).typical);
+  const typical = kindInfo(kind).typical;
+  // Dass ein Lebensmittel gut tut, muss sich deutlich zeigen; bekannte Auslöser gibt es dafür nicht.
+  const rows = judge(rowsFor(win, (it) => it.set), win.cases.length, win.controls.length, isGood(kind) ? [] : typical);
   explain(rows, win.cases.length, win.controls.length);
   for (const r of rows) {
     const names = new Map();
@@ -310,20 +323,23 @@ export function analyzeKind(items, complaints, kind, now = Date.now()) {
     // Schon über eine verdächtige Gruppe erklärt? Dann nicht doppelt zeigen.
     .filter((f) => !rows.some((r) => flagged(r) && items.some((it) => it.name.toLowerCase() === f.key && it.set.has(r.key))))
     .map((f) => ({ ...f, name: label.get(f.key) }));
+  const ready = win.cases.length >= MIN_CASES && win.controls.length >= MIN_CONTROLS;
   return {
-    kind, cases: win.cases.length, controls: win.controls.length, blind: win.blind,
-    ready: win.cases.length >= MIN_CASES && win.controls.length >= MIN_CONTROLS,
+    kind, rare: ready && isGood(kind) ? rarely(rows, typical) : [], cases: win.cases.length, controls: win.controls.length, blind: win.blind,
+    ready,
     needCases: Math.max(0, MIN_CASES - win.cases.length), needControls: Math.max(0, MIN_CONTROLS - win.controls.length),
     rows, foods, caseDays: win.cases.map((w) => w.day), controlDays: win.controls.map((w) => w.day),
   };
 }
 
-/** Alle Beschwerden, dazu Verdächtige, fast täglich Gegessenes und bisher Unauffälliges. */
+/** Alle Beschwerden und guten Tage, dazu Verdächtige, fast täglich Gegessenes und bisher Unauffälliges. */
 export function analyze(entries, complaints, now = Date.now()) {
   const items = annotate(entries);
   const count = new Map();
   for (const c of complaints || []) count.set(c.kind, (count.get(c.kind) || 0) + 1);
-  const kinds = [...count.entries()].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).map(([k]) => analyzeKind(items, complaints, k, now));
+  const results = [...count.entries()].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).map(([k]) => analyzeKind(items, complaints, k, now));
+  const kinds = results.filter((k) => !isGood(k.kind));
+  const good = results.filter((k) => isGood(k.kind));
   const ready = kinds.filter((k) => k.ready);
   const pick = (test) => ready.flatMap((k) => k.rows.filter(test).map((r) => ({ ...r, kind: k.kind })));
   const order = (x, y) => (x.verdict === y.verdict ? byChance(x, y) || y.a - x.a : x.verdict === 'strong' ? -1 : 1);
@@ -333,7 +349,7 @@ export function analyze(entries, complaints, now = Date.now()) {
   const calm = ready.length
     ? DATA.triggers.filter((t) => !t.pattern && ready.every((k) => k.rows.find((r) => r.key === t.key)?.verdict === 'ok')).map((t) => t.key)
     : [];
-  return { items, kinds, suspects, foods, daily, calm };
+  return { items, kinds, good, suspects, foods, daily, calm };
 }
 
 // ---------- Rückblick auf eine einzelne Beschwerde ----------
@@ -360,6 +376,7 @@ export function lookback(items, complaint, days = 3) {
  * Auslöser. Was bei der Person bisher unauffällig war, erscheint nicht.
  */
 export function likely(items, complaint, complaints, now = Date.now(), limit = 4) {
+  if (isGood(complaint.kind)) return [];
   const info = kindInfo(complaint.kind);
   const eaten = items.filter((x) => x.t <= complaint.time && x.t > complaint.time - info.hours * HOUR);
   const own = analyzeKind(items, complaints, complaint.kind, now);
@@ -396,23 +413,62 @@ export function frequentFoods(entries, limit = 8) {
 /** Wie oft Stress, wenig Schlaf usw. bei dieser Beschwerde mit angegeben wurden. */
 export function circumstancesOf(complaints, kind) {
   const list = (complaints || []).filter((c) => c.kind === kind);
-  return DATA.circumstances.map((c) => ({ ...c, n: list.filter((x) => x.around?.includes(c.key)).length, of: list.length })).filter((c) => c.n >= 2 && c.n / c.of >= 0.4).sort((a, b) => b.n - a.n);
+  return (isGood(kind) ? DATA.goodReasons : DATA.circumstances).map((c) => ({ ...c, n: list.filter((x) => x.around?.includes(c.key)).length, of: list.length })).filter((c) => c.n >= 2 && c.n / c.of >= 0.4).sort((a, b) => b.n - a.n);
 }
 
 /** Tage mit dieser Beschwerde in den letzten `days` Tagen (heute eingeschlossen). */
 export const daysWith = (complaints, kind, today, days) => new Set((complaints || []).filter((c) => c.kind === kind && c.date <= today && c.date > addDays(today, -days)).map((c) => c.date)).size;
 
-/** Schlaf in der Nacht vor Beschwerde-Tagen gegen beschwerdefreie Tage (Minuten je Aufwachtag). */
-export function sleepBefore(result, sleepByDay) {
-  const get = (days) => days.map((d) => sleepByDay?.[d]).filter(fin);
-  const a = get(result.caseDays);
-  const b = get(result.controlDays);
+const mean = (v) => v.reduce((s, x) => s + x, 0) / v.length;
+/** Mittelwerte zweier Gruppen; `clear` nur bei mindestens `least` Unterschied und doppeltem Standardfehler. */
+function compareMeans(a, b, least) {
   if (a.length < 3 || b.length < 5) return null;
-  const mean = (v) => v.reduce((s, x) => s + x, 0) / v.length;
   const variance = (v) => v.reduce((s, x) => s + (x - mean(v)) ** 2, 0) / (v.length - 1);
   const diff = mean(a) - mean(b);
   const se = Math.sqrt(variance(a) / a.length + variance(b) / b.length);
-  return { with: mean(a), without: mean(b), diff, clear: diff <= -30 && Math.abs(diff) >= 2 * se };
+  return { with: mean(a), without: mean(b), diff, clear: Math.abs(diff) >= least && Math.abs(diff) >= 2 * se };
+}
+
+/** Schlaf in der Nacht vor Beschwerde-Tagen gegen beschwerdefreie Tage (Minuten je Aufwachtag). */
+export function sleepBefore(result, sleepByDay) {
+  const get = (days) => days.map((d) => sleepByDay?.[d]).filter(fin);
+  const s = compareMeans(get(result.caseDays), get(result.controlDays), 30);
+  return s && { ...s, clear: s.clear && s.diff < 0 };
+}
+
+// ---------- Gute Tage: Schlaf und Bewegung ----------
+
+/**
+ * Gute Tage gegen alle anderen Tage ab vier Wochen vor dem ersten Eintrag. Schlaf zählt aus der Nacht davor, Schritte vom
+ * Vortag: Am guten Tag selbst könnte viel Bewegung auch die Folge sein. `values`: { sleep: {Tag: Minuten}, steps: {Tag: Schritte} }.
+ */
+export function goodBody(complaints, kind, values, today) {
+  const days = new Set((complaints || []).filter((c) => c.kind === kind && c.date <= today).map((c) => c.date));
+  if (!days.size) return { sleep: null, steps: null };
+  const good = [], other = [];
+  for (let d = addDays([...days].sort()[0], -28); d <= today; d = addDays(d, 1)) (days.has(d) ? good : other).push(d);
+  const pick = (list, map, shift) => list.map((d) => map?.[addDays(d, shift)]).filter(fin);
+  return {
+    // Bei „Gut geschlafen“ wäre längerer Schlaf keine Erklärung.
+    sleep: kind === 'gutschlaf' ? null : compareMeans(pick(good, values?.sleep, 0), pick(other, values?.sleep, 0), 30),
+    steps: compareMeans(pick(good, values?.steps, -1), pick(other, values?.steps, -1), 1000),
+  };
+}
+
+/** Ein einzelner guter Tag: Schlaf davor und Schritte am Vortag neben dem eigenen Schnitt der vier Wochen davor. */
+export function goodDay(date, values) {
+  const one = (map, day) => {
+    const past = Array.from({ length: 28 }, (_, i) => map?.[addDays(day, -i - 1)]).filter(fin);
+    return fin(map?.[day]) && past.length >= 5 ? { value: map[day], usual: mean(past) } : null;
+  };
+  return { sleep: one(values?.sleep, date), steps: one(values?.steps, addDays(date, -1)) };
+}
+
+/** Eigene Verdächtige, die im Zeitraum vor diesem guten Tag nicht gegessen wurden. */
+export function avoided(all, entry) {
+  const span = kindInfo(entry.kind).hours * HOUR;
+  const eaten = all.items.filter((x) => x.t <= entry.time && x.t > entry.time - span);
+  return eaten.length ? [...new Set(all.suspects.map((s) => s.key))].filter((k) => !eaten.some((x) => x.set.has(k))).slice(0, 3) : [];
 }
 
 // ---------- Weglass-Test ----------
