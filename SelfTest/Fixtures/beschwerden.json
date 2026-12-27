@@ -362,6 +362,7 @@
   {
    "name": "Rinderstreifen mit Brokkoli und Reis",
    "triggers": [
+    "gluten",
     "soy",
     "onion",
     "cabbage",
@@ -546,6 +547,7 @@
   {
    "name": "Tofu mit Erdnusssoße, Brokkoli und Reis",
    "triggers": [
+    "gluten",
     "peanut",
     "soy",
     "cabbage",
@@ -635,6 +637,7 @@
   {
    "name": "Tempeh-Gemüse-Bowl mit Hirse",
    "triggers": [
+    "gluten",
     "soy",
     "cabbage",
     "aged"

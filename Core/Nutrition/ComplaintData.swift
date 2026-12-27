@@ -493,7 +493,9 @@ enum ComplaintData {
     "ramen",
     "bier",
     "müsli",
-    "mehl"
+    "mehl",
+    "sojasoße",
+    "sojasauce"
    ],
    "none": [
     "glutenfrei"

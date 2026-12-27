@@ -6,6 +6,12 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+### Allergen-Angaben im Essensplan korrigiert (iPhone 0.6.7, Web 1.11.1)
+
+- Bei acht Gerichten fehlten Allergene, sie konnten deshalb trotz Allergie im Plan stehen. Ergänzt: Nüsse bei Chiapudding und Buchweizen-Porridge; Gluten bei Chili sin Carne, Thunfischsalat, Möhren-Linsen-Suppe, Rind mit Brokkoli, Tofu mit Erdnusssoße und Tempeh-Bowl; dazu Sellerie bei der Möhren-Linsen-Suppe und Sesam bei der Tempeh-Bowl.
+- Sojasoße zählt auch im Beschwerden-Tagebuch als weizenhaltig.
+- Eine automatische Prüfung vergleicht jetzt bei allen 71 Gerichten Zutaten und Allergene, in App und Website.
+
 ### Beschwerden-Tagebuch: Was vertrage ich nicht? (iPhone 0.6.6, Web 1.11.0)
 
 - Neue Seite **Beschwerden** (Essen → Beschwerden, auch unter Körper): Kopf-, Bauch- und Brustschmerzen, Blähbauch, Sodbrennen und viele weitere, dazu eigene Beschwerden. Bei Brustschmerzen steht der Hinweis auf den Notruf 112 vor allem anderen.
