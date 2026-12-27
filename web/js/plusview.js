@@ -6,6 +6,8 @@ import * as store from './store.js';
 import * as H from './health.js';
 import * as In from './insights.js';
 import * as Hx from './heute.js';
+import * as BV from './beschwerdenview.js';
+import { noNutrition } from './beschwerden.js';
 import * as P from './plus.js';
 import * as PR from './profiles.js';
 import * as K from './koerper.js';
@@ -430,6 +432,13 @@ function foodDay() {
   return UI.food.day || todayKey();
 }
 
+/** Uhrzeit des Eintrags: gewählt, sonst jetzt (heute) bzw. 12 Uhr (früherer Tag). */
+function foodTime(day) {
+  if (UI.food.time) return new Date(`${day}T${UI.food.time}:00`).getTime();
+  return day === todayKey() ? Date.now() : new Date(`${day}T12:00:00`).getTime();
+}
+const timeField = () => `<label class="field">Uhrzeit<input id="food-time" type="time" data-food="time" value="${UI.food.time || clockOf(foodTime(foodDay()))}"></label>`;
+
 function caffeineCutoff(c) {
   if (!fin(c.sleep?.bedtime)) return null;
   return (((c.sleep.bedtime - c.genes.caffeineHoursBeforeBed * 60) % 1440) + 1440) % 1440;
@@ -489,7 +498,7 @@ export function viewErnaehrung({ targetKcal = null } = {}) {
 
     <section class="card stack" style="gap:6px">
       <h2 class="sec" style="margin:0">Einträge</h2>
-      ${entries.length ? entries.map((e) => `<div class="between hist"><span><b>${esc(e.name)}</b><br><span class="tiny muted">${clockOf(e.time)}${fin(e.grams) ? ` · ${fmt(e.grams)} g` : ''} · ${fmt(e.kcal)} kcal · ${fmt(e.protein, 1)} g Eiweiß${e.tags?.length ? ` · ${e.tags.map((t) => P.FOOD_TAGS[t]).join(', ')}` : ''}</span></span>
+      ${entries.length ? entries.map((e) => `<div class="between hist"><span><b>${esc(e.name)}</b><br><span class="tiny muted">${clockOf(e.time)}${fin(e.grams) ? ` · ${fmt(e.grams)} g` : ''} · ${noNutrition(e) ? 'ohne Nährwerte' : `${fmt(e.kcal)} kcal · ${fmt(e.protein, 1)} g Eiweiß`}${e.tags?.length ? ` · ${e.tags.map((t) => P.FOOD_TAGS[t]).join(', ')}` : ''}</span></span>
         <button class="iconbtn" data-act="nu-del" data-id="${esc(e.id)}" aria-label="Löschen">${icon('trash', 18)}</button></div>`).join('') : '<div class="small muted">Noch nichts eingetragen.</div>'}
     </section>
   </div>`;
@@ -503,6 +512,7 @@ function amountPanel(p) {
     <input id="food-g" type="range" min="5" max="${Math.max(500, (p.serving || 0) * 3)}" step="5" value="${g}" data-food="grams" aria-label="Gramm">
     <div class="between"><span class="num" style="font-size:22px;font-weight:700">${fmt(g)} g</span><span class="small muted">${fmt(k)} kcal · ${fmt((p.protein100 * g) / 100, 1)} g Eiweiß</span></div>
     <div class="chips">${[p.serving, 50, 100, 150, 200, 250].filter((v, i, a) => fin(v) && v > 0 && a.indexOf(v) === i).map((v) => `<button data-act="nu-grams" data-g="${v}" class="press">${v === p.serving ? `Portion ${fmt(v)} g` : `${v} g`}</button>`).join('')}</div>
+    ${timeField()}
     <div class="grid2"><button class="btn press" data-act="nu-cancel">Abbrechen</button><button class="btn primary press" data-act="nu-add">Eintragen</button></div>
   </div>`;
 }
@@ -516,6 +526,7 @@ function manualPanel() {
       <label class="field">Kohlenhydrate g<input name="carbs" type="number" inputmode="decimal" min="0" value="0"></label>
       <label class="field">Fett g<input name="fat" type="number" inputmode="decimal" min="0" value="0"></label>
       <label class="field">Ballaststoffe g<input name="fiber" type="number" inputmode="decimal" min="0"></label>
+      ${timeField()}
     </div>
     <div class="chips wrap">${Object.entries(P.FOOD_TAGS).map(([k, v]) => `<label class="chip-check"><input type="checkbox" name="tag" value="${k}"><span>${v}</span></label>`).join('')}</div>
     <button class="btn primary block press" type="submit">Eintragen</button>
@@ -527,7 +538,8 @@ function addEntry(entry) {
   const all = store.nutrition.all();
   all.push(entry);
   store.nutrition.save(all);
-  UI.food.hints = P.geneFoodHints(entry, c.genes, { caffeineCutoffMin: caffeineCutoff(c), fishThisWeek: P.fishMeals(all, entry.date) });
+  UI.food.hints = [...BV.hintsFor(entry), ...P.geneFoodHints(entry, c.genes, { caffeineCutoffMin: caffeineCutoff(c), fishThisWeek: P.fishMeals(all, entry.date) })];
+  UI.food.time = null;
   UI.food.pick = null;
   buzz(20);
 }
@@ -823,6 +835,7 @@ export const actions = {
   },
   'nu-day': (el) => {
     UI.food.day = el.dataset.key > todayKey() ? todayKey() : el.dataset.key;
+    UI.food.time = null;
     UI.food.hints = [];
   },
   'nu-preset': (el) => {
@@ -843,9 +856,7 @@ export const actions = {
     const p = UI.food.pick;
     if (!p) return;
     const day = foodDay();
-    const now = new Date();
-    const time = day === todayKey() ? now.getTime() : new Date(`${day}T12:00:00`).getTime();
-    addEntry(P.foodEntry(p, UI.food.grams, day, time));
+    addEntry(P.foodEntry(p, UI.food.grams, day, foodTime(day)));
   },
   'nu-manual': () => (UI.food.manual = !UI.food.manual),
   'nu-del': (el) => {
@@ -885,6 +896,10 @@ export const actions = {
 export function bind() {
   document.body.addEventListener('input', (ev) => {
     const el = ev.target;
+    if (el.dataset?.food === 'time') {
+      UI.food.time = el.value || null;
+      return;
+    }
     if (el.dataset?.food === 'grams') {
       UI.food.grams = Number(el.value);
       const box = el.closest('.card2');
@@ -938,7 +953,7 @@ export function bind() {
       const day = foodDay();
       const fiberRaw = String(fd.get('fiber') ?? '').trim();
       addEntry({
-        id: `f-${Date.now()}`, date: day, time: day === todayKey() ? Date.now() : new Date(`${day}T12:00:00`).getTime(), name, grams: null,
+        id: `f-${Date.now()}`, date: day, time: foodTime(day), name, grams: null,
         kcal: n('kcal'), protein: n('protein'), carbs: n('carbs'), fat: n('fat'), fiber: fiberRaw ? n('fiber') : null, tags: fd.getAll('tag').map(String),
       });
       UI.food.manual = false;

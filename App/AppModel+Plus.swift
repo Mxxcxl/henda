@@ -196,7 +196,7 @@ extension AppModel {
     func addFood(_ entry: FoodEntry) -> [String] {
         profileNutritionFile.entries.append(entry)
         let profile = geneProfile
-        let hints = GeneFoodHints.hints(for: entry, profile: profile, caffeineCutoff: caffeineCutoffMinutes,
+        let hints = complaintHints(for: entry) + GeneFoodHints.hints(for: entry, profile: profile, caffeineCutoff: caffeineCutoffMinutes,
                                         fishThisWeek: NutritionMath.fishMeals(profileNutritionFile.entries, today: entry.date))
         if entry.tags.contains(.alcohol) { journalMark(.alcohol, on: entry.date) }
         if entry.tags.contains(.dairy) { journalMark(.dairy, on: entry.date) }

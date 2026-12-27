@@ -33,9 +33,12 @@ public struct FoodEntry: Codable, Sendable, Identifiable, Hashable {
     public var fat: Double
     public var fiber: Double?
     public var tags: Set<FoodTag>
+    /// Von Hand festgelegte Auslöser (Beschwerden-Tagebuch). `nil` = Henda erkennt sie am Namen.
+    public var triggers: [String]?
 
     public init(id: String = UUID().uuidString, date: String, time: Date, name: String, grams: Double? = nil,
-                kcal: Double, protein: Double, carbs: Double, fat: Double, fiber: Double? = nil, tags: Set<FoodTag> = []) {
+                kcal: Double, protein: Double, carbs: Double, fat: Double, fiber: Double? = nil, tags: Set<FoodTag> = [],
+                triggers: [String]? = nil) {
         self.id = id
         self.date = date
         self.time = time
@@ -47,6 +50,7 @@ public struct FoodEntry: Codable, Sendable, Identifiable, Hashable {
         self.fat = fat
         self.fiber = fiber
         self.tags = tags
+        self.triggers = triggers
     }
 }
 

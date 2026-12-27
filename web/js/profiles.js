@@ -214,6 +214,7 @@ export function removeProfile(storage, id) {
   if (mealplans && mealplans[id]) { delete mealplans[id]; write(storage, 'mealplans', mealplans); }
   setOrigin(storage, id, null);
   setFindings(storage, id, null);
+  removeComplaints(storage, id);
   if (activeId(storage) === id) setActive(storage, deviceId(storage));
   return true;
 }
@@ -287,7 +288,14 @@ export function removeBody(storage, profileId, id) {
   return write(storage, 'bodies', all);
 }
 
+/** Beschwerden und Weglass-Tests einer Person löschen (Geräteprofil: ohne Zusatz im Schlüssel). */
+function removeComplaints(storage, profileId) {
+  const suffix = profileId === deviceId(storage) ? '' : `.${encodeURIComponent(profileId)}`;
+  for (const name of ['beschwerden', 'weglasstests']) if (read(storage, name + suffix, null) !== null) write(storage, name + suffix, []);
+}
+
 export function clearPersonData(storage, profileId) {
+  removeComplaints(storage, profileId);
   setOrigin(storage, profileId, null);
   setFindings(storage, profileId, null);
   write(storage, 'labs', allLabs(storage).filter((entry) => entry.profileId !== profileId));

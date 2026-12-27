@@ -31,6 +31,8 @@ final class AppPerformanceCache {
     var nutritionRevisions: [String: UInt64] = [:]
     var documents: [String: [ProfileDocument]] = [:]
     var guests: [String: GuestDays] = [:]
+    var complaints: [String: ComplaintFile] = [:]
+    var complaintAnalysis: (key: String, value: ComplaintAnalysis)?
 
     func removeProfile(_ id: String) {
         bodies.removeValue(forKey: id)
@@ -40,6 +42,7 @@ final class AppPerformanceCache {
         nutritionRevisions.removeValue(forKey: id)
         documents.removeValue(forKey: id)
         guests.removeValue(forKey: id)
+        complaints.removeValue(forKey: id)
     }
 }
 

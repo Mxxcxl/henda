@@ -26,13 +26,14 @@ const paths = {
  leaf: '<path d="M4 20C4 8 13 3 21 3c0 9-5 17-17 17Zm0 0L15 9"/>',
  bolt: '<path d="m13 2-9 12h7l-1 8 10-13h-8z"/>',
  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/>',
+ ache: '<circle cx="12" cy="12" r="9"/><path d="M8 16.5c1.5-2.5 6.5-2.5 8 0M7.5 9l2.5 1M16.5 9 14 10"/>',
  drop: '<path d="M12 2S5 10 5 15a7 7 0 0 0 14 0c0-5-7-13-7-13Z"/>',
 };
 export function icon(name, size = 22) { return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[name] || paths.more}</svg>`; }
 export const TABS = [['heute', 'Heute', icon('home', 26)], ['schlaf', 'Schlaf', icon('moon', 26)], ['ernaehrung', 'Essen', icon('food', 26)], ['koerper', 'Körper', icon('body', 26)], ['mehr', 'Mehr', icon('more', 26)]];
 export const goButton = (view, label, name, cls = 'btn') => `<button class="${cls}" data-act="go" data-view="${view}">${name ? icon(name) : ''}${esc(label)}</button>`;
-export function header(title, { name = 'Ich', trailing = '', large = false, back = null } = {}) {
- return `<header class="native-header ${large ? 'large-header' : ''}"><div class="native-toolbar">${back ? `<button class="circle-tool" data-act="go" data-view="${esc(back)}" aria-label="Zurück">${icon('back')}</button>` : `<button class="profile-avatar" data-act="native-profiles" aria-label="Profile wechseln"><i>${esc(name.trim().slice(0, 1).toUpperCase() || 'I')}</i><span>${esc(name)}</span>${icon('next',12)}</button>`}${large || !title ? '<span></span>' : `<h1 class="native-title">${esc(title)}</h1>`}<div class="native-tools">${trailing}</div></div>${large ? `<h1>${esc(title)}</h1>` : ''}</header>`;
+export function header(title, { name = 'Ich', trailing = '', large = false, back = null, backAct = 'go' } = {}) {
+ return `<header class="native-header ${large ? 'large-header' : ''}"><div class="native-toolbar">${back ? `<button class="circle-tool" data-act="${esc(backAct)}" data-view="${esc(back)}" aria-label="Zurück">${icon('back')}</button>` : `<button class="profile-avatar" data-act="native-profiles" aria-label="Profile wechseln"><i>${esc(name.trim().slice(0, 1).toUpperCase() || 'I')}</i><span>${esc(name)}</span>${icon('next',12)}</button>`}${large || !title ? '<span></span>' : `<h1 class="native-title">${esc(title)}</h1>`}<div class="native-tools">${trailing}</div></div>${large ? `<h1>${esc(title)}</h1>` : ''}</header>`;
 }
 export function ring(value, fraction, color, size = 84, width = 9) {
  const r = (size - width) / 2, c = 2 * Math.PI * r, f = Math.max(0, Math.min(1, Number.isFinite(fraction) ? fraction : 0));

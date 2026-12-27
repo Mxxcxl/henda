@@ -9,6 +9,7 @@ enum BodyRoute: Hashable {
     case weather, achievements, share
     // Henda 0.5
     case profiles, labMarker(String), sleepNight, sleepPlan, hendaAge, mealPlan, askAI, summaries, documents, origin, geneReport, figure, vital(VitalKind)
+    case complaints
 
     /// Kurzname für Deep-Links (henda://koerper/<slug> oder henda://<slug>).
     var slug: String {
@@ -38,12 +39,13 @@ enum BodyRoute: Hashable {
         case .origin: return "herkunft"
         case .geneReport: return "dna-uebersicht"
         case .figure: return "figur"
+        case .complaints: return "beschwerden"
         case .vital(let kind): return "verlauf-\(kind.rawValue)"
         }
     }
 
     static let simple: [BodyRoute] = [.trends, .doctor, .genes, .labs, .measurements, .heart, .sleep, .dnaPlan, .training, .nutrition,
-                                      .weather, .achievements, .share, .profiles, .sleepNight, .sleepPlan, .hendaAge, .mealPlan, .askAI, .summaries, .documents, .origin, .geneReport, .figure]
+                                      .weather, .achievements, .share, .profiles, .sleepNight, .sleepPlan, .hendaAge, .mealPlan, .askAI, .summaries, .documents, .origin, .geneReport, .figure, .complaints]
 
     init?(slug: String) {
         let s = slug.lowercased()
@@ -71,6 +73,7 @@ extension BodyRoute {
         case .dnaPlan: DNAPlanView()
         case .training: TrainingView()
         case .nutrition: NutritionView()
+        case .complaints: ComplaintsView()
         case .weather: WeatherView()
         case .achievements: AchievementsView()
         case .share: ShareAppView()
@@ -241,6 +244,7 @@ struct BodyView: View {
             (.heart, model.loc("Herz", "Heart"), model.loc("Puls, EKG, Hebel", "HR, ECG, levers"), "heart.fill"),
             (.training, "Training", model.loc("Plan & Routinen", "Plan & routines"), "figure.run"),
             (.nutrition, model.loc("Ernährung", "Nutrition"), model.loc("Essen & Ziele", "Food & goals"), "fork.knife"),
+            (.complaints, model.loc("Beschwerden", "Symptoms"), model.loc("Auslöser im Essen finden", "Find food triggers"), "magnifyingglass"),
             (.dnaPlan, model.loc("DNA-Plan", "DNA plan"), model.loc("Gene → Schritte", "Genes → steps"), "allergens"),
             (.weather, model.loc("Wetter", "Weather"), model.loc("Sonne, Luft, Pollen", "Sun, air, pollen"), "cloud.sun.fill"),
             (.achievements, model.loc("Erfolge", "Achievements"), model.loc("Serien & Abzeichen", "Streaks & badges"), "trophy.fill"),

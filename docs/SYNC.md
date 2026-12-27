@@ -231,6 +231,7 @@ ist noch nicht festgelegt.
 | `web.health.data` | WHOOP-Import | `main`, Felder `days`/`workouts`/`journal` |
 | `web.health.labs`, `web.health.body` | ältere Blutwerte / Körperwerte | `id` |
 | `web.treadmill`, `web.nutrition` | Läufe / Essen | `id` |
+| `web.beschwerden`, `web.weglasstests` | Beschwerden / Weglass-Tests der Geräteperson | `id` |
 | `web.training` | Plan und Einheiten | `main` |
 | `web.kv` | jeder andere `vc.*`-Schlüssel | Schlüssel → `{v: wert}` |
 
