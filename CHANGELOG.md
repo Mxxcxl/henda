@@ -6,6 +6,10 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+### Beschwerden ohne Anrufknopf (iPhone 0.6.8, Web 1.11.2)
+
+- Der Knopf „112 anrufen“ ist entfernt. Der Warnhinweis bleibt als Text.
+
 ### Allergen-Angaben im Essensplan korrigiert (iPhone 0.6.7, Web 1.11.1)
 
 - Bei acht Gerichten fehlten Allergene, sie konnten deshalb trotz Allergie im Plan stehen. Ergänzt: Nüsse bei Chiapudding und Buchweizen-Porridge; Gluten bei Chili sin Carne, Thunfischsalat, Möhren-Linsen-Suppe, Rind mit Brokkoli, Tofu mit Erdnusssoße und Tempeh-Bowl; dazu Sellerie bei der Möhren-Linsen-Suppe und Sesam bei der Tempeh-Bowl.

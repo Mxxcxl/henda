@@ -19,7 +19,6 @@ const today = () => B.dayKey(Date.now());
 const TR = B.TRIGGERS;
 const LEVEL = Object.fromEntries(DATA.levels.map((l) => [l.value, l.label]));
 const SLOT = Object.fromEntries(DATA.slots.map((s) => [s.key, s]));
-const TEL = '<a class="btn danger block" href="tel:112">112 anrufen</a>';
 const labelOf = (c) => B.kindInfo(c.kind, c.label).label;
 const clock = (ms) => new Date(ms).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
 const shortDate = (key) => new Date(B.at(key, 720)).toLocaleDateString('de-DE', { day: 'numeric', month: 'short' });
@@ -59,7 +58,7 @@ const draftFor = (kind, label = null) => ({ id: null, kind, label, level: 2, dat
 function warning(kind) {
   const w = DATA.warnings[B.kindInfo(kind).warn];
   if (!w) return '';
-  return `<div class="banner ${w.emergency ? 'err' : 'warn'} bs-warn" role="note"><b>${esc(w.title)}</b><p>${esc(w.text)}</p>${w.emergency ? TEL : ''}</div>`;
+  return `<div class="banner ${w.emergency ? 'err' : 'warn'} bs-warn" role="note"><b>${esc(w.title)}</b><p>${esc(w.text)}</p></div>`;
 }
 
 function pickCard(d) {
