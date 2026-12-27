@@ -61,6 +61,9 @@ Die Oberfläche folgt jetzt der iPhone-App: **Heute · Schlaf · Essen · Körpe
 Live-Puls und Coach findest du unter **Mehr**, weitere Bereiche wie Training und Wetter
 unter **Mehr → Weitere Bereiche**. Das Profil wechselst du über den Kreis oben links.
 
+Unter **Essen → Beschwerden** trägst du ein, was dir nicht bekommt. Henda zeigt, was du an dem Tag, gestern und
+vorgestern gegessen hast, und vergleicht ab drei Einträgen Tage mit und ohne Beschwerde.
+
 Unter **Essen → Kalender** stehen Wochenplan, Gerichtetausch und Einkaufsliste.
 Alle Gerichte verwenden echte Fotos, die auch offline verfügbar sind. Der Mahlzeitenrhythmus
 und getauschte Gerichte werden je Profil lokal gespeichert.

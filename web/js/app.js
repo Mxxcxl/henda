@@ -24,6 +24,7 @@ import * as KK from './koerperkarte.js';
 import { interpretDNA } from './health.js';
 import * as PR from './profiles.js';
 import * as HK from './herkunft.js';
+import * as BV from './beschwerdenview.js';
 import { renderForProfile } from './profile-scope.js';
 
 // ---------- Hilfen ----------
@@ -1073,9 +1074,10 @@ const VIEWS = {
   essensplan: Native.week,
   ki: V5.viewKI,
   herkunft: HK.viewHerkunft,
+  beschwerden: BV.view,
 };
 const TAB_IDS = TABS.map((t) => t[0]);
-const PARENT = { ...PF.PARENTS, ...V5.PARENTS, ...HK.PARENTS, ...KK.PARENTS, atmen: 'stress', laufband: 'live', trends: 'heute', bericht: 'heute', training: 'koerper', player: 'koerper', kraft: 'koerper', ernaehrung: 'koerper', wetter: 'koerper', erfolge: 'koerper', schlafdetail: 'schlaf', schlafplan: 'schlaf', essen: 'ernaehrung', essensplan: 'ernaehrung', live: 'mehr', coach: 'mehr', stress: 'mehr', erholung: 'heute', 'apple-health':'mehr', heart:'koerper', documents:'koerper', 'dna-report':'koerper', 'dna-plan':'koerper' };
+const PARENT = { ...PF.PARENTS, ...V5.PARENTS, ...HK.PARENTS, ...KK.PARENTS, atmen: 'stress', laufband: 'live', trends: 'heute', bericht: 'heute', training: 'koerper', player: 'koerper', kraft: 'koerper', ernaehrung: 'koerper', beschwerden: 'ernaehrung', wetter: 'koerper', erfolge: 'koerper', schlafdetail: 'schlaf', schlafplan: 'schlaf', essen: 'ernaehrung', essensplan: 'ernaehrung', live: 'mehr', coach: 'mehr', stress: 'mehr', erholung: 'heute', 'apple-health':'mehr', heart:'koerper', documents:'koerper', 'dna-report':'koerper', 'dna-plan':'koerper' };
 const TAB_LABEL = { ...Object.fromEntries(TABS.map((t) => [t[0], t[1]])), labor: 'Laborwerte', profil: 'Profile' };
 
 /** Feld im Hauptbereich, in dem gerade getippt wird (Text, Zahl, Auswahl), sonst null. */
@@ -1488,6 +1490,7 @@ const actions = {
   ...V5.actions,
   ...HK.actions,
   ...KK.actions,
+  ...BV.actions,
   ...Native.actions,
 };
 
@@ -1720,6 +1723,8 @@ function init() {
   });
   Native.setup({ settings: () => S.settings, profile, render, go, analyze, parent: () => S.prevView || PARENT[S.view] || 'heute' });
   Native.bind();
+  BV.setup({ render, go, days: () => (PR.active(localStorage).isThisDevice ? Hx.context(S.settings, profile()).days : {}), planned: Native.plannedFor });
+  BV.bind();
   SU.setup({ render: renderSoon, onData: reloadFromStorage, clientId: googleClientId });
   bind();
   PV.bind();

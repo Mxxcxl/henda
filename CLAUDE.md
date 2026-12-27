@@ -37,4 +37,8 @@ Gesundheits-App (WHOOP-/Bevel-ähnlich) in zwei Teilen. Sprache: Deutsch, ehrlic
 - Körperfigur: Betrachter `web/js/koerper3d.js` (Web und iPhone gleich), Daten `Core/Body/BodyMap.swift`, `BodyScan.swift`.
 - Coach: Gemini/Claude/Offline – App `Core/Coach/`, Web `web/js/coach.js`.
 - Neue 0.4-Seiten Web: Logik `web/js/plus.js`, Ansichten `web/js/plusview.js`.
+- Beschwerden-Tagebuch: Daten nur in `web/js/beschwerden-daten.js` ändern, dann `node Tools/beschwerden.mjs` (erzeugt
+  `Core/Nutrition/ComplaintData.swift`). Rechnung doppelt in `web/js/beschwerden.js` und `Core/Nutrition/Complaints.swift`;
+  nach Änderungen `node Tools/beschwerden-pruefstein.mjs`, beide Selbsttests prüfen dieselben Fälle. Ansichten
+  `web/js/beschwerdenview.js`, `App/UI/Food/ComplaintsView.swift`. Persönliche Beschwerden nie ins Repo.
 - Doku für Nutzer: `README.md`, `SETUP.md` (Xcode), `SIDELOADING.md`, `WEBAPP.md`, `CHANGELOG.md`.

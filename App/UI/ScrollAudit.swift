@@ -7,7 +7,7 @@ import SwiftUI
 enum ScrollAudit {
     static let routes = ["heute", "nacht", "nacht#woche", "nacht#monat", "essen", "essensplan", "koerper", "mehr", "figur", "figur?ansicht=muskeln", "figur?ansicht=aufbau",
                          "verlauf/restinghr", "verlauf/sleep", "verlauf/weight", "labor", "labor/ldl", "trends", "schlaf", "schlafnacht", "schlafplan", "henda-alter", "herz", "training",
-                         "stress", "wetter", "herkunft", "dna-uebersicht", "gene", "rueckblick", "arztbericht", "messungen", "dokumente", "profile", "erfolge", "ernaehrung"]
+                         "stress", "wetter", "herkunft", "dna-uebersicht", "gene", "rueckblick", "arztbericht", "messungen", "dokumente", "profile", "erfolge", "ernaehrung", "beschwerden"]
 
     static func runIfRequested(_ model: AppModel) {
         guard ProcessInfo.processInfo.arguments.contains("-hendaAudit") else { return }

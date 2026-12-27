@@ -160,6 +160,7 @@ extension AppModel {
         if !allergies.isEmpty { medical.append(DoctorReportVital(label: "Allergien/Unverträglichkeiten", value: allergies)) }
         if !p.goals.isEmpty { medical.append(DoctorReportVital(label: "Ziele", value: p.goals.map(\.label).joined(separator: ", "))) }
         if !p.notes.isEmpty { medical.append(DoctorReportVital(label: "Profil-Notizen", value: p.notes)) }
+        medical += complaintReportRows
 
         let genes = dnaFindings.filter { $0.flag == .attention || (reportGeneRS.contains($0.variant.rs) && $0.flag != .unknown) }
 
@@ -239,7 +240,7 @@ struct DoctorReportView: View {
                 }
 
                 if !report.medical.isEmpty {
-                    SectionCard("Diagnosen, Medikamente, Allergien") {
+                    SectionCard("Diagnosen, Medikamente, Allergien, Beschwerden") {
                         rows(report.medical)
                     }
                 }
@@ -356,7 +357,7 @@ struct DoctorReportView: View {
     }
 
     private func rows(_ items: [DoctorReportVital]) -> some View {
-        VStack(spacing: 8) {
+        VStack(alignment: .leading, spacing: 8) {
             ForEach(items) { item in
                 VStack(alignment: .leading, spacing: 6) {
                     Text(item.label)
@@ -452,7 +453,7 @@ enum DoctorReportPDF {
             html += "<ol>" + report.questions.map { "<li>\(e($0))</li>" }.joined() + "</ol>"
         }
         if !report.medical.isEmpty {
-            html += "<h2>Diagnosen, Medikamente, Allergien</h2><table>"
+            html += "<h2>Diagnosen, Medikamente, Allergien, Beschwerden</h2><table>"
             html += report.medical.map { "<tr><td>\(e($0.label))</td><td style=\"white-space: pre-wrap\">\(e($0.value))</td></tr>" }.joined()
             html += "</table>"
         }

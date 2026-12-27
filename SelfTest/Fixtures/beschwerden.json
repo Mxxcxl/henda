@@ -1,0 +1,6281 @@
+{
+ "hinweis": "Erzeugt mit node Tools/beschwerden-pruefstein.mjs. Nur erfundene Daten.",
+ "texts": [
+  {
+   "text": "Käsebrot",
+   "triggers": [
+    "milk",
+    "gluten"
+   ]
+  },
+  {
+   "text": "Laktosefreie Milch",
+   "triggers": []
+  },
+  {
+   "text": "Hafermilch-Latte",
+   "triggers": [
+    "milk",
+    "caffeine"
+   ]
+  },
+  {
+   "text": "Obstplatte",
+   "triggers": []
+  },
+  {
+   "text": "Tortellini mit Pesto",
+   "triggers": [
+    "milk",
+    "gluten",
+    "nuts"
+   ]
+  },
+  {
+   "text": "Döner mit Knoblauchsoße, Cola",
+   "triggers": [
+    "gluten",
+    "onion",
+    "caffeine",
+    "sugar",
+    "fatty",
+    "redmeat",
+    "fizzy"
+   ]
+  },
+  {
+   "text": "Alkoholfreies Bier",
+   "triggers": [
+    "gluten",
+    "fizzy"
+   ]
+  },
+  {
+   "text": "Entkoffeinierter Kaffee",
+   "triggers": []
+  },
+  {
+   "text": "Espresso",
+   "triggers": [
+    "caffeine"
+   ]
+  },
+  {
+   "text": "Glutenfreie Pasta",
+   "triggers": []
+  },
+  {
+   "text": "Rotwein",
+   "triggers": [
+    "alcohol",
+    "aged"
+   ]
+  },
+  {
+   "text": "Erdnussbutter",
+   "triggers": [
+    "peanut"
+   ]
+  },
+  {
+   "text": "Lachs mit Brokkoli",
+   "triggers": [
+    "fish",
+    "cabbage"
+   ]
+  },
+  {
+   "text": "Garnelen-Curry",
+   "triggers": [
+    "shellfish"
+   ]
+  },
+  {
+   "text": "Linsensuppe",
+   "triggers": [
+    "legumes"
+   ]
+  },
+  {
+   "text": "Eis",
+   "triggers": [
+    "milk",
+    "sugar"
+   ]
+  },
+  {
+   "text": "Reis",
+   "triggers": []
+  },
+  {
+   "text": "Weißkohl",
+   "triggers": [
+    "cabbage"
+   ]
+  },
+  {
+   "text": "Currywurst mit Pommes",
+   "triggers": [
+    "fatty",
+    "processed"
+   ]
+  },
+  {
+   "text": "Mineralwasser mit Kohlensäure",
+   "triggers": [
+    "fizzy"
+   ]
+  },
+  {
+   "text": "Champignonpfanne",
+   "triggers": [
+    "mushroom"
+   ]
+  },
+  {
+   "text": "Orangensaft",
+   "triggers": [
+    "citrus"
+   ]
+  },
+  {
+   "text": "Kokosmilch",
+   "triggers": []
+  },
+  {
+   "text": "Zuckerfreies Kaugummi",
+   "triggers": [
+    "sweetener"
+   ]
+  },
+  {
+   "text": "Apfel",
+   "triggers": [
+    "fructose"
+   ]
+  },
+  {
+   "text": "",
+   "triggers": []
+  }
+ ],
+ "recipes": [
+  {
+   "name": "Haferbrei mit Beeren und Walnüssen",
+   "triggers": [
+    "milk",
+    "nuts"
+   ]
+  },
+  {
+   "name": "Overnight Oats mit Skyr und Apfel",
+   "triggers": [
+    "milk",
+    "fructose"
+   ]
+  },
+  {
+   "name": "Vollkornbrot mit Rührei und Avocado",
+   "triggers": [
+    "gluten",
+    "egg",
+    "tomato"
+   ]
+  },
+  {
+   "name": "Kräuterquark mit Leinöl, Gurke und Vollkornbrot",
+   "triggers": [
+    "milk",
+    "gluten"
+   ]
+  },
+  {
+   "name": "Naturjoghurt mit Nüssen und Leinsamen",
+   "triggers": [
+    "milk",
+    "nuts",
+    "fructose"
+   ]
+  },
+  {
+   "name": "Vollkornbrot mit Räucherlachs und Frischkäse",
+   "triggers": [
+    "milk",
+    "gluten",
+    "fish",
+    "aged"
+   ]
+  },
+  {
+   "name": "Rührtofu mit Spinat auf Vollkornbrot",
+   "triggers": [
+    "gluten",
+    "soy"
+   ]
+  },
+  {
+   "name": "Chiapudding mit Sojadrink und Mango",
+   "triggers": [
+    "nuts",
+    "soy",
+    "fructose"
+   ]
+  },
+  {
+   "name": "Gemüse-Omelett mit Feta",
+   "triggers": [
+    "milk",
+    "egg",
+    "onion"
+   ]
+  },
+  {
+   "name": "Buchweizen-Porridge mit Birne und Zimt",
+   "triggers": [
+    "nuts",
+    "soy",
+    "fructose"
+   ]
+  },
+  {
+   "name": "Vollkornbrot mit Hüttenkäse, Tomate und Kresse",
+   "triggers": [
+    "milk",
+    "gluten",
+    "tomato"
+   ]
+  },
+  {
+   "name": "Grüne Smoothie-Bowl mit Haferflocken",
+   "triggers": [
+    "soy",
+    "fructose"
+   ]
+  },
+  {
+   "name": "Bircher-Müsli mit Apfel und Mandeln",
+   "triggers": [
+    "milk",
+    "gluten",
+    "nuts",
+    "citrus",
+    "fructose"
+   ]
+  },
+  {
+   "name": "Spiegelei auf Spinat mit Vollkorntoast",
+   "triggers": [
+    "gluten",
+    "egg",
+    "onion"
+   ]
+  },
+  {
+   "name": "Haferflocken-Pfannkuchen mit Quark und Beeren",
+   "triggers": [
+    "milk",
+    "gluten",
+    "egg"
+   ]
+  },
+  {
+   "name": "Vollkornbrot mit Hummus und Paprika",
+   "triggers": [
+    "gluten",
+    "onion",
+    "legumes"
+   ]
+  },
+  {
+   "name": "Rote-Linsen-Dal mit Naturreis",
+   "triggers": [
+    "onion",
+    "legumes",
+    "tomato"
+   ]
+  },
+  {
+   "name": "Ofenlachs mit Brokkoli und Kartoffeln",
+   "triggers": [
+    "fish",
+    "cabbage",
+    "citrus"
+   ]
+  },
+  {
+   "name": "Hähnchen-Quinoa-Bowl mit Gemüse",
+   "triggers": [
+    "legumes",
+    "tomato",
+    "citrus"
+   ]
+  },
+  {
+   "name": "Chili sin Carne mit Kidneybohnen",
+   "triggers": [
+    "gluten",
+    "onion",
+    "legumes",
+    "tomato",
+    "spicy"
+   ]
+  },
+  {
+   "name": "Vollkornnudeln mit Linsen-Bolognese",
+   "triggers": [
+    "gluten",
+    "onion",
+    "legumes",
+    "tomato",
+    "redmeat"
+   ]
+  },
+  {
+   "name": "Kichererbsen-Spinat-Curry mit Reis",
+   "triggers": [
+    "legumes",
+    "tomato",
+    "sweetener",
+    "spicy"
+   ]
+  },
+  {
+   "name": "Putenpfanne mit Paprika und Vollkornreis",
+   "triggers": [
+    "onion"
+   ]
+  },
+  {
+   "name": "Gebratene Forelle mit Kartoffelsalat (Essig-Öl)",
+   "triggers": [
+    "fish"
+   ]
+  },
+  {
+   "name": "Minestrone mit weißen Bohnen",
+   "triggers": [
+    "gluten",
+    "legumes",
+    "tomato"
+   ]
+  },
+  {
+   "name": "Rinderstreifen mit Brokkoli und Reis",
+   "triggers": [
+    "soy",
+    "onion",
+    "cabbage",
+    "aged",
+    "redmeat"
+   ]
+  },
+  {
+   "name": "Tofu-Gemüse-Wok mit Vollkornnudeln",
+   "triggers": [
+    "gluten",
+    "soy",
+    "cabbage",
+    "aged"
+   ]
+  },
+  {
+   "name": "Bulgursalat mit Kichererbsen und Feta",
+   "triggers": [
+    "milk",
+    "gluten",
+    "legumes",
+    "tomato",
+    "citrus"
+   ]
+  },
+  {
+   "name": "Ofenkartoffeln mit Kräuterquark und Gurkensalat",
+   "triggers": [
+    "milk"
+   ]
+  },
+  {
+   "name": "Hering mit Pellkartoffeln und Dill-Joghurt",
+   "triggers": [
+    "milk",
+    "fish",
+    "onion",
+    "legumes",
+    "aged"
+   ]
+  },
+  {
+   "name": "Gefüllte Paprika mit Hirse und Feta",
+   "triggers": [
+    "milk",
+    "tomato"
+   ]
+  },
+  {
+   "name": "Hähnchen-Gemüse-Curry mit Basmati",
+   "triggers": [
+    "legumes",
+    "cabbage",
+    "sweetener",
+    "spicy"
+   ]
+  },
+  {
+   "name": "Linsensalat mit Rucola, Walnüssen und Apfel",
+   "triggers": [
+    "nuts",
+    "onion",
+    "legumes",
+    "fructose"
+   ]
+  },
+  {
+   "name": "Vollkorn-Wrap mit Hähnchen und Salat",
+   "triggers": [
+    "milk",
+    "gluten",
+    "tomato"
+   ]
+  },
+  {
+   "name": "Kabeljau in Senfsoße mit Kartoffeln und Erbsen",
+   "triggers": [
+    "milk",
+    "fish",
+    "legumes"
+   ]
+  },
+  {
+   "name": "Vollkorn-Spaghetti mit Spinat, Knoblauch und Parmesan",
+   "triggers": [
+    "milk",
+    "gluten",
+    "onion",
+    "citrus",
+    "aged"
+   ]
+  },
+  {
+   "name": "Graupen-Gemüse-Eintopf",
+   "triggers": [
+    "gluten",
+    "onion"
+   ]
+  },
+  {
+   "name": "Salat mit Thunfisch, Ei und Bohnen",
+   "triggers": [
+    "gluten",
+    "egg",
+    "fish",
+    "legumes",
+    "tomato",
+    "aged"
+   ]
+  },
+  {
+   "name": "Ofen-Hähnchen mit Süßkartoffel und grünen Bohnen",
+   "triggers": [
+    "legumes"
+   ]
+  },
+  {
+   "name": "Shakshuka mit Bohnen und Vollkornbrot",
+   "triggers": [
+    "gluten",
+    "egg",
+    "onion",
+    "legumes",
+    "tomato"
+   ]
+  },
+  {
+   "name": "Gerstotto mit Pilzen und Parmesan",
+   "triggers": [
+    "milk",
+    "gluten",
+    "onion",
+    "aged",
+    "mushroom"
+   ]
+  },
+  {
+   "name": "Vollkornnudeln mit Lachs und Spinat",
+   "triggers": [
+    "milk",
+    "gluten",
+    "fish",
+    "onion",
+    "citrus"
+   ]
+  },
+  {
+   "name": "Hühnersuppe mit Gemüse und Vollkornnudeln",
+   "triggers": [
+    "gluten",
+    "onion"
+   ]
+  },
+  {
+   "name": "Ofen-Falafel-Bowl mit Joghurt-Dip",
+   "triggers": [
+    "milk",
+    "legumes",
+    "cabbage",
+    "tomato"
+   ]
+  },
+  {
+   "name": "Mageres Rinderhack mit Zucchininudeln und Tomate",
+   "triggers": [
+    "milk",
+    "onion",
+    "tomato",
+    "aged",
+    "redmeat"
+   ]
+  },
+  {
+   "name": "Schweinefilet mit Rotkohl und Kartoffeln",
+   "triggers": [
+    "cabbage",
+    "fructose",
+    "redmeat"
+   ]
+  },
+  {
+   "name": "Tofu mit Erdnusssoße, Brokkoli und Reis",
+   "triggers": [
+    "peanut",
+    "soy",
+    "cabbage",
+    "citrus",
+    "aged"
+   ]
+  },
+  {
+   "name": "Geräucherte Makrele auf Rote-Bete-Salat mit Vollkornbrot",
+   "triggers": [
+    "gluten",
+    "fish",
+    "fructose",
+    "aged"
+   ]
+  },
+  {
+   "name": "Bratkartoffel-Gemüsepfanne mit Spiegelei",
+   "triggers": [
+    "egg",
+    "onion"
+   ]
+  },
+  {
+   "name": "Putenschnitzel mit Ratatouille und Hirse",
+   "triggers": [
+    "tomato"
+   ]
+  },
+  {
+   "name": "Quinoa-Salat mit schwarzen Bohnen, Mais und Avocado",
+   "triggers": [
+    "legumes",
+    "citrus"
+   ]
+  },
+  {
+   "name": "Linseneintopf mit Möhren (ohne Wurst)",
+   "triggers": [
+    "onion",
+    "legumes",
+    "processed"
+   ]
+  },
+  {
+   "name": "Garnelen-Gemüse-Pfanne mit Vollkornreis",
+   "triggers": [
+    "shellfish",
+    "onion",
+    "spicy"
+   ]
+  },
+  {
+   "name": "Blumenkohl-Kichererbsen-Curry",
+   "triggers": [
+    "legumes",
+    "cabbage",
+    "tomato",
+    "sweetener"
+   ]
+  },
+  {
+   "name": "Seelachs mit Gemüsereis",
+   "triggers": [
+    "fish",
+    "legumes",
+    "citrus"
+   ]
+  },
+  {
+   "name": "Kartoffel-Gemüse-Auflauf mit wenig Käse",
+   "triggers": [
+    "milk",
+    "egg",
+    "cabbage",
+    "aged"
+   ]
+  },
+  {
+   "name": "Hähnchensalat mit Joghurtdressing und Vollkornbrot",
+   "triggers": [
+    "milk",
+    "gluten",
+    "tomato"
+   ]
+  },
+  {
+   "name": "Tempeh-Gemüse-Bowl mit Hirse",
+   "triggers": [
+    "soy",
+    "cabbage",
+    "aged"
+   ]
+  },
+  {
+   "name": "Kräuter-Omelett mit großem Salat",
+   "triggers": [
+    "egg",
+    "tomato"
+   ]
+  },
+  {
+   "name": "Möhren-Linsen-Suppe mit Ingwer",
+   "triggers": [
+    "gluten",
+    "legumes",
+    "sweetener"
+   ]
+  },
+  {
+   "name": "Sardinen in Tomate mit Vollkornbrot und Salat",
+   "triggers": [
+    "gluten",
+    "fish",
+    "onion",
+    "tomato",
+    "citrus",
+    "aged"
+   ]
+  },
+  {
+   "name": "Apfel mit einer Handvoll Mandeln",
+   "triggers": [
+    "nuts",
+    "fructose"
+   ]
+  },
+  {
+   "name": "Skyr mit Beeren",
+   "triggers": [
+    "milk"
+   ]
+  },
+  {
+   "name": "Gemüsesticks mit Hummus",
+   "triggers": [
+    "onion",
+    "legumes"
+   ]
+  },
+  {
+   "name": "Walnüsse und zwei Stück Zartbitterschokolade (85 %)",
+   "triggers": [
+    "nuts",
+    "chocolate",
+    "sugar"
+   ]
+  },
+  {
+   "name": "Zwei gekochte Eier mit Tomate",
+   "triggers": [
+    "egg",
+    "tomato"
+   ]
+  },
+  {
+   "name": "Kefir mit Leinsamen",
+   "triggers": [
+    "milk"
+   ]
+  },
+  {
+   "name": "Edamame mit etwas Meersalz",
+   "triggers": [
+    "soy",
+    "legumes"
+   ]
+  },
+  {
+   "name": "Vollkorn-Knäckebrot mit Frischkäse und Radieschen",
+   "triggers": [
+    "milk",
+    "gluten",
+    "sweetener"
+   ]
+  },
+  {
+   "name": "Banane mit Erdnussmus",
+   "triggers": [
+    "peanut"
+   ]
+  },
+  {
+   "name": "Hüttenkäse mit Gurke und Pfeffer",
+   "triggers": [
+    "milk"
+   ]
+  }
+ ],
+ "fisher": [
+  {
+   "v": [
+    8,
+    0,
+    11,
+    19
+   ],
+   "p": 0.001546
+  },
+  {
+   "v": [
+    3,
+    1,
+    2,
+    9
+   ],
+   "p": 0.076923
+  },
+  {
+   "v": [
+    0,
+    4,
+    5,
+    5
+   ],
+   "p": 1
+  }
+ ],
+ "scenarios": [
+  {
+   "name": "Milch macht Blähbauch",
+   "now": [
+    "2026-12-13",
+    1200
+   ],
+   "food": [
+    {
+     "day": "2026-11-02",
+     "minute": 480,
+     "name": "Haferflocken mit Banane",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-02",
+     "minute": 780,
+     "name": "Kartoffeln mit Quark",
+     "kcal": 950,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-02",
+     "minute": 1140,
+     "name": "Brot mit Schinken",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-03",
+     "minute": 480,
+     "name": "Vollkornbrot mit Käse",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-03",
+     "minute": 780,
+     "name": "Lachs mit Brokkoli",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-03",
+     "minute": 1140,
+     "name": "Chili con Carne",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-04",
+     "minute": 480,
+     "name": "Reiswaffeln mit Avocado",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-04",
+     "minute": 780,
+     "name": "Spaghetti Bolognese",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-04",
+     "minute": 1140,
+     "name": "Käsespätzle",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-05",
+     "minute": 480,
+     "name": "Rührei mit Brot",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-05",
+     "minute": 780,
+     "name": "Hähnchen mit Reis",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-05",
+     "minute": 1140,
+     "name": "Chili con Carne",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-06",
+     "minute": 480,
+     "name": "Reiswaffeln mit Avocado",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-06",
+     "minute": 1140,
+     "name": "Gemüsepfanne mit Reis",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-07",
+     "minute": 480,
+     "name": "Reiswaffeln mit Avocado",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-07",
+     "minute": 780,
+     "name": "Lachs mit Brokkoli",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-07",
+     "minute": 1140,
+     "name": "Tomatensuppe",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-08",
+     "minute": 480,
+     "name": "Reiswaffeln mit Avocado",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-08",
+     "minute": 780,
+     "name": "Kartoffeln mit Quark",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-08",
+     "minute": 1140,
+     "name": "Käsespätzle",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-08",
+     "minute": 1290,
+     "name": "Chips",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-09",
+     "minute": 480,
+     "name": "Haferflocken mit Banane",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-09",
+     "minute": 780,
+     "name": "Spaghetti Bolognese",
+     "kcal": 950,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-09",
+     "minute": 1140,
+     "name": "Käsespätzle",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-10",
+     "minute": 480,
+     "name": "Reiswaffeln mit Avocado",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-10",
+     "minute": 780,
+     "name": "Pizza Margherita",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-10",
+     "minute": 1140,
+     "name": "Chili con Carne",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-11",
+     "minute": 480,
+     "name": "Vollkornbrot mit Käse",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-11",
+     "minute": 780,
+     "name": "Pizza Margherita",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-11",
+     "minute": 1140,
+     "name": "Tomatensuppe",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-12",
+     "minute": 480,
+     "name": "Haferflocken mit Banane",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-12",
+     "minute": 780,
+     "name": "Linsensuppe",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-12",
+     "minute": 1140,
+     "name": "Käsespätzle",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-13",
+     "minute": 480,
+     "name": "Reiswaffeln mit Avocado",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-13",
+     "minute": 780,
+     "name": "Pizza Margherita",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-13",
+     "minute": 1140,
+     "name": "Gemüsepfanne mit Reis",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-14",
+     "minute": 480,
+     "name": "Müsli mit Joghurt",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-14",
+     "minute": 780,
+     "name": "Spaghetti Bolognese",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-14",
+     "minute": 1140,
+     "name": "Tomatensuppe",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-15",
+     "minute": 480,
+     "name": "Müsli mit Joghurt",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-15",
+     "minute": 1140,
+     "name": "Tomatensuppe",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-16",
+     "minute": 480,
+     "name": "Rührei mit Brot",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-16",
+     "minute": 780,
+     "name": "Kartoffeln mit Quark",
+     "kcal": 950,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-16",
+     "minute": 1140,
+     "name": "Käsespätzle",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-17",
+     "minute": 480,
+     "name": "Vollkornbrot mit Käse",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-17",
+     "minute": 780,
+     "name": "Spaghetti Bolognese",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-17",
+     "minute": 1140,
+     "name": "Käsespätzle",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-18",
+     "minute": 480,
+     "name": "Reiswaffeln mit Avocado",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-18",
+     "minute": 780,
+     "name": "Hähnchen mit Reis",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-18",
+     "minute": 1140,
+     "name": "Käsespätzle",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-19",
+     "minute": 480,
+     "name": "Haferflocken mit Banane",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-19",
+     "minute": 780,
+     "name": "Kartoffeln mit Quark",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-19",
+     "minute": 1140,
+     "name": "Brot mit Schinken",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-19",
+     "minute": 1290,
+     "name": "Chips",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-20",
+     "minute": 480,
+     "name": "Müsli mit Joghurt",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-20",
+     "minute": 780,
+     "name": "Hähnchen mit Reis",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-20",
+     "minute": 1140,
+     "name": "Wraps mit Pute",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-21",
+     "minute": 480,
+     "name": "Reiswaffeln mit Avocado",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-21",
+     "minute": 780,
+     "name": "Kartoffeln mit Quark",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-21",
+     "minute": 1140,
+     "name": "Chili con Carne",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-22",
+     "minute": 480,
+     "name": "Haferflocken mit Banane",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-22",
+     "minute": 780,
+     "name": "Hähnchen mit Reis",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-22",
+     "minute": 1140,
+     "name": "Tomatensuppe",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-23",
+     "minute": 480,
+     "name": "Rührei mit Brot",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-23",
+     "minute": 780,
+     "name": "Linsensuppe",
+     "kcal": 950,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-23",
+     "minute": 1140,
+     "name": "Chili con Carne",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-24",
+     "minute": 480,
+     "name": "Reiswaffeln mit Avocado",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-24",
+     "minute": 1140,
+     "name": "Käsespätzle",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-25",
+     "minute": 480,
+     "name": "Haferflocken mit Banane",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-25",
+     "minute": 780,
+     "name": "Linsensuppe",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-25",
+     "minute": 1140,
+     "name": "Gemüsepfanne mit Reis",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-26",
+     "minute": 480,
+     "name": "Rührei mit Brot",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-26",
+     "minute": 780,
+     "name": "Kartoffeln mit Quark",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-26",
+     "minute": 1140,
+     "name": "Gemüsepfanne mit Reis",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-27",
+     "minute": 480,
+     "name": "Reiswaffeln mit Avocado",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-27",
+     "minute": 780,
+     "name": "Pizza Margherita",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-27",
+     "minute": 1140,
+     "name": "Chili con Carne",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-28",
+     "minute": 480,
+     "name": "Müsli mit Joghurt",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-28",
+     "minute": 780,
+     "name": "Hähnchen mit Reis",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-28",
+     "minute": 1140,
+     "name": "Chili con Carne",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-29",
+     "minute": 480,
+     "name": "Haferflocken mit Banane",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-29",
+     "minute": 780,
+     "name": "Hähnchen mit Reis",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-29",
+     "minute": 1140,
+     "name": "Wraps mit Pute",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-30",
+     "minute": 480,
+     "name": "Rührei mit Brot",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-30",
+     "minute": 780,
+     "name": "Kartoffeln mit Quark",
+     "kcal": 950,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-30",
+     "minute": 1140,
+     "name": "Gemüsepfanne mit Reis",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-30",
+     "minute": 1290,
+     "name": "Chips",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-12-01",
+     "minute": 480,
+     "name": "Reiswaffeln mit Avocado",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-12-01",
+     "minute": 780,
+     "name": "Kartoffeln mit Quark",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-12-01",
+     "minute": 1140,
+     "name": "Chili con Carne",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-12-02",
+     "minute": 480,
+     "name": "Reiswaffeln mit Avocado",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-12-02",
+     "minute": 780,
+     "name": "Linsensuppe",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-12-02",
+     "minute": 1140,
+     "name": "Brot mit Schinken",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-12-03",
+     "minute": 480,
+     "name": "Reiswaffeln mit Avocado",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-12-03",
+     "minute": 1140,
+     "name": "Käsespätzle",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-12-04",
+     "minute": 480,
+     "name": "Rührei mit Brot",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-12-04",
+     "minute": 780,
+     "name": "Linsensuppe",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-12-04",
+     "minute": 1140,
+     "name": "Chili con Carne",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-12-05",
+     "minute": 480,
+     "name": "Haferflocken mit Banane",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-12-05",
+     "minute": 780,
+     "name": "Spaghetti Bolognese",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-12-05",
+     "minute": 1140,
+     "name": "Wraps mit Pute",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-12-06",
+     "minute": 480,
+     "name": "Rührei mit Brot",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-12-06",
+     "minute": 780,
+     "name": "Kartoffeln mit Quark",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-12-06",
+     "minute": 1140,
+     "name": "Wraps mit Pute",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-12-07",
+     "minute": 480,
+     "name": "Müsli mit Joghurt",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-12-07",
+     "minute": 780,
+     "name": "Pizza Margherita",
+     "kcal": 950,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-12-07",
+     "minute": 1140,
+     "name": "Chili con Carne",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-12-08",
+     "minute": 480,
+     "name": "Haferflocken mit Banane",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-12-08",
+     "minute": 780,
+     "name": "Linsensuppe",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-12-08",
+     "minute": 1140,
+     "name": "Gemüsepfanne mit Reis",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-12-09",
+     "minute": 480,
+     "name": "Müsli mit Joghurt",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-12-09",
+     "minute": 780,
+     "name": "Pizza Margherita",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-12-09",
+     "minute": 1140,
+     "name": "Tomatensuppe",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-12-10",
+     "minute": 480,
+     "name": "Haferflocken mit Banane",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-12-10",
+     "minute": 780,
+     "name": "Spaghetti Bolognese",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-12-10",
+     "minute": 1140,
+     "name": "Tomatensuppe",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-12-11",
+     "minute": 480,
+     "name": "Rührei mit Brot",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-12-11",
+     "minute": 780,
+     "name": "Spaghetti Bolognese",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-12-11",
+     "minute": 1140,
+     "name": "Brot mit Schinken",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-12-11",
+     "minute": 1290,
+     "name": "Chips",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-12-12",
+     "minute": 480,
+     "name": "Müsli mit Joghurt",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-12-12",
+     "minute": 1140,
+     "name": "Chili con Carne",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-12-13",
+     "minute": 480,
+     "name": "Reiswaffeln mit Avocado",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-12-13",
+     "minute": 780,
+     "name": "Lachs mit Brokkoli",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-12-13",
+     "minute": 1140,
+     "name": "Wraps mit Pute",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    }
+   ],
+   "complaints": [
+    {
+     "kind": "blaehung",
+     "day": "2026-11-02",
+     "minute": 960,
+     "level": 2,
+     "around": []
+    },
+    {
+     "kind": "blaehung",
+     "day": "2026-11-03",
+     "minute": 660,
+     "level": 2,
+     "around": []
+    },
+    {
+     "kind": "blaehung",
+     "day": "2026-11-08",
+     "minute": 960,
+     "level": 2,
+     "around": []
+    },
+    {
+     "kind": "kopf",
+     "day": "2026-11-10",
+     "minute": 1020,
+     "level": 1,
+     "around": [
+      "schlaf"
+     ]
+    },
+    {
+     "kind": "blaehung",
+     "day": "2026-11-11",
+     "minute": 960,
+     "level": 2,
+     "around": [
+      "stress"
+     ]
+    },
+    {
+     "kind": "blaehung",
+     "day": "2026-11-13",
+     "minute": 960,
+     "level": 2,
+     "around": [
+      "stress"
+     ]
+    },
+    {
+     "kind": "blaehung",
+     "day": "2026-11-14",
+     "minute": 660,
+     "level": 2,
+     "around": [
+      "stress"
+     ]
+    },
+    {
+     "kind": "blaehung",
+     "day": "2026-11-15",
+     "minute": 660,
+     "level": 2,
+     "around": [
+      "stress"
+     ]
+    },
+    {
+     "kind": "blaehung",
+     "day": "2026-11-16",
+     "minute": 960,
+     "level": 2,
+     "around": [
+      "stress"
+     ]
+    },
+    {
+     "kind": "blaehung",
+     "day": "2026-11-17",
+     "minute": 660,
+     "level": 2,
+     "around": []
+    },
+    {
+     "kind": "kopf",
+     "day": "2026-11-17",
+     "minute": 1020,
+     "level": 1,
+     "around": [
+      "schlaf"
+     ]
+    },
+    {
+     "kind": "blaehung",
+     "day": "2026-11-19",
+     "minute": 960,
+     "level": 2,
+     "around": [
+      "stress"
+     ]
+    },
+    {
+     "kind": "blaehung",
+     "day": "2026-11-21",
+     "minute": 960,
+     "level": 2,
+     "around": [
+      "stress"
+     ]
+    },
+    {
+     "kind": "blaehung",
+     "day": "2026-11-27",
+     "minute": 960,
+     "level": 2,
+     "around": [
+      "stress"
+     ]
+    },
+    {
+     "kind": "blaehung",
+     "day": "2026-11-28",
+     "minute": 660,
+     "level": 2,
+     "around": []
+    },
+    {
+     "kind": "blaehung",
+     "day": "2026-12-01",
+     "minute": 960,
+     "level": 2,
+     "around": [
+      "stress"
+     ]
+    },
+    {
+     "kind": "blaehung",
+     "day": "2026-12-06",
+     "minute": 960,
+     "level": 2,
+     "around": []
+    },
+    {
+     "kind": "blaehung",
+     "day": "2026-12-09",
+     "minute": 960,
+     "level": 2,
+     "around": [
+      "stress"
+     ]
+    },
+    {
+     "kind": "kopf",
+     "day": "2026-12-13",
+     "minute": 1020,
+     "level": 1,
+     "around": [
+      "schlaf"
+     ]
+    }
+   ],
+   "tests": [
+    {
+     "trigger": "milk",
+     "kind": "blaehung",
+     "start": "2026-12-01"
+    }
+   ],
+   "expected": {
+    "kinds": [
+     {
+      "kind": "blaehung",
+      "cases": 16,
+      "controls": 26,
+      "blind": 0,
+      "ready": true,
+      "needCases": 0,
+      "needControls": 0,
+      "rows": [
+       {
+        "key": "milk",
+        "a": 16,
+        "b": 0,
+        "c": 11,
+        "d": 15,
+        "p": 0.000078,
+        "q": 0.00094,
+        "delay": 3,
+        "verdict": "strong",
+        "foods": [
+         "Kartoffeln mit Quark:7",
+         "Müsli mit Joghurt:4",
+         "Pizza Margherita:4"
+        ],
+        "together": [
+         "gluten"
+        ],
+        "along": []
+       },
+       {
+        "key": "gluten",
+        "a": 13,
+        "b": 3,
+        "c": 17,
+        "d": 9,
+        "p": 0.227926,
+        "q": 0.998356,
+        "delay": 3,
+        "verdict": "unclear",
+        "foods": [
+         "Müsli mit Joghurt:4",
+         "Pizza Margherita:4",
+         "Käsespätzle:3"
+        ],
+        "together": [],
+        "along": []
+       },
+       {
+        "key": "fatty",
+        "a": 7,
+        "b": 9,
+        "c": 9,
+        "d": 17,
+        "p": 0.393588,
+        "q": 0.998356,
+        "delay": 3,
+        "verdict": "unclear",
+        "foods": [
+         "Pizza Margherita:4",
+         "Käsespätzle:3",
+         "Chips:1"
+        ],
+        "together": [],
+        "along": []
+       },
+       {
+        "key": "tomato",
+        "a": 7,
+        "b": 9,
+        "c": 9,
+        "d": 17,
+        "p": 0.393588,
+        "q": 0.998356,
+        "delay": 3,
+        "verdict": "unclear",
+        "foods": [
+         "Pizza Margherita:4",
+         "Tomatensuppe:3",
+         "Spaghetti Bolognese:1"
+        ],
+        "together": [],
+        "along": []
+       },
+       {
+        "key": "big",
+        "a": 2,
+        "b": 14,
+        "c": 4,
+        "d": 22,
+        "p": 0.755478,
+        "q": 0.998356,
+        "delay": 3,
+        "verdict": "unclear",
+        "foods": [
+         "Kartoffeln mit Quark:2"
+        ],
+        "together": [],
+        "along": []
+       },
+       {
+        "key": "aged",
+        "a": 1,
+        "b": 15,
+        "c": 3,
+        "d": 23,
+        "p": 0.866434,
+        "q": 0.998356,
+        "delay": 16,
+        "verdict": "unclear",
+        "foods": [
+         "Brot mit Schinken:1"
+        ],
+        "together": [],
+        "along": []
+       },
+       {
+        "key": "late",
+        "a": 1,
+        "b": 15,
+        "c": 3,
+        "d": 23,
+        "p": 0.866434,
+        "q": 0.998356,
+        "delay": 18.5,
+        "verdict": "unclear",
+        "foods": [
+         "Chips:1"
+        ],
+        "together": [],
+        "along": []
+       },
+       {
+        "key": "processed",
+        "a": 1,
+        "b": 15,
+        "c": 3,
+        "d": 23,
+        "p": 0.866434,
+        "q": 0.998356,
+        "delay": 16,
+        "verdict": "unclear",
+        "foods": [
+         "Brot mit Schinken:1"
+        ],
+        "together": [],
+        "along": []
+       },
+       {
+        "key": "cabbage",
+        "a": 0,
+        "b": 16,
+        "c": 2,
+        "d": 24,
+        "p": 1,
+        "q": 1,
+        "delay": null,
+        "verdict": "few",
+        "foods": [],
+        "together": [],
+        "along": []
+       },
+       {
+        "key": "fish",
+        "a": 0,
+        "b": 16,
+        "c": 2,
+        "d": 24,
+        "p": 1,
+        "q": 1,
+        "delay": null,
+        "verdict": "few",
+        "foods": [],
+        "together": [],
+        "along": []
+       },
+       {
+        "key": "egg",
+        "a": 2,
+        "b": 14,
+        "c": 6,
+        "d": 20,
+        "p": 0.897593,
+        "q": 0.998356,
+        "delay": 8,
+        "verdict": "ok",
+        "foods": [
+         "Rührei mit Brot:2"
+        ],
+        "together": [],
+        "along": []
+       },
+       {
+        "key": "spicy",
+        "a": 2,
+        "b": 14,
+        "c": 9,
+        "d": 17,
+        "p": 0.978341,
+        "q": 0.998356,
+        "delay": 18.5,
+        "verdict": "ok",
+        "foods": [
+         "Chili con Carne:2"
+        ],
+        "together": [],
+        "along": []
+       },
+       {
+        "key": "redmeat",
+        "a": 3,
+        "b": 13,
+        "c": 12,
+        "d": 14,
+        "p": 0.985707,
+        "q": 0.998356,
+        "delay": 21,
+        "verdict": "ok",
+        "foods": [
+         "Chili con Carne:2",
+         "Spaghetti Bolognese:1"
+        ],
+        "together": [],
+        "along": []
+       },
+       {
+        "key": "legumes",
+        "a": 2,
+        "b": 14,
+        "c": 13,
+        "d": 13,
+        "p": 0.998356,
+        "q": 0.998356,
+        "delay": 18.5,
+        "verdict": "ok",
+        "foods": [
+         "Chili con Carne:2"
+        ],
+        "together": [],
+        "along": []
+       }
+      ],
+      "foods": [],
+      "often": 9,
+      "around": [
+       "stress:10/16"
+      ]
+     },
+     {
+      "kind": "kopf",
+      "cases": 3,
+      "controls": 39,
+      "blind": 0,
+      "ready": true,
+      "needCases": 0,
+      "needControls": 0,
+      "rows": [
+       {
+        "key": "cabbage",
+        "a": 1,
+        "b": 2,
+        "c": 2,
+        "d": 37,
+        "p": 0.20392,
+        "q": 1,
+        "delay": 4,
+        "verdict": "unclear",
+        "foods": [
+         "Lachs mit Brokkoli:1"
+        ],
+        "together": [],
+        "along": []
+       },
+       {
+        "key": "fish",
+        "a": 1,
+        "b": 2,
+        "c": 2,
+        "d": 37,
+        "p": 0.20392,
+        "q": 1,
+        "delay": 4,
+        "verdict": "unclear",
+        "foods": [
+         "Lachs mit Brokkoli:1"
+        ],
+        "together": [],
+        "along": []
+       },
+       {
+        "key": "fatty",
+        "a": 2,
+        "b": 1,
+        "c": 14,
+        "d": 25,
+        "p": 0.320557,
+        "q": 1,
+        "delay": 13,
+        "verdict": "unclear",
+        "foods": [
+         "Käsespätzle:2",
+         "Pizza Margherita:1"
+        ],
+        "together": [],
+        "along": []
+       },
+       {
+        "key": "redmeat",
+        "a": 2,
+        "b": 1,
+        "c": 14,
+        "d": 25,
+        "p": 0.320557,
+        "q": 1,
+        "delay": 13,
+        "verdict": "unclear",
+        "foods": [
+         "Chili con Carne:1",
+         "Spaghetti Bolognese:1"
+        ],
+        "together": [],
+        "along": []
+       },
+       {
+        "key": "tomato",
+        "a": 2,
+        "b": 1,
+        "c": 16,
+        "d": 23,
+        "p": 0.390941,
+        "q": 1,
+        "delay": 4,
+        "verdict": "unclear",
+        "foods": [
+         "Pizza Margherita:1",
+         "Spaghetti Bolognese:1"
+        ],
+        "together": [],
+        "along": []
+       },
+       {
+        "key": "spicy",
+        "a": 1,
+        "b": 2,
+        "c": 10,
+        "d": 29,
+        "p": 0.608449,
+        "q": 1,
+        "delay": 22,
+        "verdict": "unclear",
+        "foods": [
+         "Chili con Carne:1"
+        ],
+        "together": [],
+        "along": []
+       },
+       {
+        "key": "milk",
+        "a": 2,
+        "b": 1,
+        "c": 25,
+        "d": 14,
+        "p": 0.713415,
+        "q": 1,
+        "delay": 6.5,
+        "verdict": "unclear",
+        "foods": [
+         "Käsespätzle:2",
+         "Pizza Margherita:1",
+         "Vollkornbrot mit Käse:1"
+        ],
+        "together": [],
+        "along": []
+       },
+       {
+        "key": "aged",
+        "a": 0,
+        "b": 3,
+        "c": 4,
+        "d": 35,
+        "p": 1,
+        "q": 1,
+        "delay": null,
+        "verdict": "unclear",
+        "foods": [],
+        "together": [],
+        "along": []
+       },
+       {
+        "key": "big",
+        "a": 0,
+        "b": 3,
+        "c": 6,
+        "d": 33,
+        "p": 1,
+        "q": 1,
+        "delay": null,
+        "verdict": "unclear",
+        "foods": [],
+        "together": [],
+        "along": []
+       },
+       {
+        "key": "late",
+        "a": 0,
+        "b": 3,
+        "c": 4,
+        "d": 35,
+        "p": 1,
+        "q": 1,
+        "delay": null,
+        "verdict": "unclear",
+        "foods": [],
+        "together": [],
+        "along": []
+       },
+       {
+        "key": "processed",
+        "a": 0,
+        "b": 3,
+        "c": 4,
+        "d": 35,
+        "p": 1,
+        "q": 1,
+        "delay": null,
+        "verdict": "unclear",
+        "foods": [],
+        "together": [],
+        "along": []
+       },
+       {
+        "key": "legumes",
+        "a": 1,
+        "b": 2,
+        "c": 14,
+        "d": 25,
+        "p": 0.745209,
+        "q": 1,
+        "delay": 22,
+        "verdict": "ok",
+        "foods": [
+         "Chili con Carne:1"
+        ],
+        "together": [],
+        "along": []
+       },
+       {
+        "key": "gluten",
+        "a": 2,
+        "b": 1,
+        "c": 28,
+        "d": 11,
+        "p": 0.808362,
+        "q": 1,
+        "delay": 4,
+        "verdict": "ok",
+        "foods": [
+         "Käsespätzle:2",
+         "Pizza Margherita:1",
+         "Spaghetti Bolognese:1"
+        ],
+        "together": [],
+        "along": []
+       },
+       {
+        "key": "egg",
+        "a": 0,
+        "b": 3,
+        "c": 8,
+        "d": 31,
+        "p": 1,
+        "q": 1,
+        "delay": null,
+        "verdict": "ok",
+        "foods": [],
+        "together": [],
+        "along": []
+       }
+      ],
+      "foods": [],
+      "often": 2,
+      "around": [
+       "schlaf:3/3"
+      ]
+     }
+    ],
+    "suspects": [
+     "blaehung/milk"
+    ],
+    "foods": [],
+    "daily": [],
+    "calm": [
+     "egg",
+     "legumes"
+    ],
+    "lookback": [
+     {
+      "key": "2026-12-13",
+      "missing": [],
+      "eaten": [
+       {
+        "name": "Lachs mit Brokkoli",
+        "hours": 4,
+        "inWindow": true,
+        "triggers": [
+         "fish",
+         "cabbage"
+        ]
+       },
+       {
+        "name": "Reiswaffeln mit Avocado",
+        "hours": 9,
+        "inWindow": true,
+        "triggers": []
+       }
+      ]
+     },
+     {
+      "key": "2026-12-12",
+      "missing": [
+       "lunch"
+      ],
+      "eaten": [
+       {
+        "name": "Chili con Carne",
+        "hours": 22,
+        "inWindow": true,
+        "triggers": [
+         "legumes",
+         "spicy",
+         "redmeat"
+        ]
+       },
+       {
+        "name": "Müsli mit Joghurt",
+        "hours": 33,
+        "inWindow": false,
+        "triggers": [
+         "milk",
+         "gluten"
+        ]
+       }
+      ]
+     },
+     {
+      "key": "2026-12-11",
+      "missing": [],
+      "eaten": [
+       {
+        "name": "Chips",
+        "hours": 43.5,
+        "inWindow": false,
+        "triggers": [
+         "fatty",
+         "late"
+        ]
+       },
+       {
+        "name": "Brot mit Schinken",
+        "hours": 46,
+        "inWindow": false,
+        "triggers": [
+         "gluten",
+         "aged",
+         "processed"
+        ]
+       },
+       {
+        "name": "Spaghetti Bolognese",
+        "hours": 52,
+        "inWindow": false,
+        "triggers": [
+         "gluten",
+         "tomato",
+         "redmeat"
+        ]
+       },
+       {
+        "name": "Rührei mit Brot",
+        "hours": 57,
+        "inWindow": false,
+        "triggers": [
+         "gluten",
+         "egg"
+        ]
+       }
+      ]
+     }
+    ],
+    "likely": [],
+    "tests": [
+     {
+      "day": 13,
+      "finished": false,
+      "slips": [
+       "2026-12-01",
+       "2026-12-03",
+       "2026-12-06",
+       "2026-12-07",
+       "2026-12-09",
+       "2026-12-12"
+      ],
+      "before": 5,
+      "during": 3,
+      "verdict": "running"
+     }
+    ],
+    "frequent": [
+     "Reiswaffeln mit Avocado",
+     "Chili con Carne",
+     "Haferflocken mit Banane",
+     "Kartoffeln mit Quark",
+     "Käsespätzle",
+     "Rührei mit Brot",
+     "Müsli mit Joghurt",
+     "Spaghetti Bolognese"
+    ],
+    "hints": [
+     "Milch: Bei dir folgte darauf an 16 von 27 Tagen „Blähbauch“, sonst an 0 von 15."
+    ]
+   }
+  },
+  {
+   "name": "Nur Zufall",
+   "now": [
+    "2026-12-11",
+    1300
+   ],
+   "food": [
+    {
+     "day": "2026-11-02",
+     "minute": 480,
+     "name": "Haferflocken mit Banane",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-02",
+     "minute": 780,
+     "name": "Hähnchen mit Reis",
+     "kcal": 950,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-02",
+     "minute": 1140,
+     "name": "Chili con Carne",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-03",
+     "minute": 480,
+     "name": "Rührei mit Brot",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-03",
+     "minute": 780,
+     "name": "Lachs mit Brokkoli",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-03",
+     "minute": 1140,
+     "name": "Tomatensuppe",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-04",
+     "minute": 480,
+     "name": "Vollkornbrot mit Käse",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-04",
+     "minute": 780,
+     "name": "Pizza Margherita",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-04",
+     "minute": 1140,
+     "name": "Wraps mit Pute",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-05",
+     "minute": 480,
+     "name": "Vollkornbrot mit Käse",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-05",
+     "minute": 780,
+     "name": "Linsensuppe",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-05",
+     "minute": 1140,
+     "name": "Brot mit Schinken",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-06",
+     "minute": 480,
+     "name": "Müsli mit Joghurt",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-06",
+     "minute": 1140,
+     "name": "Wraps mit Pute",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-07",
+     "minute": 480,
+     "name": "Vollkornbrot mit Käse",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-07",
+     "minute": 780,
+     "name": "Kartoffeln mit Quark",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-07",
+     "minute": 1140,
+     "name": "Brot mit Schinken",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-08",
+     "minute": 480,
+     "name": "Rührei mit Brot",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-08",
+     "minute": 780,
+     "name": "Hähnchen mit Reis",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-08",
+     "minute": 1140,
+     "name": "Gemüsepfanne mit Reis",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-08",
+     "minute": 1290,
+     "name": "Chips",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-09",
+     "minute": 480,
+     "name": "Haferflocken mit Banane",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-09",
+     "minute": 780,
+     "name": "Linsensuppe",
+     "kcal": 950,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-09",
+     "minute": 1140,
+     "name": "Gemüsepfanne mit Reis",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-10",
+     "minute": 480,
+     "name": "Reiswaffeln mit Avocado",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-10",
+     "minute": 780,
+     "name": "Lachs mit Brokkoli",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-10",
+     "minute": 1140,
+     "name": "Wraps mit Pute",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-11",
+     "minute": 480,
+     "name": "Rührei mit Brot",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-11",
+     "minute": 780,
+     "name": "Kartoffeln mit Quark",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-11",
+     "minute": 1140,
+     "name": "Gemüsepfanne mit Reis",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-12",
+     "minute": 480,
+     "name": "Müsli mit Joghurt",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-12",
+     "minute": 780,
+     "name": "Spaghetti Bolognese",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-12",
+     "minute": 1140,
+     "name": "Tomatensuppe",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-13",
+     "minute": 480,
+     "name": "Müsli mit Joghurt",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-13",
+     "minute": 780,
+     "name": "Spaghetti Bolognese",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-13",
+     "minute": 1140,
+     "name": "Tomatensuppe",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-14",
+     "minute": 480,
+     "name": "Reiswaffeln mit Avocado",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-14",
+     "minute": 780,
+     "name": "Spaghetti Bolognese",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-14",
+     "minute": 1140,
+     "name": "Wraps mit Pute",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-15",
+     "minute": 480,
+     "name": "Müsli mit Joghurt",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-15",
+     "minute": 1140,
+     "name": "Tomatensuppe",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-16",
+     "minute": 480,
+     "name": "Haferflocken mit Banane",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-16",
+     "minute": 780,
+     "name": "Kartoffeln mit Quark",
+     "kcal": 950,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-16",
+     "minute": 1140,
+     "name": "Gemüsepfanne mit Reis",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-17",
+     "minute": 480,
+     "name": "Müsli mit Joghurt",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-17",
+     "minute": 780,
+     "name": "Kartoffeln mit Quark",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-17",
+     "minute": 1140,
+     "name": "Gemüsepfanne mit Reis",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-18",
+     "minute": 480,
+     "name": "Rührei mit Brot",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-18",
+     "minute": 780,
+     "name": "Kartoffeln mit Quark",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-18",
+     "minute": 1140,
+     "name": "Käsespätzle",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-19",
+     "minute": 480,
+     "name": "Reiswaffeln mit Avocado",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-19",
+     "minute": 780,
+     "name": "Spaghetti Bolognese",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-19",
+     "minute": 1140,
+     "name": "Tomatensuppe",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-19",
+     "minute": 1290,
+     "name": "Chips",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-20",
+     "minute": 480,
+     "name": "Müsli mit Joghurt",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-20",
+     "minute": 780,
+     "name": "Linsensuppe",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-20",
+     "minute": 1140,
+     "name": "Käsespätzle",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-21",
+     "minute": 480,
+     "name": "Haferflocken mit Banane",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-21",
+     "minute": 780,
+     "name": "Kartoffeln mit Quark",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-21",
+     "minute": 1140,
+     "name": "Käsespätzle",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-22",
+     "minute": 480,
+     "name": "Reiswaffeln mit Avocado",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-22",
+     "minute": 780,
+     "name": "Linsensuppe",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-22",
+     "minute": 1140,
+     "name": "Tomatensuppe",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-23",
+     "minute": 480,
+     "name": "Reiswaffeln mit Avocado",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-23",
+     "minute": 780,
+     "name": "Spaghetti Bolognese",
+     "kcal": 950,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-23",
+     "minute": 1140,
+     "name": "Wraps mit Pute",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-24",
+     "minute": 480,
+     "name": "Reiswaffeln mit Avocado",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-24",
+     "minute": 1140,
+     "name": "Gemüsepfanne mit Reis",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-25",
+     "minute": 480,
+     "name": "Rührei mit Brot",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-25",
+     "minute": 780,
+     "name": "Lachs mit Brokkoli",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-25",
+     "minute": 1140,
+     "name": "Tomatensuppe",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-26",
+     "minute": 480,
+     "name": "Rührei mit Brot",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-26",
+     "minute": 780,
+     "name": "Spaghetti Bolognese",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-26",
+     "minute": 1140,
+     "name": "Tomatensuppe",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-27",
+     "minute": 480,
+     "name": "Haferflocken mit Banane",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-27",
+     "minute": 780,
+     "name": "Spaghetti Bolognese",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-27",
+     "minute": 1140,
+     "name": "Käsespätzle",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-28",
+     "minute": 480,
+     "name": "Vollkornbrot mit Käse",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-28",
+     "minute": 780,
+     "name": "Pizza Margherita",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-28",
+     "minute": 1140,
+     "name": "Käsespätzle",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-29",
+     "minute": 480,
+     "name": "Reiswaffeln mit Avocado",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-29",
+     "minute": 780,
+     "name": "Linsensuppe",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-29",
+     "minute": 1140,
+     "name": "Tomatensuppe",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-30",
+     "minute": 480,
+     "name": "Reiswaffeln mit Avocado",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-30",
+     "minute": 780,
+     "name": "Spaghetti Bolognese",
+     "kcal": 950,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-30",
+     "minute": 1140,
+     "name": "Wraps mit Pute",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-30",
+     "minute": 1290,
+     "name": "Chips",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-12-01",
+     "minute": 480,
+     "name": "Reiswaffeln mit Avocado",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-12-01",
+     "minute": 780,
+     "name": "Hähnchen mit Reis",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-12-01",
+     "minute": 1140,
+     "name": "Chili con Carne",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-12-02",
+     "minute": 480,
+     "name": "Haferflocken mit Banane",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-12-02",
+     "minute": 780,
+     "name": "Spaghetti Bolognese",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-12-02",
+     "minute": 1140,
+     "name": "Brot mit Schinken",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-12-03",
+     "minute": 480,
+     "name": "Rührei mit Brot",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-12-03",
+     "minute": 1140,
+     "name": "Wraps mit Pute",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-12-04",
+     "minute": 480,
+     "name": "Reiswaffeln mit Avocado",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-12-04",
+     "minute": 780,
+     "name": "Linsensuppe",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-12-04",
+     "minute": 1140,
+     "name": "Chili con Carne",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-12-05",
+     "minute": 480,
+     "name": "Reiswaffeln mit Avocado",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-12-05",
+     "minute": 780,
+     "name": "Linsensuppe",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-12-05",
+     "minute": 1140,
+     "name": "Brot mit Schinken",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-12-06",
+     "minute": 480,
+     "name": "Müsli mit Joghurt",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-12-06",
+     "minute": 780,
+     "name": "Pizza Margherita",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-12-06",
+     "minute": 1140,
+     "name": "Gemüsepfanne mit Reis",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-12-07",
+     "minute": 480,
+     "name": "Müsli mit Joghurt",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-12-07",
+     "minute": 780,
+     "name": "Pizza Margherita",
+     "kcal": 950,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-12-07",
+     "minute": 1140,
+     "name": "Gemüsepfanne mit Reis",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-12-08",
+     "minute": 480,
+     "name": "Vollkornbrot mit Käse",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-12-08",
+     "minute": 780,
+     "name": "Linsensuppe",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-12-08",
+     "minute": 1140,
+     "name": "Gemüsepfanne mit Reis",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-12-09",
+     "minute": 480,
+     "name": "Reiswaffeln mit Avocado",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-12-09",
+     "minute": 780,
+     "name": "Linsensuppe",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-12-09",
+     "minute": 1140,
+     "name": "Wraps mit Pute",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-12-10",
+     "minute": 480,
+     "name": "Müsli mit Joghurt",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-12-10",
+     "minute": 780,
+     "name": "Lachs mit Brokkoli",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-12-10",
+     "minute": 1140,
+     "name": "Tomatensuppe",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-12-11",
+     "minute": 480,
+     "name": "Müsli mit Joghurt",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-12-11",
+     "minute": 780,
+     "name": "Linsensuppe",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-12-11",
+     "minute": 1140,
+     "name": "Tomatensuppe",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-12-11",
+     "minute": 1290,
+     "name": "Chips",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    }
+   ],
+   "complaints": [
+    {
+     "kind": "kopf",
+     "day": "2026-11-03",
+     "minute": 900,
+     "level": 2,
+     "around": []
+    },
+    {
+     "kind": "kopf",
+     "day": "2026-11-07",
+     "minute": 900,
+     "level": 2,
+     "around": []
+    },
+    {
+     "kind": "kopf",
+     "day": "2026-11-11",
+     "minute": 900,
+     "level": 2,
+     "around": []
+    },
+    {
+     "kind": "kopf",
+     "day": "2026-11-19",
+     "minute": 900,
+     "level": 2,
+     "around": []
+    },
+    {
+     "kind": "kopf",
+     "day": "2026-11-22",
+     "minute": 900,
+     "level": 2,
+     "around": []
+    },
+    {
+     "kind": "kopf",
+     "day": "2026-11-26",
+     "minute": 900,
+     "level": 2,
+     "around": []
+    },
+    {
+     "kind": "kopf",
+     "day": "2026-11-29",
+     "minute": 900,
+     "level": 2,
+     "around": []
+    },
+    {
+     "kind": "kopf",
+     "day": "2026-12-02",
+     "minute": 900,
+     "level": 2,
+     "around": []
+    },
+    {
+     "kind": "kopf",
+     "day": "2026-12-09",
+     "minute": 900,
+     "level": 2,
+     "around": []
+    }
+   ],
+   "tests": [
+    {
+     "trigger": "gluten",
+     "kind": "kopf",
+     "start": "2026-11-20"
+    }
+   ],
+   "expected": {
+    "kinds": [
+     {
+      "kind": "kopf",
+      "cases": 9,
+      "controls": 31,
+      "blind": 0,
+      "ready": true,
+      "needCases": 0,
+      "needControls": 0,
+      "rows": [
+       {
+        "key": "legumes",
+        "a": 5,
+        "b": 4,
+        "c": 7,
+        "d": 24,
+        "p": 0.071521,
+        "q": 0.665457,
+        "delay": 2,
+        "verdict": "unclear",
+        "foods": [
+         "Linsensuppe:3",
+         "Chili con Carne:2"
+        ],
+        "together": [],
+        "along": []
+       },
+       {
+        "key": "spicy",
+        "a": 2,
+        "b": 7,
+        "c": 1,
+        "d": 30,
+        "p": 0.121457,
+        "q": 0.665457,
+        "delay": 20,
+        "verdict": "unclear",
+        "foods": [
+         "Chili con Carne:2"
+        ],
+        "together": [],
+        "along": []
+       },
+       {
+        "key": "egg",
+        "a": 3,
+        "b": 6,
+        "c": 4,
+        "d": 27,
+        "p": 0.175431,
+        "q": 0.665457,
+        "delay": 7,
+        "verdict": "unclear",
+        "foods": [
+         "Rührei mit Brot:3"
+        ],
+        "together": [],
+        "along": []
+       },
+       {
+        "key": "redmeat",
+        "a": 4,
+        "b": 5,
+        "c": 7,
+        "d": 24,
+        "p": 0.190131,
+        "q": 0.665457,
+        "delay": 2,
+        "verdict": "unclear",
+        "foods": [
+         "Spaghetti Bolognese:3",
+         "Chili con Carne:2"
+        ],
+        "together": [],
+        "along": []
+       },
+       {
+        "key": "fatty",
+        "a": 3,
+        "b": 6,
+        "c": 8,
+        "d": 23,
+        "p": 0.47677,
+        "q": 1,
+        "delay": 20,
+        "verdict": "unclear",
+        "foods": [
+         "Käsespätzle:3"
+        ],
+        "together": [],
+        "along": []
+       },
+       {
+        "key": "gluten",
+        "a": 8,
+        "b": 1,
+        "c": 26,
+        "d": 5,
+        "p": 0.590218,
+        "q": 1,
+        "delay": 7,
+        "verdict": "unclear",
+        "foods": [
+         "Käsespätzle:3",
+         "Rührei mit Brot:3",
+         "Spaghetti Bolognese:3"
+        ],
+        "together": [],
+        "along": []
+       },
+       {
+        "key": "milk",
+        "a": 5,
+        "b": 4,
+        "c": 17,
+        "d": 14,
+        "p": 0.635655,
+        "q": 1,
+        "delay": 20,
+        "verdict": "unclear",
+        "foods": [
+         "Käsespätzle:3",
+         "Kartoffeln mit Quark:2",
+         "Vollkornbrot mit Käse:1"
+        ],
+        "together": [],
+        "along": []
+       },
+       {
+        "key": "cabbage",
+        "a": 1,
+        "b": 8,
+        "c": 3,
+        "d": 28,
+        "p": 0.655706,
+        "q": 1,
+        "delay": 2,
+        "verdict": "unclear",
+        "foods": [
+         "Lachs mit Brokkoli:1"
+        ],
+        "together": [],
+        "along": []
+       },
+       {
+        "key": "fish",
+        "a": 1,
+        "b": 8,
+        "c": 3,
+        "d": 28,
+        "p": 0.655706,
+        "q": 1,
+        "delay": 2,
+        "verdict": "unclear",
+        "foods": [
+         "Lachs mit Brokkoli:1"
+        ],
+        "together": [],
+        "along": []
+       },
+       {
+        "key": "aged",
+        "a": 0,
+        "b": 9,
+        "c": 4,
+        "d": 27,
+        "p": 1,
+        "q": 1,
+        "delay": null,
+        "verdict": "unclear",
+        "foods": [],
+        "together": [],
+        "along": []
+       },
+       {
+        "key": "big",
+        "a": 0,
+        "b": 9,
+        "c": 6,
+        "d": 25,
+        "p": 1,
+        "q": 1,
+        "delay": null,
+        "verdict": "unclear",
+        "foods": [],
+        "together": [],
+        "along": []
+       },
+       {
+        "key": "late",
+        "a": 0,
+        "b": 9,
+        "c": 3,
+        "d": 28,
+        "p": 1,
+        "q": 1,
+        "delay": null,
+        "verdict": "unclear",
+        "foods": [],
+        "together": [],
+        "along": []
+       },
+       {
+        "key": "processed",
+        "a": 0,
+        "b": 9,
+        "c": 4,
+        "d": 27,
+        "p": 1,
+        "q": 1,
+        "delay": null,
+        "verdict": "unclear",
+        "foods": [],
+        "together": [],
+        "along": []
+       },
+       {
+        "key": "tomato",
+        "a": 3,
+        "b": 6,
+        "c": 13,
+        "d": 18,
+        "p": 0.800294,
+        "q": 1,
+        "delay": 2,
+        "verdict": "ok",
+        "foods": [
+         "Spaghetti Bolognese:3",
+         "Tomatensuppe:1"
+        ],
+        "together": [],
+        "along": []
+       }
+      ],
+      "foods": [],
+      "often": 6,
+      "around": []
+     }
+    ],
+    "suspects": [],
+    "foods": [],
+    "daily": [],
+    "calm": [
+     "tomato"
+    ],
+    "lookback": [
+     {
+      "key": "2026-12-09",
+      "missing": [],
+      "eaten": [
+       {
+        "name": "Linsensuppe",
+        "hours": 2,
+        "inWindow": true,
+        "triggers": [
+         "legumes"
+        ]
+       },
+       {
+        "name": "Reiswaffeln mit Avocado",
+        "hours": 7,
+        "inWindow": true,
+        "triggers": []
+       }
+      ]
+     },
+     {
+      "key": "2026-12-08",
+      "missing": [],
+      "eaten": [
+       {
+        "name": "Gemüsepfanne mit Reis",
+        "hours": 20,
+        "inWindow": true,
+        "triggers": []
+       },
+       {
+        "name": "Linsensuppe",
+        "hours": 26,
+        "inWindow": false,
+        "triggers": [
+         "legumes"
+        ]
+       },
+       {
+        "name": "Vollkornbrot mit Käse",
+        "hours": 31,
+        "inWindow": false,
+        "triggers": [
+         "milk",
+         "gluten"
+        ]
+       }
+      ]
+     },
+     {
+      "key": "2026-12-07",
+      "missing": [],
+      "eaten": [
+       {
+        "name": "Gemüsepfanne mit Reis",
+        "hours": 44,
+        "inWindow": false,
+        "triggers": []
+       },
+       {
+        "name": "Pizza Margherita",
+        "hours": 50,
+        "inWindow": false,
+        "triggers": [
+         "milk",
+         "gluten",
+         "tomato",
+         "fatty",
+         "big"
+        ]
+       },
+       {
+        "name": "Müsli mit Joghurt",
+        "hours": 55,
+        "inWindow": false,
+        "triggers": [
+         "milk",
+         "gluten"
+        ]
+       }
+      ]
+     }
+    ],
+    "likely": [],
+    "tests": [
+     {
+      "day": 14,
+      "finished": true,
+      "slips": [
+       "2026-11-20",
+       "2026-11-21",
+       "2026-11-23",
+       "2026-11-25",
+       "2026-11-26",
+       "2026-11-27",
+       "2026-11-28",
+       "2026-11-30",
+       "2026-12-02",
+       "2026-12-03"
+      ],
+      "before": 3,
+      "during": 4,
+      "verdict": "broken"
+     }
+    ],
+    "frequent": [
+     "Reiswaffeln mit Avocado",
+     "Tomatensuppe",
+     "Linsensuppe",
+     "Müsli mit Joghurt",
+     "Gemüsepfanne mit Reis",
+     "Spaghetti Bolognese",
+     "Wraps mit Pute",
+     "Rührei mit Brot"
+    ],
+    "hints": []
+   }
+  },
+  {
+   "name": "Eigene Beschwerde, erst zwei Einträge",
+   "now": [
+    "2026-11-12",
+    1000
+   ],
+   "food": [
+    {
+     "day": "2026-11-02",
+     "minute": 480,
+     "name": "Haferflocken mit Banane",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-02",
+     "minute": 780,
+     "name": "Pizza Margherita",
+     "kcal": 950,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-02",
+     "minute": 1140,
+     "name": "Chili con Carne",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-03",
+     "minute": 480,
+     "name": "Vollkornbrot mit Käse",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-03",
+     "minute": 780,
+     "name": "Pizza Margherita",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-03",
+     "minute": 1140,
+     "name": "Gemüsepfanne mit Reis",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-04",
+     "minute": 480,
+     "name": "Vollkornbrot mit Käse",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-04",
+     "minute": 780,
+     "name": "Linsensuppe",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-04",
+     "minute": 1140,
+     "name": "Käsespätzle",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-05",
+     "minute": 480,
+     "name": "Rührei mit Brot",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-05",
+     "minute": 780,
+     "name": "Kartoffeln mit Quark",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-05",
+     "minute": 1140,
+     "name": "Tomatensuppe",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-06",
+     "minute": 480,
+     "name": "Haferflocken mit Banane",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-06",
+     "minute": 1140,
+     "name": "Brot mit Schinken",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-07",
+     "minute": 480,
+     "name": "Rührei mit Brot",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-07",
+     "minute": 780,
+     "name": "Linsensuppe",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-07",
+     "minute": 1140,
+     "name": "Gemüsepfanne mit Reis",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-08",
+     "minute": 480,
+     "name": "Reiswaffeln mit Avocado",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-08",
+     "minute": 780,
+     "name": "Linsensuppe",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-08",
+     "minute": 1140,
+     "name": "Gemüsepfanne mit Reis",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-08",
+     "minute": 1290,
+     "name": "Chips",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-09",
+     "minute": 480,
+     "name": "Müsli mit Joghurt",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-09",
+     "minute": 780,
+     "name": "Kartoffeln mit Quark",
+     "kcal": 950,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-09",
+     "minute": 1140,
+     "name": "Tomatensuppe",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-10",
+     "minute": 480,
+     "name": "Vollkornbrot mit Käse",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-10",
+     "minute": 780,
+     "name": "Pizza Margherita",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-10",
+     "minute": 1140,
+     "name": "Käsespätzle",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-11",
+     "minute": 480,
+     "name": "Vollkornbrot mit Käse",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-11",
+     "minute": 780,
+     "name": "Hähnchen mit Reis",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    },
+    {
+     "day": "2026-11-11",
+     "minute": 1140,
+     "name": "Tomatensuppe",
+     "kcal": 480,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 14
+    }
+   ],
+   "complaints": [
+    {
+     "kind": "eigen:augen jucken",
+     "label": "Augen jucken",
+     "day": "2026-11-05",
+     "minute": 1200,
+     "level": 3,
+     "around": []
+    },
+    {
+     "kind": "eigen:augen jucken",
+     "label": "Augen jucken",
+     "day": "2026-11-09",
+     "minute": 1200,
+     "level": 3,
+     "around": []
+    }
+   ],
+   "tests": [],
+   "expected": {
+    "kinds": [
+     {
+      "kind": "eigen:augen jucken",
+      "cases": 2,
+      "controls": 8,
+      "blind": 0,
+      "ready": false,
+      "needCases": 1,
+      "needControls": 0,
+      "rows": [
+       {
+        "key": "late",
+        "a": 1,
+        "b": 1,
+        "c": 0,
+        "d": 8,
+        "p": 0.2,
+        "q": 1,
+        "delay": 22.5,
+        "verdict": "early",
+        "foods": [
+         "Chips:1"
+        ],
+        "together": [],
+        "along": []
+       },
+       {
+        "key": "tomato",
+        "a": 2,
+        "b": 0,
+        "c": 4,
+        "d": 4,
+        "p": 0.333333,
+        "q": 0.933333,
+        "delay": 1,
+        "verdict": "early",
+        "foods": [
+         "Tomatensuppe:2"
+        ],
+        "together": [],
+        "along": []
+       },
+       {
+        "key": "big",
+        "a": 1,
+        "b": 1,
+        "c": 1,
+        "d": 7,
+        "p": 0.377778,
+        "q": 1,
+        "delay": 7,
+        "verdict": "early",
+        "foods": [
+         "Kartoffeln mit Quark:1"
+        ],
+        "together": [],
+        "along": []
+       },
+       {
+        "key": "egg",
+        "a": 1,
+        "b": 1,
+        "c": 1,
+        "d": 7,
+        "p": 0.377778,
+        "q": 1,
+        "delay": 12,
+        "verdict": "early",
+        "foods": [
+         "Rührei mit Brot:1"
+        ],
+        "together": [],
+        "along": []
+       },
+       {
+        "key": "milk",
+        "a": 2,
+        "b": 0,
+        "c": 5,
+        "d": 3,
+        "p": 0.466667,
+        "q": 0.933333,
+        "delay": 7,
+        "verdict": "early",
+        "foods": [
+         "Kartoffeln mit Quark:2",
+         "Müsli mit Joghurt:1"
+        ],
+        "together": [],
+        "along": []
+       },
+       {
+        "key": "fatty",
+        "a": 1,
+        "b": 1,
+        "c": 4,
+        "d": 4,
+        "p": 0.777778,
+        "q": 1,
+        "delay": 22.5,
+        "verdict": "early",
+        "foods": [
+         "Chips:1"
+        ],
+        "together": [],
+        "along": []
+       },
+       {
+        "key": "gluten",
+        "a": 2,
+        "b": 0,
+        "c": 7,
+        "d": 1,
+        "p": 0.8,
+        "q": 1,
+        "delay": 12,
+        "verdict": "early",
+        "foods": [
+         "Müsli mit Joghurt:1",
+         "Rührei mit Brot:1"
+        ],
+        "together": [],
+        "along": []
+       },
+       {
+        "key": "aged",
+        "a": 0,
+        "b": 2,
+        "c": 1,
+        "d": 7,
+        "p": 1,
+        "q": 1,
+        "delay": null,
+        "verdict": "early",
+        "foods": [],
+        "together": [],
+        "along": []
+       },
+       {
+        "key": "legumes",
+        "a": 0,
+        "b": 2,
+        "c": 4,
+        "d": 4,
+        "p": 1,
+        "q": 1,
+        "delay": null,
+        "verdict": "early",
+        "foods": [],
+        "together": [],
+        "along": []
+       },
+       {
+        "key": "processed",
+        "a": 0,
+        "b": 2,
+        "c": 1,
+        "d": 7,
+        "p": 1,
+        "q": 1,
+        "delay": null,
+        "verdict": "early",
+        "foods": [],
+        "together": [],
+        "along": []
+       },
+       {
+        "key": "redmeat",
+        "a": 0,
+        "b": 2,
+        "c": 1,
+        "d": 7,
+        "p": 1,
+        "q": 1,
+        "delay": null,
+        "verdict": "early",
+        "foods": [],
+        "together": [],
+        "along": []
+       },
+       {
+        "key": "spicy",
+        "a": 0,
+        "b": 2,
+        "c": 1,
+        "d": 7,
+        "p": 1,
+        "q": 1,
+        "delay": null,
+        "verdict": "early",
+        "foods": [],
+        "together": [],
+        "along": []
+       }
+      ],
+      "foods": [],
+      "often": 2,
+      "around": []
+     }
+    ],
+    "suspects": [],
+    "foods": [],
+    "daily": [],
+    "calm": [],
+    "lookback": [
+     {
+      "key": "2026-11-09",
+      "missing": [],
+      "eaten": [
+       {
+        "name": "Tomatensuppe",
+        "hours": 1,
+        "inWindow": true,
+        "triggers": [
+         "tomato"
+        ]
+       },
+       {
+        "name": "Kartoffeln mit Quark",
+        "hours": 7,
+        "inWindow": true,
+        "triggers": [
+         "milk",
+         "big"
+        ]
+       },
+       {
+        "name": "Müsli mit Joghurt",
+        "hours": 12,
+        "inWindow": true,
+        "triggers": [
+         "milk",
+         "gluten"
+        ]
+       }
+      ]
+     },
+     {
+      "key": "2026-11-08",
+      "missing": [],
+      "eaten": [
+       {
+        "name": "Chips",
+        "hours": 22.5,
+        "inWindow": true,
+        "triggers": [
+         "fatty",
+         "late"
+        ]
+       },
+       {
+        "name": "Gemüsepfanne mit Reis",
+        "hours": 25,
+        "inWindow": false,
+        "triggers": []
+       },
+       {
+        "name": "Linsensuppe",
+        "hours": 31,
+        "inWindow": false,
+        "triggers": [
+         "legumes"
+        ]
+       },
+       {
+        "name": "Reiswaffeln mit Avocado",
+        "hours": 36,
+        "inWindow": false,
+        "triggers": []
+       }
+      ]
+     },
+     {
+      "key": "2026-11-07",
+      "missing": [],
+      "eaten": [
+       {
+        "name": "Gemüsepfanne mit Reis",
+        "hours": 49,
+        "inWindow": false,
+        "triggers": []
+       },
+       {
+        "name": "Linsensuppe",
+        "hours": 55,
+        "inWindow": false,
+        "triggers": [
+         "legumes"
+        ]
+       },
+       {
+        "name": "Rührei mit Brot",
+        "hours": 60,
+        "inWindow": false,
+        "triggers": [
+         "gluten",
+         "egg"
+        ]
+       }
+      ]
+     }
+    ],
+    "likely": [
+     {
+      "key": "tomato",
+      "verdict": "early",
+      "typical": false,
+      "hours": 1,
+      "foods": [
+       "Tomatensuppe"
+      ],
+      "before": 2,
+      "cases": 2
+     },
+     {
+      "key": "milk",
+      "verdict": "early",
+      "typical": false,
+      "hours": 7,
+      "foods": [
+       "Müsli mit Joghurt",
+       "Kartoffeln mit Quark"
+      ],
+      "before": 2,
+      "cases": 2
+     },
+     {
+      "key": "gluten",
+      "verdict": "early",
+      "typical": false,
+      "hours": 12,
+      "foods": [
+       "Müsli mit Joghurt"
+      ],
+      "before": 2,
+      "cases": 2
+     }
+    ],
+    "tests": [],
+    "frequent": [
+     "Vollkornbrot mit Käse",
+     "Tomatensuppe",
+     "Pizza Margherita",
+     "Gemüsepfanne mit Reis",
+     "Linsensuppe",
+     "Käsespätzle",
+     "Kartoffeln mit Quark",
+     "Rührei mit Brot"
+    ],
+    "hints": []
+   }
+  },
+  {
+   "name": "Weglassen hilft",
+   "now": [
+    "2026-12-05",
+    1200
+   ],
+   "food": [
+    {
+     "day": "2026-11-02",
+     "minute": 780,
+     "name": "Pizza Margherita",
+     "kcal": 700,
+     "protein": 30,
+     "carbs": 70,
+     "fat": 20
+    },
+    {
+     "day": "2026-11-03",
+     "minute": 780,
+     "name": "Pizza Margherita",
+     "kcal": 700,
+     "protein": 30,
+     "carbs": 70,
+     "fat": 20
+    },
+    {
+     "day": "2026-11-04",
+     "minute": 780,
+     "name": "Pizza Margherita",
+     "kcal": 700,
+     "protein": 30,
+     "carbs": 70,
+     "fat": 20
+    },
+    {
+     "day": "2026-11-05",
+     "minute": 780,
+     "name": "Pizza Margherita",
+     "kcal": 700,
+     "protein": 30,
+     "carbs": 70,
+     "fat": 20
+    },
+    {
+     "day": "2026-11-06",
+     "minute": 780,
+     "name": "Pizza Margherita",
+     "kcal": 700,
+     "protein": 30,
+     "carbs": 70,
+     "fat": 20
+    },
+    {
+     "day": "2026-11-07",
+     "minute": 780,
+     "name": "Pizza Margherita",
+     "kcal": 700,
+     "protein": 30,
+     "carbs": 70,
+     "fat": 20
+    },
+    {
+     "day": "2026-11-08",
+     "minute": 780,
+     "name": "Pizza Margherita",
+     "kcal": 700,
+     "protein": 30,
+     "carbs": 70,
+     "fat": 20
+    },
+    {
+     "day": "2026-11-09",
+     "minute": 780,
+     "name": "Pizza Margherita",
+     "kcal": 700,
+     "protein": 30,
+     "carbs": 70,
+     "fat": 20
+    },
+    {
+     "day": "2026-11-10",
+     "minute": 780,
+     "name": "Pizza Margherita",
+     "kcal": 700,
+     "protein": 30,
+     "carbs": 70,
+     "fat": 20
+    },
+    {
+     "day": "2026-11-11",
+     "minute": 780,
+     "name": "Pizza Margherita",
+     "kcal": 700,
+     "protein": 30,
+     "carbs": 70,
+     "fat": 20
+    },
+    {
+     "day": "2026-11-12",
+     "minute": 780,
+     "name": "Pizza Margherita",
+     "kcal": 700,
+     "protein": 30,
+     "carbs": 70,
+     "fat": 20
+    },
+    {
+     "day": "2026-11-13",
+     "minute": 780,
+     "name": "Pizza Margherita",
+     "kcal": 700,
+     "protein": 30,
+     "carbs": 70,
+     "fat": 20
+    },
+    {
+     "day": "2026-11-14",
+     "minute": 780,
+     "name": "Pizza Margherita",
+     "kcal": 700,
+     "protein": 30,
+     "carbs": 70,
+     "fat": 20
+    },
+    {
+     "day": "2026-11-15",
+     "minute": 780,
+     "name": "Pizza Margherita",
+     "kcal": 700,
+     "protein": 30,
+     "carbs": 70,
+     "fat": 20
+    },
+    {
+     "day": "2026-11-16",
+     "minute": 780,
+     "name": "Pizza Margherita",
+     "kcal": 700,
+     "protein": 30,
+     "carbs": 70,
+     "fat": 20
+    },
+    {
+     "day": "2026-11-17",
+     "minute": 780,
+     "name": "Pizza Margherita",
+     "kcal": 700,
+     "protein": 30,
+     "carbs": 70,
+     "fat": 20
+    },
+    {
+     "day": "2026-11-18",
+     "minute": 780,
+     "name": "Hähnchen mit Reis",
+     "kcal": 700,
+     "protein": 30,
+     "carbs": 70,
+     "fat": 20
+    },
+    {
+     "day": "2026-11-19",
+     "minute": 780,
+     "name": "Hähnchen mit Reis",
+     "kcal": 700,
+     "protein": 30,
+     "carbs": 70,
+     "fat": 20
+    },
+    {
+     "day": "2026-11-20",
+     "minute": 780,
+     "name": "Hähnchen mit Reis",
+     "kcal": 700,
+     "protein": 30,
+     "carbs": 70,
+     "fat": 20
+    },
+    {
+     "day": "2026-11-21",
+     "minute": 780,
+     "name": "Hähnchen mit Reis",
+     "kcal": 700,
+     "protein": 30,
+     "carbs": 70,
+     "fat": 20
+    },
+    {
+     "day": "2026-11-22",
+     "minute": 780,
+     "name": "Pizza Margherita",
+     "kcal": 700,
+     "protein": 30,
+     "carbs": 70,
+     "fat": 20
+    },
+    {
+     "day": "2026-11-23",
+     "minute": 780,
+     "name": "Hähnchen mit Reis",
+     "kcal": 700,
+     "protein": 30,
+     "carbs": 70,
+     "fat": 20
+    },
+    {
+     "day": "2026-11-24",
+     "minute": 780,
+     "name": "Hähnchen mit Reis",
+     "kcal": 700,
+     "protein": 30,
+     "carbs": 70,
+     "fat": 20
+    },
+    {
+     "day": "2026-11-25",
+     "minute": 780,
+     "name": "Hähnchen mit Reis",
+     "kcal": 700,
+     "protein": 30,
+     "carbs": 70,
+     "fat": 20
+    },
+    {
+     "day": "2026-11-26",
+     "minute": 780,
+     "name": "Hähnchen mit Reis",
+     "kcal": 700,
+     "protein": 30,
+     "carbs": 70,
+     "fat": 20
+    },
+    {
+     "day": "2026-11-27",
+     "minute": 780,
+     "name": "Hähnchen mit Reis",
+     "kcal": 700,
+     "protein": 30,
+     "carbs": 70,
+     "fat": 20
+    },
+    {
+     "day": "2026-11-28",
+     "minute": 780,
+     "name": "Hähnchen mit Reis",
+     "kcal": 700,
+     "protein": 30,
+     "carbs": 70,
+     "fat": 20
+    },
+    {
+     "day": "2026-11-29",
+     "minute": 780,
+     "name": "Hähnchen mit Reis",
+     "kcal": 700,
+     "protein": 30,
+     "carbs": 70,
+     "fat": 20
+    },
+    {
+     "day": "2026-11-30",
+     "minute": 780,
+     "name": "Hähnchen mit Reis",
+     "kcal": 700,
+     "protein": 30,
+     "carbs": 70,
+     "fat": 20
+    },
+    {
+     "day": "2026-12-01",
+     "minute": 780,
+     "name": "Hähnchen mit Reis",
+     "kcal": 700,
+     "protein": 30,
+     "carbs": 70,
+     "fat": 20
+    },
+    {
+     "day": "2026-12-02",
+     "minute": 780,
+     "name": "Hähnchen mit Reis",
+     "kcal": 700,
+     "protein": 30,
+     "carbs": 70,
+     "fat": 20
+    },
+    {
+     "day": "2026-12-03",
+     "minute": 780,
+     "name": "Hähnchen mit Reis",
+     "kcal": 700,
+     "protein": 30,
+     "carbs": 70,
+     "fat": 20
+    },
+    {
+     "day": "2026-12-04",
+     "minute": 780,
+     "name": "Hähnchen mit Reis",
+     "kcal": 700,
+     "protein": 30,
+     "carbs": 70,
+     "fat": 20
+    }
+   ],
+   "complaints": [
+    {
+     "kind": "bauch",
+     "day": "2026-11-05",
+     "minute": 960,
+     "level": 2,
+     "around": []
+    },
+    {
+     "kind": "bauch",
+     "day": "2026-11-08",
+     "minute": 960,
+     "level": 2,
+     "around": []
+    },
+    {
+     "kind": "bauch",
+     "day": "2026-11-11",
+     "minute": 960,
+     "level": 2,
+     "around": []
+    },
+    {
+     "kind": "bauch",
+     "day": "2026-11-14",
+     "minute": 960,
+     "level": 2,
+     "around": []
+    },
+    {
+     "kind": "bauch",
+     "day": "2026-11-17",
+     "minute": 960,
+     "level": 2,
+     "around": []
+    },
+    {
+     "kind": "bauch",
+     "day": "2026-11-27",
+     "minute": 960,
+     "level": 2,
+     "around": []
+    }
+   ],
+   "tests": [
+    {
+     "trigger": "milk",
+     "kind": "bauch",
+     "start": "2026-11-18"
+    }
+   ],
+   "expected": {
+    "kinds": [
+     {
+      "kind": "bauch",
+      "cases": 6,
+      "controls": 27,
+      "blind": 0,
+      "ready": true,
+      "needCases": 0,
+      "needControls": 0,
+      "rows": [
+       {
+        "key": "fatty",
+        "a": 5,
+        "b": 1,
+        "c": 12,
+        "d": 15,
+        "p": 0.100566,
+        "q": 0.100566,
+        "delay": 3,
+        "verdict": "unclear",
+        "foods": [
+         "Pizza Margherita:5"
+        ],
+        "together": [],
+        "along": []
+       },
+       {
+        "key": "gluten",
+        "a": 5,
+        "b": 1,
+        "c": 12,
+        "d": 15,
+        "p": 0.100566,
+        "q": 0.100566,
+        "delay": 3,
+        "verdict": "unclear",
+        "foods": [
+         "Pizza Margherita:5"
+        ],
+        "together": [],
+        "along": []
+       },
+       {
+        "key": "milk",
+        "a": 5,
+        "b": 1,
+        "c": 12,
+        "d": 15,
+        "p": 0.100566,
+        "q": 0.100566,
+        "delay": 3,
+        "verdict": "unclear",
+        "foods": [
+         "Pizza Margherita:5"
+        ],
+        "together": [],
+        "along": []
+       },
+       {
+        "key": "tomato",
+        "a": 5,
+        "b": 1,
+        "c": 12,
+        "d": 15,
+        "p": 0.100566,
+        "q": 0.100566,
+        "delay": 3,
+        "verdict": "unclear",
+        "foods": [
+         "Pizza Margherita:5"
+        ],
+        "together": [],
+        "along": []
+       }
+      ],
+      "foods": [],
+      "often": 5,
+      "around": []
+     }
+    ],
+    "suspects": [],
+    "foods": [],
+    "daily": [],
+    "calm": [],
+    "lookback": [
+     {
+      "key": "2026-11-27",
+      "missing": [
+       "breakfast"
+      ],
+      "eaten": [
+       {
+        "name": "Hähnchen mit Reis",
+        "hours": 3,
+        "inWindow": true,
+        "triggers": []
+       }
+      ]
+     },
+     {
+      "key": "2026-11-26",
+      "missing": [
+       "breakfast",
+       "dinner"
+      ],
+      "eaten": [
+       {
+        "name": "Hähnchen mit Reis",
+        "hours": 27,
+        "inWindow": false,
+        "triggers": []
+       }
+      ]
+     },
+     {
+      "key": "2026-11-25",
+      "missing": [
+       "breakfast",
+       "dinner"
+      ],
+      "eaten": [
+       {
+        "name": "Hähnchen mit Reis",
+        "hours": 51,
+        "inWindow": false,
+        "triggers": []
+       }
+      ]
+     }
+    ],
+    "likely": [],
+    "tests": [
+     {
+      "day": 14,
+      "finished": true,
+      "slips": [
+       "2026-11-22"
+      ],
+      "before": 5,
+      "during": 1,
+      "verdict": "better"
+     }
+    ],
+    "frequent": [
+     "Pizza Margherita",
+     "Hähnchen mit Reis"
+    ],
+    "hints": []
+   }
+  },
+  {
+   "name": "Mitläufer: Pizza nur an Milchtagen",
+   "now": [
+    "2026-12-05",
+    1200
+   ],
+   "food": [
+    {
+     "day": "2026-11-02",
+     "minute": 480,
+     "name": "Müsli mit Joghurt",
+     "kcal": 500,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 15
+    },
+    {
+     "day": "2026-11-02",
+     "minute": 780,
+     "name": "Pizza Margherita",
+     "kcal": 500,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 15
+    },
+    {
+     "day": "2026-11-03",
+     "minute": 480,
+     "name": "Rührei mit Brot",
+     "kcal": 500,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 15
+    },
+    {
+     "day": "2026-11-03",
+     "minute": 780,
+     "name": "Hähnchen mit Reis",
+     "kcal": 500,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 15
+    },
+    {
+     "day": "2026-11-04",
+     "minute": 480,
+     "name": "Rührei mit Brot",
+     "kcal": 500,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 15
+    },
+    {
+     "day": "2026-11-04",
+     "minute": 780,
+     "name": "Hähnchen mit Reis",
+     "kcal": 500,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 15
+    },
+    {
+     "day": "2026-11-05",
+     "minute": 480,
+     "name": "Müsli mit Joghurt",
+     "kcal": 500,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 15
+    },
+    {
+     "day": "2026-11-05",
+     "minute": 780,
+     "name": "Hähnchen mit Reis",
+     "kcal": 500,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 15
+    },
+    {
+     "day": "2026-11-06",
+     "minute": 480,
+     "name": "Rührei mit Brot",
+     "kcal": 500,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 15
+    },
+    {
+     "day": "2026-11-06",
+     "minute": 780,
+     "name": "Hähnchen mit Reis",
+     "kcal": 500,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 15
+    },
+    {
+     "day": "2026-11-07",
+     "minute": 480,
+     "name": "Rührei mit Brot",
+     "kcal": 500,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 15
+    },
+    {
+     "day": "2026-11-07",
+     "minute": 780,
+     "name": "Hähnchen mit Reis",
+     "kcal": 500,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 15
+    },
+    {
+     "day": "2026-11-08",
+     "minute": 480,
+     "name": "Müsli mit Joghurt",
+     "kcal": 500,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 15
+    },
+    {
+     "day": "2026-11-08",
+     "minute": 780,
+     "name": "Pizza Margherita",
+     "kcal": 500,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 15
+    },
+    {
+     "day": "2026-11-09",
+     "minute": 480,
+     "name": "Rührei mit Brot",
+     "kcal": 500,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 15
+    },
+    {
+     "day": "2026-11-09",
+     "minute": 780,
+     "name": "Hähnchen mit Reis",
+     "kcal": 500,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 15
+    },
+    {
+     "day": "2026-11-10",
+     "minute": 480,
+     "name": "Rührei mit Brot",
+     "kcal": 500,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 15
+    },
+    {
+     "day": "2026-11-10",
+     "minute": 780,
+     "name": "Hähnchen mit Reis",
+     "kcal": 500,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 15
+    },
+    {
+     "day": "2026-11-11",
+     "minute": 480,
+     "name": "Müsli mit Joghurt",
+     "kcal": 500,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 15
+    },
+    {
+     "day": "2026-11-11",
+     "minute": 780,
+     "name": "Hähnchen mit Reis",
+     "kcal": 500,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 15
+    },
+    {
+     "day": "2026-11-12",
+     "minute": 480,
+     "name": "Rührei mit Brot",
+     "kcal": 500,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 15
+    },
+    {
+     "day": "2026-11-12",
+     "minute": 780,
+     "name": "Hähnchen mit Reis",
+     "kcal": 500,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 15
+    },
+    {
+     "day": "2026-11-13",
+     "minute": 480,
+     "name": "Rührei mit Brot",
+     "kcal": 500,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 15
+    },
+    {
+     "day": "2026-11-13",
+     "minute": 780,
+     "name": "Hähnchen mit Reis",
+     "kcal": 500,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 15
+    },
+    {
+     "day": "2026-11-14",
+     "minute": 480,
+     "name": "Müsli mit Joghurt",
+     "kcal": 500,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 15
+    },
+    {
+     "day": "2026-11-14",
+     "minute": 780,
+     "name": "Pizza Margherita",
+     "kcal": 500,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 15
+    },
+    {
+     "day": "2026-11-15",
+     "minute": 480,
+     "name": "Rührei mit Brot",
+     "kcal": 500,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 15
+    },
+    {
+     "day": "2026-11-15",
+     "minute": 780,
+     "name": "Hähnchen mit Reis",
+     "kcal": 500,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 15
+    },
+    {
+     "day": "2026-11-16",
+     "minute": 480,
+     "name": "Rührei mit Brot",
+     "kcal": 500,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 15
+    },
+    {
+     "day": "2026-11-16",
+     "minute": 780,
+     "name": "Hähnchen mit Reis",
+     "kcal": 500,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 15
+    },
+    {
+     "day": "2026-11-17",
+     "minute": 480,
+     "name": "Müsli mit Joghurt",
+     "kcal": 500,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 15
+    },
+    {
+     "day": "2026-11-17",
+     "minute": 780,
+     "name": "Hähnchen mit Reis",
+     "kcal": 500,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 15
+    },
+    {
+     "day": "2026-11-18",
+     "minute": 480,
+     "name": "Rührei mit Brot",
+     "kcal": 500,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 15
+    },
+    {
+     "day": "2026-11-18",
+     "minute": 780,
+     "name": "Hähnchen mit Reis",
+     "kcal": 500,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 15
+    },
+    {
+     "day": "2026-11-19",
+     "minute": 480,
+     "name": "Rührei mit Brot",
+     "kcal": 500,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 15
+    },
+    {
+     "day": "2026-11-19",
+     "minute": 780,
+     "name": "Hähnchen mit Reis",
+     "kcal": 500,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 15
+    },
+    {
+     "day": "2026-11-20",
+     "minute": 480,
+     "name": "Müsli mit Joghurt",
+     "kcal": 500,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 15
+    },
+    {
+     "day": "2026-11-20",
+     "minute": 780,
+     "name": "Pizza Margherita",
+     "kcal": 500,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 15
+    },
+    {
+     "day": "2026-11-21",
+     "minute": 480,
+     "name": "Rührei mit Brot",
+     "kcal": 500,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 15
+    },
+    {
+     "day": "2026-11-21",
+     "minute": 780,
+     "name": "Hähnchen mit Reis",
+     "kcal": 500,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 15
+    },
+    {
+     "day": "2026-11-22",
+     "minute": 480,
+     "name": "Rührei mit Brot",
+     "kcal": 500,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 15
+    },
+    {
+     "day": "2026-11-22",
+     "minute": 780,
+     "name": "Hähnchen mit Reis",
+     "kcal": 500,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 15
+    },
+    {
+     "day": "2026-11-23",
+     "minute": 480,
+     "name": "Müsli mit Joghurt",
+     "kcal": 500,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 15
+    },
+    {
+     "day": "2026-11-23",
+     "minute": 780,
+     "name": "Hähnchen mit Reis",
+     "kcal": 500,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 15
+    },
+    {
+     "day": "2026-11-24",
+     "minute": 480,
+     "name": "Rührei mit Brot",
+     "kcal": 500,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 15
+    },
+    {
+     "day": "2026-11-24",
+     "minute": 780,
+     "name": "Hähnchen mit Reis",
+     "kcal": 500,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 15
+    },
+    {
+     "day": "2026-11-25",
+     "minute": 480,
+     "name": "Rührei mit Brot",
+     "kcal": 500,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 15
+    },
+    {
+     "day": "2026-11-25",
+     "minute": 780,
+     "name": "Hähnchen mit Reis",
+     "kcal": 500,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 15
+    },
+    {
+     "day": "2026-11-26",
+     "minute": 480,
+     "name": "Müsli mit Joghurt",
+     "kcal": 500,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 15
+    },
+    {
+     "day": "2026-11-26",
+     "minute": 780,
+     "name": "Pizza Margherita",
+     "kcal": 500,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 15
+    },
+    {
+     "day": "2026-11-27",
+     "minute": 480,
+     "name": "Rührei mit Brot",
+     "kcal": 500,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 15
+    },
+    {
+     "day": "2026-11-27",
+     "minute": 780,
+     "name": "Hähnchen mit Reis",
+     "kcal": 500,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 15
+    },
+    {
+     "day": "2026-11-28",
+     "minute": 480,
+     "name": "Rührei mit Brot",
+     "kcal": 500,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 15
+    },
+    {
+     "day": "2026-11-28",
+     "minute": 780,
+     "name": "Hähnchen mit Reis",
+     "kcal": 500,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 15
+    },
+    {
+     "day": "2026-11-29",
+     "minute": 480,
+     "name": "Müsli mit Joghurt",
+     "kcal": 500,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 15
+    },
+    {
+     "day": "2026-11-29",
+     "minute": 780,
+     "name": "Hähnchen mit Reis",
+     "kcal": 500,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 15
+    },
+    {
+     "day": "2026-11-30",
+     "minute": 480,
+     "name": "Rührei mit Brot",
+     "kcal": 500,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 15
+    },
+    {
+     "day": "2026-11-30",
+     "minute": 780,
+     "name": "Hähnchen mit Reis",
+     "kcal": 500,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 15
+    },
+    {
+     "day": "2026-12-01",
+     "minute": 480,
+     "name": "Rührei mit Brot",
+     "kcal": 500,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 15
+    },
+    {
+     "day": "2026-12-01",
+     "minute": 780,
+     "name": "Hähnchen mit Reis",
+     "kcal": 500,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 15
+    }
+   ],
+   "complaints": [
+    {
+     "kind": "blaehung",
+     "day": "2026-11-02",
+     "minute": 1000,
+     "level": 2,
+     "around": []
+    },
+    {
+     "kind": "blaehung",
+     "day": "2026-11-05",
+     "minute": 1000,
+     "level": 2,
+     "around": []
+    },
+    {
+     "kind": "blaehung",
+     "day": "2026-11-08",
+     "minute": 1000,
+     "level": 2,
+     "around": []
+    },
+    {
+     "kind": "blaehung",
+     "day": "2026-11-11",
+     "minute": 1000,
+     "level": 2,
+     "around": []
+    },
+    {
+     "kind": "blaehung",
+     "day": "2026-11-14",
+     "minute": 1000,
+     "level": 2,
+     "around": []
+    },
+    {
+     "kind": "blaehung",
+     "day": "2026-11-17",
+     "minute": 1000,
+     "level": 2,
+     "around": []
+    },
+    {
+     "kind": "blaehung",
+     "day": "2026-11-20",
+     "minute": 1000,
+     "level": 2,
+     "around": []
+    },
+    {
+     "kind": "blaehung",
+     "day": "2026-11-23",
+     "minute": 1000,
+     "level": 2,
+     "around": []
+    },
+    {
+     "kind": "blaehung",
+     "day": "2026-11-26",
+     "minute": 1000,
+     "level": 2,
+     "around": []
+    }
+   ],
+   "tests": [],
+   "expected": {
+    "kinds": [
+     {
+      "kind": "blaehung",
+      "cases": 9,
+      "controls": 21,
+      "blind": 0,
+      "ready": true,
+      "needCases": 0,
+      "needControls": 0,
+      "rows": [
+       {
+        "key": "milk",
+        "a": 9,
+        "b": 0,
+        "c": 1,
+        "d": 20,
+        "p": 0.000001,
+        "q": 0.000003,
+        "delay": 3.666667,
+        "verdict": "strong",
+        "foods": [
+         "Müsli mit Joghurt:9",
+         "Pizza Margherita:5"
+        ],
+        "together": [],
+        "along": [
+         "fatty",
+         "tomato"
+        ]
+       },
+       {
+        "key": "fatty",
+        "a": 5,
+        "b": 4,
+        "c": 0,
+        "d": 21,
+        "p": 0.000884,
+        "q": 0.001179,
+        "delay": 3.666667,
+        "verdict": "unclear",
+        "foods": [
+         "Pizza Margherita:5"
+        ],
+        "together": [],
+        "along": []
+       },
+       {
+        "key": "tomato",
+        "a": 5,
+        "b": 4,
+        "c": 0,
+        "d": 21,
+        "p": 0.000884,
+        "q": 0.001179,
+        "delay": 3.666667,
+        "verdict": "unclear",
+        "foods": [
+         "Pizza Margherita:5"
+        ],
+        "together": [],
+        "along": []
+       },
+       {
+        "key": "gluten",
+        "a": 9,
+        "b": 0,
+        "c": 21,
+        "d": 0,
+        "p": 1,
+        "q": 1,
+        "delay": 3.666667,
+        "verdict": "daily",
+        "foods": [
+         "Müsli mit Joghurt:9",
+         "Pizza Margherita:5"
+        ],
+        "together": [],
+        "along": []
+       },
+       {
+        "key": "egg",
+        "a": 0,
+        "b": 9,
+        "c": 20,
+        "d": 1,
+        "p": 1,
+        "q": 1,
+        "delay": null,
+        "verdict": "ok",
+        "foods": [],
+        "together": [],
+        "along": []
+       }
+      ],
+      "foods": [],
+      "often": 7,
+      "around": []
+     }
+    ],
+    "suspects": [
+     "blaehung/milk"
+    ],
+    "foods": [],
+    "daily": [
+     "blaehung/gluten"
+    ],
+    "calm": [
+     "egg"
+    ],
+    "lookback": [
+     {
+      "key": "2026-11-26",
+      "missing": [],
+      "eaten": [
+       {
+        "name": "Pizza Margherita",
+        "hours": 3.666667,
+        "inWindow": true,
+        "triggers": [
+         "milk",
+         "gluten",
+         "tomato",
+         "fatty"
+        ]
+       },
+       {
+        "name": "Müsli mit Joghurt",
+        "hours": 8.666667,
+        "inWindow": true,
+        "triggers": [
+         "milk",
+         "gluten"
+        ]
+       }
+      ]
+     },
+     {
+      "key": "2026-11-25",
+      "missing": [
+       "dinner"
+      ],
+      "eaten": [
+       {
+        "name": "Hähnchen mit Reis",
+        "hours": 27.666667,
+        "inWindow": false,
+        "triggers": []
+       },
+       {
+        "name": "Rührei mit Brot",
+        "hours": 32.666667,
+        "inWindow": false,
+        "triggers": [
+         "gluten",
+         "egg"
+        ]
+       }
+      ]
+     },
+     {
+      "key": "2026-11-24",
+      "missing": [
+       "dinner"
+      ],
+      "eaten": [
+       {
+        "name": "Hähnchen mit Reis",
+        "hours": 51.666667,
+        "inWindow": false,
+        "triggers": []
+       },
+       {
+        "name": "Rührei mit Brot",
+        "hours": 56.666667,
+        "inWindow": false,
+        "triggers": [
+         "gluten",
+         "egg"
+        ]
+       }
+      ]
+     }
+    ],
+    "likely": [
+     {
+      "key": "milk",
+      "verdict": "strong",
+      "typical": true,
+      "hours": 3.666667,
+      "foods": [
+       "Müsli mit Joghurt",
+       "Pizza Margherita"
+      ],
+      "before": 9,
+      "cases": 9
+     },
+     {
+      "key": "gluten",
+      "verdict": "daily",
+      "typical": true,
+      "hours": 3.666667,
+      "foods": [
+       "Müsli mit Joghurt",
+       "Pizza Margherita"
+      ],
+      "before": 9,
+      "cases": 9
+     }
+    ],
+    "tests": [],
+    "frequent": [
+     "Hähnchen mit Reis",
+     "Rührei mit Brot",
+     "Müsli mit Joghurt",
+     "Pizza Margherita"
+    ],
+    "hints": [
+     "Milch: Bei dir folgte darauf an 9 von 10 Tagen „Blähbauch“, sonst an 0 von 20."
+    ]
+   }
+  },
+  {
+   "name": "Leer",
+   "now": [
+    "2026-11-12",
+    600
+   ],
+   "food": [],
+   "complaints": [
+    {
+     "kind": "brust",
+     "day": "2026-11-12",
+     "minute": 590,
+     "level": 3,
+     "around": []
+    }
+   ],
+   "tests": [],
+   "expected": {
+    "kinds": [
+     {
+      "kind": "brust",
+      "cases": 0,
+      "controls": 0,
+      "blind": 1,
+      "ready": false,
+      "needCases": 3,
+      "needControls": 4,
+      "rows": [],
+      "foods": [],
+      "often": 1,
+      "around": []
+     }
+    ],
+    "suspects": [],
+    "foods": [],
+    "daily": [],
+    "calm": [],
+    "lookback": [
+     {
+      "key": "2026-11-12",
+      "missing": [
+       "breakfast"
+      ],
+      "eaten": []
+     },
+     {
+      "key": "2026-11-11",
+      "missing": [
+       "breakfast",
+       "lunch",
+       "dinner"
+      ],
+      "eaten": []
+     },
+     {
+      "key": "2026-11-10",
+      "missing": [
+       "breakfast",
+       "lunch",
+       "dinner"
+      ],
+      "eaten": []
+     }
+    ],
+    "likely": [],
+    "tests": [],
+    "frequent": [],
+    "hints": []
+   }
+  }
+ ]
+}

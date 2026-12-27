@@ -210,6 +210,8 @@ final class AppModel {
     var profiles: [PersonProfile] = []
     var activeProfileID = ""
     var profileArchiveRevision = 0
+    /// Steigt bei jeder Änderung an Beschwerden oder Weglass-Tests (AppModel+Complaints.swift).
+    var complaintRevision = 0
     /// Steigt, wenn Nächte einer anderen Person dazukommen (AppModel+Guest.swift).
     var guestRevision = 0
     var importingExport = false
@@ -723,6 +725,7 @@ final class AppModel {
                 nutritionFile.entries.append(product.entry(grams: grams, date: today, time: day.addingTimeInterval(hour * 3600)))
             }
         }
+        fillScreenshotComplaints()
         if weatherPlace == nil {
             weatherPlace = WeatherPlace(name: "Berlin", latitude: 52.52, longitude: 13.41, country: "Deutschland")
         }

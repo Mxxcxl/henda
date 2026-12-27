@@ -6,6 +6,7 @@ import * as store from './store.js';
 import * as H from './health.js';
 import * as I from './insights.js';
 import * as PR from './profiles.js';
+import * as BV from './beschwerdenview.js';
 import * as KK from './koerperkarte.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -383,6 +384,7 @@ export function viewBericht(settings, profile) {
       ${lastFat ? `<tr><td>Körperfett (Waage, ungenau)</td><td>${fmt(lastFat.bodyFat, 1)} %</td></tr>` : ''}
     </tbody></table></section>
     ${KK.reportSection()}
+    ${BV.reportSection()}
     <section class="card"><h2 class="sec">Blutwerte</h2>${labRows.length ? `<table class="rtable"><thead><tr><th>Wert</th><th>Ergebnis</th><th>Datum</th></tr></thead><tbody>${labRows.join('')}</tbody></table>` : '<div class="small muted">Keine eingetragen (Körper → Blutwerte).</div>'}</section>
     <section class="card"><h2 class="sec">Vitalwerte (letzte 28 Tage, Tracker)</h2><table class="rtable"><tbody>
       <tr><td>Ruhepuls</td><td>${rhr ? `Median ${fmt(rhr.med)} bpm (${fmt(rhr.min)}–${fmt(rhr.max)}, ${rhr.n} Nächte)` : '–'}</td></tr>

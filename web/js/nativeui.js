@@ -18,6 +18,7 @@ import * as CH from './chart.js';
 import { MEAL_PHOTOS } from './meal-photos.js';
 import { esc, fmt, icon, header, ring, goButton, COLORS } from './ui.js';
 import { askGeminiWith } from './coach.js';
+import * as BV from './beschwerdenview.js';
 
 let APP = { settings: () => ({}), profile: () => ({}), render: () => {}, go: () => {}, analyze: () => null };
 const UI = { profile: null, homeDay: null, sleepDay: null, span: 'day', week: 0, day: null, open: null, modal: null, photo: null };
@@ -28,19 +29,24 @@ const duration = (minutes) => Number.isFinite(minutes) ? `${Math.floor(minutes /
 const person = () => PR.active(localStorage);
 function syncProfile() { if (UI.profile !== person().id) { Object.assign(UI, { profile: person().id, homeDay: null, sleepDay: null, span:'day', documentError:'', week: 0, day: null, open: null, modal: null, photo: null }); } }
 export function prepare() { syncProfile(); }
-export function onNavigate() { UI.modal = null; UI.photo = null; UI.documentError=''; }
+export function onNavigate() { BV.onNavigate(); UI.modal = null; UI.photo = null; UI.documentError=''; }
 export function setup(app) { APP = { ...APP, ...app }; }
 function preferences() { try { return JSON.parse(localStorage.getItem('vc.mealplans') || '{}')?.[person().id] || {}; } catch { return {}; } }
 function savePreferences(patch) { let all; try { all = JSON.parse(localStorage.getItem('vc.mealplans') || '{}'); } catch { all = {}; } if (!all || typeof all !== 'object' || Array.isArray(all)) all = {}; all[person().id] = { ...preferences(), ...patch }; localStorage.setItem('vc.mealplans', JSON.stringify(all)); }
 export function weekPlan(offset = UI.week) { const p = preferences(); return W.plan(V5.mealContext(), W.addDays(W.monday(today()), offset * 7), p.choice || 'auto', p.swaps || {}); }
+/** Was der Essensplan an einem Tag vorgeschlagen hat (Gedächtnisstütze im Beschwerden-Rückblick). */
+export function plannedFor(key) {
+ const weeks = Math.round((Date.parse(`${W.monday(key)}T12:00:00Z`) - Date.parse(`${W.monday(today())}T12:00:00Z`)) / (7 * 86400000)), plan = weekPlan(weeks);
+ return (plan.days.find((d) => d.dayKey === key)?.meals || []).map((m) => ({ slot: m.slot, name: m.recipe.name, minutes: plan.rhythm.slots.find((s) => s.slot === m.slot)?.minutes ?? 720, kcal: m.kcal, protein: m.protein, carbs: m.carbs, fat: m.fat, fiber: m.fiber }));
+}
 const top = (title, trailing = '', large = false) => header(title, { name: person().name, trailing, large });
 const subHeader = (title, trailing = '') => header(title, { trailing, back: APP.parent?.() || 'heute' });
 export function frame(view, content, back) {
  if (['heute', 'schlaf', 'ernaehrung', 'koerper', 'mehr', 'essen', 'essensplan', 'erholung', 'apple-health', 'heart', 'documents', 'dna-report', 'dna-plan'].includes(view)) return content;
  const template = document.createElement('template'); template.innerHTML = content; const title = template.content.querySelector('.title-row');
  if (!title) return content;
- const label = title.querySelector('h1')?.textContent || 'Henda', trailing = [...title.querySelectorAll('button')].map((b) => b.outerHTML).join(''); title.remove();
- return header(label, { trailing, back: back || 'heute' }) + template.innerHTML;
+ const label = title.querySelector('h1')?.textContent || 'Henda', trailing = [...title.querySelectorAll('button')].map((b) => b.outerHTML).join(''), backAct = title.dataset.back || 'go'; title.remove();
+ return header(label, { trailing, back: back || 'heute', backAct }) + template.innerHTML;
 }
 const tool = (view, name, label) => `<button class="circle-tool" data-act="go" data-view="${view}" aria-label="${label}">${icon(name)}</button>`;
 const sectionTitle = (title, trailing = '') => `<div class="native-section-title"><h2>${title}</h2><span>${trailing}</span></div>`;
@@ -91,10 +97,10 @@ const persoDevice = () => person().isThisDevice;
 export function food() {
  syncProfile(); let html = PV.viewErnaehrung({targetKcal:weekPlan().targetKcal}); html = html.replace(/<div class="title-row">[\s\S]*?<\/div>/, '');
  const start = html.indexOf('<section class="card stack center-card"'), end = html.indexOf('</section>', start) + 10;
- if (start >= 0) html = html.slice(0, end) + `<div class="food-camera-row"><button class="btn primary" data-act="native-photo">${icon('camera')} Essen fotografieren</button>${tool('essen', 'calendar', 'Essensplan der Woche')}</div><section class="card home-food"><h2>Vorschlag für den Tag</h2>${mealStrip(PV.foodDayKey())}</section>` + html.slice(end);
+ if (start >= 0) html = html.slice(0, end) + `<div class="food-camera-row"><button class="btn primary" data-act="native-photo">${icon('camera')} Essen fotografieren</button>${tool('essen', 'calendar', 'Essensplan der Woche')}</div><section class="card home-food"><h2>Vorschlag für den Tag</h2>${mealStrip(PV.foodDayKey())}</section>${BV.foodRow()}` + html.slice(end);
  return `${top('Ernährung')}${html}`;
 }
-const BODY_LINKS = [['figur','Körperfigur','Drehen, vergrößern, antippen','body'],['trends','Wochen & Monate','Rückblick & Normalbereiche','calendar'],['documents','Originalbefunde','Alle Dokumente dieses Profils','leaf'],['labor','Laborverlauf','Werte über Jahre','chart'],['herkunft','Herkunft','Karte, Vater, Mutter','people'],['dna-report','DNA-Übersicht','Risiken, Medikamente','leaf'],['essen','Essensplan','Passend zu den Werten','food'],['ki','KI fragen','Mit allen Daten','chat'],['alter','Henda-Alter','Schätzung, 9 Werte','clock'],['schlafdetail','Schlaf im Detail','Phasen, Puls, HRV','moon'],['schlafplan','Schlafplaner','Bedarf & Zubettgehen','clock'],['heart','Herz','Puls, EKG, Hebel','heart'],['training','Training','Plan & Routinen','bolt'],['ernaehrung','Ernährung','Essen & Ziele','food'],['dna-plan','DNA-Plan','Gene → Schritte','leaf'],['wetter','Wetter','Sonne, Luft, Pollen','drop'],['erfolge','Erfolge','Serien & Abzeichen','check'],['trends','Trends','HRV, Puls, Schlaf','chart'],['bericht','Arztbericht','PDF mit Fragen','leaf']];
+const BODY_LINKS = [['figur','Körperfigur','Drehen, vergrößern, antippen','body'],['trends','Wochen & Monate','Rückblick & Normalbereiche','calendar'],['documents','Originalbefunde','Alle Dokumente dieses Profils','leaf'],['labor','Laborverlauf','Werte über Jahre','chart'],['herkunft','Herkunft','Karte, Vater, Mutter','people'],['dna-report','DNA-Übersicht','Risiken, Medikamente','leaf'],['essen','Essensplan','Passend zu den Werten','food'],['ki','KI fragen','Mit allen Daten','chat'],['alter','Henda-Alter','Schätzung, 9 Werte','clock'],['schlafdetail','Schlaf im Detail','Phasen, Puls, HRV','moon'],['schlafplan','Schlafplaner','Bedarf & Zubettgehen','clock'],['heart','Herz','Puls, EKG, Hebel','heart'],['training','Training','Plan & Routinen','bolt'],['ernaehrung','Ernährung','Essen & Ziele','food'],['beschwerden','Beschwerden','Auslöser im Essen finden','ache'],['dna-plan','DNA-Plan','Gene → Schritte','leaf'],['wetter','Wetter','Sonne, Luft, Pollen','drop'],['erfolge','Erfolge','Serien & Abzeichen','check'],['trends','Trends','HRV, Puls, Schlaf','chart'],['bericht','Arztbericht','PDF mit Fragen','leaf']];
 function bodyLinks(){ return `<div class="native-quick-links">${BODY_LINKS.map(([view,label,sub,name])=>`<button class="native-hub-tile" data-act="go" data-view="${view}"><span>${icon(name,20)}${icon('next',13)}</span><b>${label}</b><small>${sub}</small></button>`).join('')}</div>`; }
 function profileHome(){
  const p=person(),x=Hx.context(APP.settings(),APP.profile()),key=Object.keys(x.days).sort().at(-1),d=x.days[key]||{},labs=PR.labsOf(localStorage,p.id),body=PR.bodyOf(localStorage,p.id).at(-1);
@@ -138,7 +144,7 @@ export function dialog() {
  let title = '', content = '';
  if (UI.modal.kind === 'profiles') {
   title='Profile';content=`<div class="stack native-profile-list">${PR.profiles(localStorage).map(p=>`<button class="native-choice" data-act="pf-switch" data-id="${esc(p.id)}"><span>${esc(p.name)}${p.isThisDevice?' · dieses Gerät':''}</span>${person().id===p.id?icon('check'):''}</button>`).join('')}${goButton('profil','Profile verwalten','people')}</div>`;
- } else if(UI.modal.kind === 'home-menu') {title='Heute';content=`<div class="stack"><button class="native-choice" data-act="native-print">Als Bild / PDF teilen ${icon('expand')}</button><button class="native-choice" data-act="native-customize">Heute anpassen ${icon('settings')}</button></div>`;
+ } else if(UI.modal.kind === 'home-menu') {title='Heute';content=`<div class="stack"><button class="native-choice" data-act="go" data-view="beschwerden">Beschwerde eintragen ${icon('ache')}</button><button class="native-choice" data-act="native-print">Als Bild / PDF teilen ${icon('expand')}</button><button class="native-choice" data-act="native-customize">Heute anpassen ${icon('settings')}</button></div>`;
  } else if(UI.modal.kind === 'customize') {title='Heute anpassen';content=`<p class="small muted">Die Tagesübersicht enthält Ringe, Körperfigur, Schlaf, Herz, Nachtwerte und Essen. Zusätzliche Auswertungen findest du unter „Mehr von heute“.</p><div class="stack">${[['trends','Wochen- und Monatsrückblick'],['training','Training'],['wetter','Wetter'],['erfolge','Erfolge']].map(([v,t])=>goButton(v,t)).join('')}</div>`;
  } else if (UI.modal.kind === 'rhythm') {
   title = 'Mahlzeiten pro Tag';

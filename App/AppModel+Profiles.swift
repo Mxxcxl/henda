@@ -139,6 +139,7 @@ extension AppModel {
         try? FileManager.default.removeItem(at: askURL(for: id))
         guard profileStore.delete(id: id) else { return }
         performanceCache.removeProfile(id)
+        removeComplaints(profileID: id, isDevice: false)
         profiles = profileStore.profiles
         if activeProfileID == id || !profiles.contains(where: { $0.id == activeProfileID }) {
             activeProfileID = profileStore.active?.id ?? deviceProfile?.id ?? ""
@@ -158,6 +159,7 @@ extension AppModel {
         bodyFile = bodyStore.file
         try? FileManager.default.removeItem(at: askURL(for: activeProfileID))
         askMessages = []
+        removeComplaints(profileID: activeProfileID, isDevice: true)
     }
 
     // MARK: - Import/Export

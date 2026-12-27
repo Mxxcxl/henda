@@ -16,6 +16,7 @@ struct NutritionView: View {
     @State private var hints: [String] = []
     @State private var added = 0
     @State private var showPhoto = false
+    @AppStorage("complaints.onFood") private var showComplaints = true
 
     var body: some View {
         let entries = model.foodEntries(on: dayKey)
@@ -29,6 +30,7 @@ struct NutritionView: View {
                     if !hints.isEmpty { hintsCard }
                     photoCard
                     planCard
+                    if showComplaints { ComplaintsRow() }
                     quickAdd
                     searchCard
                     entriesCard(entries)
@@ -187,7 +189,7 @@ struct NutritionView: View {
     private var hintsCard: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Label(model.loc("Passend zu deinen Genen", "Based on your genes"), systemImage: "allergens")
+                Label(model.loc("Hinweise für dich", "Hints for you"), systemImage: "lightbulb.fill")
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(Theme.textPrimary)
                 Spacer()
@@ -288,12 +290,12 @@ struct NutritionView: View {
                             FoodImage(name: DishArt.picture(for: e.name)).frame(width: 30, height: 30)
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(e.name).font(.subheadline).foregroundStyle(Theme.textPrimary).lineLimit(1)
-                                Text((e.grams.map { "\(Int($0.rounded())) g · " } ?? "") + "\(Int(e.protein.rounded())) g Protein"
+                                Text((e.grams.map { "\(Int($0.rounded())) g · " } ?? "") + (ComplaintEngine.hasNoNutrition(e) ? model.loc("ohne Nährwerte", "no nutrition data") : "\(Int(e.protein.rounded())) g Protein")
                                      + (e.tags.isEmpty ? "" : " · " + e.tags.map { $0.label(model.language) }.sorted().joined(separator: ", ")))
                                     .font(.caption2).foregroundStyle(Theme.textSecondary).lineLimit(1)
                             }
                             Spacer()
-                            Text("\(Int(e.kcal.rounded()))")
+                            Text(ComplaintEngine.hasNoNutrition(e) ? "–" : "\(Int(e.kcal.rounded()))")
                                 .font(.subheadline.monospacedDigit().weight(.semibold))
                                 .foregroundStyle(Theme.textPrimary)
                             Button {

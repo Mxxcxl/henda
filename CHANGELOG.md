@@ -6,6 +6,15 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+### Beschwerden-Tagebuch: Was vertrage ich nicht? (iPhone 0.6.6, Web 1.11.0)
+
+- Neue Seite **Beschwerden** (Essen → Beschwerden, auch unter Körper): Kopf-, Bauch- und Brustschmerzen, Blähbauch, Sodbrennen und viele weitere, dazu eigene Beschwerden. Bei Brustschmerzen steht der Hinweis auf den Notruf 112 vor allem anderen.
+- Nach dem Eintragen zeigt der Rückblick, was am selben Tag, gestern und vorgestern gegessen wurde und was am ehesten infrage kommt. Vergessene Mahlzeiten lassen sich dort nachtragen, mit Vorschlägen aus dem Essensplan und häufigen Speisen. Kalorien sind dafür nicht nötig.
+- Ab drei Einträgen derselben Beschwerde vergleicht Henda Tage mit und ohne Beschwerde. Verdächtige Lebensmittel erscheinen mit Zahlen („an 10 von 12 Tagen, sonst an 0 von 22“). Was nur zufällig mitgegessen wurde, steht beim eigentlichen Verdacht und nicht als eigener.
+- Weglass-Test über 14 Tage mit Ergebnis, Hinweis beim Eintragen verdächtiger Lebensmittel, Kalender, Häufigkeit, Begleitumstände, Schlaf davor und eine Zusammenfassung im Arztbericht.
+- Alles wird auf dem Gerät gerechnet, ohne KI, je Person getrennt. Ein Verdacht ist kein Beweis und keine Diagnose. App und Website gleichen dieses Tagebuch noch nicht miteinander ab.
+- Beim Essen auf der Website lässt sich jetzt die Uhrzeit wählen.
+
 ### App-Ansichten und Apple Health im Web (iPhone 0.6.5, Web 1.10.0)
 
 - Eigene Startseite für weitere Personen, kompakte Profil-Auswahl, dieselben 19 Körper-Verknüpfungen wie in der App, angeglichene Ernährungsringe, Schlafwert-Anzeige, Schlafphasenfarben, Überschriften und Einstellungsgruppen. Herz- und Gen-Daten sowie Originalbefunde sind über die entsprechenden Ziele erreichbar.

@@ -314,6 +314,38 @@ export const nutrition = {
   },
 };
 
+/** Beschwerden-Tagebuch je Person: [{id, kind, label?, date, time, level, around, note}]. */
+export const complaints = {
+  all() {
+    const list = read(personalKey('beschwerden'), []);
+    return Array.isArray(list) ? list : [];
+  },
+  save(list) {
+    return write(personalKey('beschwerden'), [...list].sort((a, b) => a.time - b.time));
+  },
+};
+
+/** Weglass-Tests je Person: [{id, trigger, kind, label?, start, stopped?}]. */
+export const foodTests = {
+  all() {
+    const list = read(personalKey('weglasstests'), []);
+    return Array.isArray(list) ? list : [];
+  },
+  save(list) {
+    return write(personalKey('weglasstests'), list);
+  },
+};
+
+/** Beschwerden-Zeile auf der Essen-Seite zeigen? */
+export const complaintView = {
+  get() {
+    return { onFood: true, ...read('beschwerdenansicht', {}) };
+  },
+  save(patch) {
+    return write('beschwerdenansicht', { ...this.get(), ...patch });
+  },
+};
+
 export const weather = {
   get() {
     return { place: null, report: null, ...read('weather', {}) };

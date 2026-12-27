@@ -42,7 +42,7 @@ Barcodes an Open Food Facts, der gewählte Wetter-Ort an Open-Meteo.
 - **Herz-Cockpit** (Ruhe-, Geh-Puls, Pulserholung, VO₂max, Nacht-Abfall, HRV,
   Blutdruck, EKGs, Mitteilungen, Hebel aus Genen und Blutwerten).
 - **DNA-Plan**, **Training** mit geführten Intervallen und Sprachansage,
-  **Kraft-Log**, **Ernährung** mit Barcode, **Wetter**, **Erfolge**.
+  **Kraft-Log**, **Ernährung** mit Barcode, **Beschwerden** (Auslöser im Essen finden), **Wetter**, **Erfolge**.
 - **Gemini-Coach** mit kostenlosem Schlüssel aus Google AI Studio.
 - **Henda teilen** mit QR-Code. Installation ohne 7-Tage-Ärger: [`SIDELOADING.md`](SIDELOADING.md).
 - **Apple Watch live über Pulsoid:** Puls der Uhr in Echtzeit im Tab Live

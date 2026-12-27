@@ -170,6 +170,8 @@ export const ADAPTERS = [
   { key: 'health.body', col: 'web.health.body', shape: 'list', id: (e) => e.id },
   { key: 'treadmill', col: 'web.treadmill', shape: 'list', id: (e) => e.id, sort: (a, b) => (b.start || 0) - (a.start || 0) },
   { key: 'nutrition', col: 'web.nutrition', shape: 'list', id: (e) => e.id, sort: (a, b) => (a.time || 0) - (b.time || 0) },
+  { key: 'beschwerden', col: 'web.beschwerden', shape: 'list', id: (e) => e.id, sort: (a, b) => (a.time || 0) - (b.time || 0) },
+  { key: 'weglasstests', col: 'web.weglasstests', shape: 'list', id: (e) => e.id },
   { key: 'training', col: 'web.training', shape: 'object' },
   { key: 'profiles', col: 'profiles', shape: 'list', id: (p) => p.id },
   { key: 'labs', col: 'labs', shape: 'list', id: (l) => `${l.profileId}/${l.id}` },

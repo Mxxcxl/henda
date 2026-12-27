@@ -1635,6 +1635,8 @@ do {
     if let output = ProcessInfo.processInfo.environment["HENDA_BRIDGE_TEST_FIXTURE"] { try encoded.write(to:URL(fileURLWithPath:output)) }
 } catch { check(false,"Web-Health-Sync: \(error)") }
 
+runComplaintTests()
+
 print("")
 if failures.isEmpty {
     print("ALLE TESTS BESTANDEN ✅")
