@@ -23,3 +23,7 @@ jobs:
       - name: Run self-tests
         working-directory: SelfTest
         run: swift run vital-selftest
+
+      # Entscheidungen des Update-Dienstes (Tools/auto-update.py), ohne iPhone.
+      - name: Update-Dienst prüfen
+        run: python3 Tools/test_auto_update.py

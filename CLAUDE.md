@@ -10,6 +10,9 @@ Gesundheits-App (WHOOP-/Bevel-ähnlich) in zwei Teilen. Sprache: Deutsch, ehrlic
 - Swift-Selbsttests: `cd SelfTest && swift run vital-selftest` (macOS). In CI: `.github/workflows/tests.yml`.
 - Xcode lokal: `Tools/xcode.sh [TEAM-ID]` (erzeugt Projekt, merkt Team in `.henda-team`).
 - Aufs iPhone mit einem Befehl: `Tools/iphone.sh [TEAM-ID]` (pull, Build mit HealthKit, Installation per devicectl); Anleitung `AUF-DEM-IPHONE.md`.
+- Von allein beim Anstecken: `Tools/auto-update.py` (LaunchAgent `de.henda.auto-update`, baut `main` vor, Test `python3 Tools/test_auto_update.py`).
+  Nach Änderungen am Skript `python3 Tools/auto-update.py einrichten` erneut ausführen. Neue App-Stände immer mit höherer
+  `MARKETING_VERSION`/`CURRENT_PROJECT_VERSION` in `project.yml`, sonst erkennt man sie auf dem iPhone nicht.
 - IPA unsigniert: `.github/workflows/ipa.yml` (zwei IPAs, eine mit HealthKit).
 - Web-Tests: `node --test web/test/*.test.mjs`. Deploy: Push auf `main` → `web.yml` → `gh-pages`.
 - Web-Version erhöhen: `VC_VERSION` in `web/index.html` **und** `VERSION` in `web/sw.js`, neue Dateien in `sw.js` FILES.

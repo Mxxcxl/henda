@@ -1,5 +1,26 @@
 # Henda aufs iPhone
 
+## Von allein: iPhone anstecken genügt
+
+Einmal im Terminal einrichten (iPhone dabei per Kabel verbunden und entsperrt):
+
+```bash
+python3 Tools/auto-update.py einrichten
+```
+
+Danach läuft auf diesem Mac ein kleiner Dienst. Er sieht alle 30 Minuten nach, ob es auf `main` einen neuen Stand
+der iPhone-App gibt, und baut ihn im Hintergrund vor. Steckt das iPhone am Kabel und ist entsperrt, sichert er die
+App-Daten und spielt die neue Fassung ein. Eine Mitteilung auf dem Mac sagt Bescheid. Henda wird dabei kurz beendet,
+aber nicht von allein geöffnet.
+
+Er erneuert auch die Signatur, bevor sie nach 7 Tagen abläuft. Dafür muss das iPhone alle paar Tage einmal ans Kabel.
+
+- Stand ansehen: `python3 Tools/auto-update.py status`
+- Abschalten: `python3 Tools/auto-update.py abschalten`
+- Weitere eigene App aus einem Ordner: `--lenda ORDNER` beim Einrichten. Sie wird erst gebaut, wenn dort 20 Minuten niemand gearbeitet hat.
+- Ohne gelungene Sicherung wird nichts ersetzt, eine neuere Fassung auf dem iPhone nie überschrieben und eine gelöschte App nicht neu installiert.
+- Einstellungen, die letzten 5 Sicherungen und das Protokoll liegen lokal in `~/Library/Application Support/Henda/AutoUpdate`.
+
 ## Auf diesem Mac: per Doppelklick aktualisieren
 
 1. iPhone anschließen und entsperren.
