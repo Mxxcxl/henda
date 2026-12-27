@@ -475,9 +475,6 @@ struct ComplaintWarning: View {
             VStack(alignment: .leading, spacing: 10) {
                 Label(w.title, systemImage: "exclamationmark.triangle.fill").font(.subheadline.weight(.semibold)).foregroundStyle(w.emergency ? Theme.red : Theme.yellow)
                 Text(w.text).font(.subheadline).foregroundStyle(Theme.textPrimary).fixedSize(horizontal: false, vertical: true)
-                if w.emergency, let url = URL(string: "tel:112") {
-                    Link(destination: url) { Text("112 anrufen").frame(maxWidth: .infinity) }.buttonStyle(PillButtonStyle(fill: Theme.red, text: .white))
-                }
             }
             .padding(14)
             .frame(maxWidth: .infinity, alignment: .leading)

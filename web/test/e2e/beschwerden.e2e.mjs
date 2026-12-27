@@ -40,7 +40,8 @@ try {
 
     await page.click('[data-act="bs-kinds"]');
     await page.click('[data-kind="brust"]');
-    assert.equal(await page.locator('.bs-draft a[href="tel:112"]').count(), 1, 'Brustschmerzen zeigen zuerst den Notruf');
+    assert.match(await page.locator('.bs-draft .bs-warn').innerText(), /112/, 'Brustschmerzen zeigen zuerst den Warnhinweis');
+    assert.equal(await page.locator('a[href^="tel:"]').count(), 0, 'kein Anrufknopf');
     await page.click('[data-act="bs-cancel"]');
 
     await page.click('.bs-pick [data-kind="blaehung"]');
