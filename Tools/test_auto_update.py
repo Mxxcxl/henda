@@ -2,6 +2,7 @@
 import importlib.util
 import os
 import pathlib
+import plistlib
 import subprocess
 import tempfile
 import unittest
@@ -102,6 +103,26 @@ class Quellen(unittest.TestCase):
             git('commit', '-qam', 'drei')
             self.assertTrue(U.geaendert(t, alt, ['App']))
 
+
+
+class Kabel(unittest.TestCase):
+    def test_iphone_am_kabel(self):
+        # Form der Antwort vom 27.12.2026 mit echtem iPhone, Seriennummer erfunden.
+        antwort = [{'IORegistryEntryName': 'Tastatur', 'idVendor': 1}, {'IORegistryEntryName': 'iPhone', 'USB Serial Number': '00008140000000000000ABCD'}]
+        echt, befehle = U.subprocess.run, []
+
+        def ioreg(args, **mehr):
+            befehle.append(args)
+            return subprocess.CompletedProcess(args, 0, stdout=plistlib.dumps(antwort) if antwort else b'')
+        U.subprocess.run = ioreg
+        try:
+            self.assertTrue(U.am_kabel('00008140-000000000000ABCD'))
+            self.assertFalse(U.am_kabel('00008140-000000000000FFFF'), 'anderes Gerät')
+            antwort = []
+            self.assertFalse(U.am_kabel('00008140-000000000000ABCD'), 'nichts angesteckt')
+        finally:
+            U.subprocess.run = echt
+        self.assertIn('IOUSBHostDevice', befehle[0], 'nur diese Abfrage enthält Seriennummern')
 
 
 class NachgestelltesIPhone(unittest.TestCase):

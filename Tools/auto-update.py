@@ -121,7 +121,8 @@ def am_kabel(udid):
         if isinstance(wert, list):
             return any(enthalten(v) for v in wert)
         return isinstance(wert, str) and wert.replace('-', '').lower() == udid.replace('-', '').lower()
-    roh = subprocess.run(['/usr/sbin/ioreg', '-p', 'IOUSB', '-a'], capture_output=True, timeout=15).stdout
+    # Mit `-p IOUSB` allein nennt ioreg nur Namen. Die Seriennummern stehen erst in der Abfrage nach Geräteklasse.
+    roh = subprocess.run(['/usr/sbin/ioreg', '-r', '-c', 'IOUSBHostDevice', '-a', '-d', '1'], capture_output=True, timeout=15).stdout
     return bool(roh) and enthalten(plistlib.loads(roh))
 
 
