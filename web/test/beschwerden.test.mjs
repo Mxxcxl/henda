@@ -29,7 +29,11 @@ const now = B.at('2026-12-20', 1200);
 test('Daten: jede Beschwerde kennt nur vorhandene Auslöser und Warnungen', () => {
   const keys = new Set(DATA.triggers.map((t) => t.key));
   assert.equal(keys.size, DATA.triggers.length);
-  for (const c of DATA.complaints) {
+  assert.equal(new Set([...DATA.complaints, ...DATA.good].map((c) => c.key)).size, DATA.complaints.length + DATA.good.length, 'Schlüssel eindeutig');
+  const around = [...DATA.circumstances, ...DATA.goodReasons].map((c) => c.key);
+  assert.equal(new Set(around).size, around.length, 'Umstände und gute Gründe überschneiden sich nicht');
+  for (const g of DATA.good) assert.ok(g.minute > 0 && g.minute < 1440 && !g.warn, g.key);
+  for (const c of [...DATA.complaints, ...DATA.good]) {
     assert.ok(c.hours >= 1 && c.hours <= 72, c.key);
     for (const t of c.typical) assert.ok(keys.has(t), `${c.key}: ${t}`);
     if (c.warn) assert.ok(DATA.warnings[c.warn], `${c.key}: ${c.warn}`);
@@ -157,6 +161,52 @@ test('Mitläufer stehen nur beim eigentlichen Verdacht', () => {
   const more = days.filter((_, i) => i % 3 === 1);
   const both = B.analyze([...food, ...more.map((d) => meal(d, 700, 'Tomatensuppe'))], [...aches, ...more.map((d) => ache(d, 1000, 'blaehung'))], now);
   assert.ok(both.suspects.some((s) => s.key === 'tomato'));
+});
+
+test('Gute Tage: zeigt, was fehlte und was dabei war, und zählt nie als Beschwerde', () => {
+  const days = Array.from({ length: 32 }, (_, i) => B.addDays(DAY, i));
+  const good = (i) => i % 4 === 1;
+  const food = days.flatMap((d, i) => [meal(d, 480, good(i) ? 'Haferflocken mit Beeren' : 'Brot mit Käse'), meal(d, 780, 'Hähnchen mit Reis'), ...(i % 2 ? [] : [meal(d, 1150, 'Bier')])]);
+  const entries = days.filter((_, i) => good(i)).map((d) => ache(d, 1200, 'gut', { level: 0, around: ['ruhe'] }));
+  const all = B.analyze(food, entries, now);
+  assert.equal(all.kinds.length, 0);
+  assert.deepEqual([all.suspects, all.foods, all.calm, all.daily], [[], [], [], []], 'gute Tage lösen keinen Verdacht aus');
+  assert.deepEqual(B.personalHints({ name: 'Haferflocken mit Beeren', tags: [] }, food, entries, now), [], 'und keinen Hinweis beim Essen');
+  const [g] = all.good;
+  assert.ok(g.rare.some((r) => r.key === 'milk'), 'Käse fehlte an guten Tagen');
+  assert.ok(g.foods.some((r) => r.name === 'Haferflocken mit Beeren'));
+  assert.equal(B.circumstancesOf(entries, 'gut')[0].key, 'ruhe');
+  assert.deepEqual(B.likely(all.items, entries[0], entries, now), []);
+});
+
+test('Gute Tage: reiner Zufall ergibt fast nie einen Fund', () => {
+  let seed = 7;
+  const r = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  const names = ['Pizza', 'Linsensuppe', 'Hähnchen mit Reis', 'Bier', 'Lachs mit Brokkoli', 'Schokolade', 'Kaffee', 'Joghurt', 'Brot', 'Apfel'];
+  let found = 0;
+  for (let run = 0; run < 100; run++) {
+    const days = Array.from({ length: 40 }, (_, i) => B.addDays(DAY, i));
+    const food = days.flatMap((d) => [480, 780, 1140].map((m) => meal(d, m, names[Math.floor(r() * names.length)])));
+    const { good } = B.analyze(food, days.filter(() => r() < 0.3).map((d) => ache(d, 1200, 'gut')), now);
+    if (good.some((g) => g.rare.length || g.foods.length || g.rows.some((x) => x.verdict === 'strong' || x.verdict === 'suspect'))) found++;
+  }
+  assert.ok(found <= 25, `${found} von 100 Zufallstagebüchern mit Fund`);
+});
+
+test('Gute Tage: Schlaf aus der Nacht davor, Schritte vom Vortag, nur deutliche Unterschiede', () => {
+  const days = Array.from({ length: 24 }, (_, i) => B.addDays(DAY, i));
+  const entries = days.filter((_, i) => i % 4 === 1).map((d) => ache(d, 1200, 'gut'));
+  const values = (sleep, steps) => ({ sleep: Object.fromEntries(days.map((d, i) => [d, (i % 4 === 1 ? sleep : 400) + (i % 3) * 5])), steps: Object.fromEntries(days.map((d, i) => [d, (i % 4 === 0 ? steps : 6000) + (i % 3) * 100])) });
+  const clear = B.goodBody(entries, 'gut', values(480, 11000), days.at(-1));
+  assert.ok(clear.sleep.clear && clear.sleep.diff > 0);
+  assert.ok(clear.steps.clear && clear.steps.diff > 0, 'zählt den Tag davor');
+  const flat = B.goodBody(entries, 'gut', values(405, 6100), days.at(-1));
+  assert.ok(!flat.sleep.clear && !flat.steps.clear);
+  assert.deepEqual(B.goodBody(entries, 'gut', {}, days.at(-1)), { sleep: null, steps: null }, 'ohne Messwerte keine Aussage');
+  const slept = entries.map((e) => ({ ...e, kind: 'gutschlaf' }));
+  assert.equal(B.goodBody(slept, 'gutschlaf', values(480, 6000), days.at(-1)).sleep, null, 'Schlaf erklärt sich nicht selbst');
+  assert.equal(Math.round(B.goodDay(days[13], values(480, 6000)).sleep.value), 485);
+  assert.equal(B.goodDay(days[2], values(480, 6000)).sleep, null, 'erst ab fünf Nächten zum Vergleichen');
 });
 
 test('Alle Dateien der Seite liegen im Offline-Speicher', async () => {

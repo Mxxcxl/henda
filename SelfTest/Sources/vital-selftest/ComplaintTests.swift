@@ -54,7 +54,20 @@ func runComplaintTests() {
         }
         let all = E.analyze(food, complaints, now: now)
         guard let last = complaints.last else { continue }
+        let raw = sc["values"] as? [String: [String: Double]] ?? [:]
+        let values = BodyValues(sleep: raw["sleep"] ?? [:], steps: raw["steps"] ?? [:])
+        func means(_ m: ComplaintMeans?) -> Any { m.map { ["with": $0.with, "without": $0.without, "clear": $0.clear] as [String: Any] } ?? NSNull() }
+        func usual(_ m: GoodDayValue?) -> Any { m.map { ["value": $0.value, "usual": $0.usual] } ?? NSNull() }
+        let day = E.goodDay(last.date, values: values)
         let actual: [String: Any] = [
+            "good": all.good.map { k -> [String: Any] in
+                let body = E.goodBody(complaints, kind: k.kind, values: values, today: today)
+                return ["kind": k.kind, "cases": k.cases, "controls": k.controls, "ready": k.ready,
+                        "rows": k.rows.map { r in row(r).merging(["along": r.along]) { $1 } }, "foods": k.foods.map { r in row(r).merging(["name": r.name ?? ""]) { $1 } },
+                        "rare": k.rare.map { ["key": $0.key, "a": $0.a, "b": $0.b, "with": $0.with, "without": $0.without, "p": $0.p] as [String: Any] },
+                        "around": E.circumstances(complaints, kind: k.kind).map { "\($0.key):\($0.n)/\($0.of)" }, "sleep": means(body.sleep), "steps": means(body.steps)]
+            },
+            "goodDay": ["sleep": usual(day.sleep), "steps": usual(day.steps)], "avoided": E.avoided(all, last),
             "kinds": all.kinds.map { k -> [String: Any] in
                 ["kind": k.kind, "cases": k.cases, "controls": k.controls, "blind": k.blind, "ready": k.ready, "needCases": k.needCases, "needControls": k.needControls,
                  "rows": k.rows.map { r in row(r).merging(["foods": r.foods.map { "\($0.name):\($0.count)" }, "together": r.together, "along": r.along]) { $1 } },

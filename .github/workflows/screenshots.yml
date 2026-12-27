@@ -127,6 +127,8 @@ jobs:
           shot "henda://koerper" 31-koerper-papa 9 demo-parent
           shot "henda://herkunft" 36-herkunft 9 demo-parent
           shot "henda://dna-uebersicht" 37-dna-uebersicht 9 demo-parent
+          shot "henda://beschwerden" 38-beschwerden
+          shot "henda://beschwerden#gross" 39-gute-tage 11
           # „Antippen → groß“ (Vollbild bzw. aufgeklappt, per #gross geöffnet)
           shot "henda://labor/hba1c#gross" 32-labor-gross 11 demo-parent
           shot "henda://schlafnacht#gross" 33-schlafnacht-gross 11

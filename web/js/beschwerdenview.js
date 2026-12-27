@@ -44,15 +44,21 @@ function data() {
   const id = PR.activeId(localStorage);
   if (UI.profile !== id) Object.assign(UI, fresh(), { profile: id });
   const food = store.nutrition.all();
-  const complaints = store.complaints.all();
+  const showGood = store.complaintView.get().good;
+  const complaints = store.complaints.all().filter((c) => showGood || !B.isGood(c.kind));
   const key = `${id}|${today()}|${new Date().getHours()}|${JSON.stringify(complaints)}|${JSON.stringify(food)}`;
-  if (cache.key !== key) cache = { key, value: { food, complaints, ...B.analyze(food, complaints) } };
+  if (cache.key !== key) cache = { key, value: { food, complaints, showGood, sick: complaints.filter((c) => !B.isGood(c.kind)), ...B.analyze(food, complaints) } };
   return { ...cache.value, tests: store.foodTests.all() };
 }
 
 // ---------- Eintragen ----------
 
 const toInput = (ms) => { const d = new Date(ms); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
+/** Schlaf und Schritte je Tag, nur für die Person, der das Gerät gehört. */
+const bodyValues = () => {
+  const days = Object.entries(APP.days());
+  return { sleep: Object.fromEntries(days.map(([k, v]) => [k, v?.sleepMin ?? v?.mainSleepMinutes])), steps: Object.fromEntries(days.map(([k, v]) => [k, v?.steps])) };
+};
 const draftFor = (kind, label = null) => ({ id: null, kind, label, level: 2, date: today(), time: toInput(Date.now()), around: [], note: '' });
 
 function warning(kind) {
@@ -66,14 +72,29 @@ function pickCard(d) {
   const last = (kind) => [...d.complaints].reverse().find((c) => c.kind === kind)?.label;
   const keys = [...new Set([...used, ...DATA.complaints.map((c) => c.key)])];
   const shown = UI.allKinds ? keys : keys.slice(0, Math.max(8, Math.min(used.length, 12)));
-  return `<section class="card stack bs-pick"><h2>Was hast du gerade?</h2>
-    <div class="chips wrap">${shown.map((k) => `<button class="press" data-act="bs-kind" data-kind="${esc(k)}">${esc(B.kindInfo(k, last(k)).label)}</button>`).join('')}<button class="press bs-more" data-act="bs-kinds" aria-expanded="${UI.allKinds}">${UI.allKinds ? 'Weniger' : 'Mehr …'}</button></div>
+  return `<section class="card stack bs-pick"><h2>Wie geht es dir?</h2>
+    ${d.showGood ? `<div><div class="bs-label">Gut</div><div class="chips wrap">${DATA.good.map((g) => `<button class="press bs-good" data-act="bs-kind" data-kind="${g.key}">${esc(g.label)}</button>`).join('')}</div></div>` : ''}
+    <div>${d.showGood ? '<div class="bs-label">Nicht so gut</div>' : ''}<div class="chips wrap">${shown.map((k) => `<button class="press" data-act="bs-kind" data-kind="${esc(k)}">${esc(B.kindInfo(k, last(k)).label)}</button>`).join('')}<button class="press bs-more" data-act="bs-kinds" aria-expanded="${UI.allKinds}">${UI.allKinds ? 'Weniger' : 'Mehr …'}</button></div></div>
     <form class="row" data-form="bs-custom"><input class="inp" id="bs-custom" name="text" maxlength="60" placeholder="Andere Beschwerde" aria-label="Andere Beschwerde"><button class="btn press" type="submit">Weiter</button></form>
+  </section>`;
+}
+
+function goodDraftCard() {
+  const f = UI.draft;
+  const reasons = DATA.goodReasons.filter((c) => f.kind !== 'gutschlaf' || c.key !== 'ausgeschlafen');
+  return `<section class="card stack bs-draft"><div class="between"><h2>${esc(B.kindInfo(f.kind).label)}</h2><button class="circle-tool" data-act="bs-cancel" aria-label="Schließen">${icon('close')}</button></div>
+    <div><div class="bs-label">Welcher Tag?</div><div class="chips wrap">${[0, 1, 2].map((n) => { const k = B.addDays(today(), -n); return `<button class="press" data-act="bs-on" data-v="${k}" aria-pressed="${f.date === k}">${dayName(k)}</button>`; }).join('')}</div>
+      <label class="field" style="margin-top:8px">Anderer Tag<input type="date" id="bs-date" data-bs="date" value="${f.date}" max="${today()}"></label></div>
+    <div><div class="bs-label">Woran könnte es liegen? <span class="muted">(freiwillig)</span></div><div class="chips wrap">${reasons.map((c) => `<button class="press" data-act="bs-around" data-v="${c.key}" aria-pressed="${f.around.includes(c.key)}">${esc(c.label)}</button>`).join('')}</div></div>
+    <label class="field">Notiz<input type="text" id="bs-note" data-bs="note" maxlength="200" value="${esc(f.note)}" placeholder="z. B. früh im Bett, Spaziergang am Abend"></label>
+    ${UI.note ? `<p class="small error-text">${esc(UI.note)}</p>` : ''}
+    <button class="btn primary block press" data-act="bs-save">${f.id ? 'Speichern' : 'Speichern und ansehen'}</button>
   </section>`;
 }
 
 function draftCard() {
   const f = UI.draft;
+  if (B.isGood(f.kind)) return goodDraftCard();
   return `<section class="card stack bs-draft"><div class="between"><h2>${esc(B.kindInfo(f.kind, f.label).label)}</h2><button class="circle-tool" data-act="bs-cancel" aria-label="Schließen">${icon('close')}</button></div>
     ${warning(f.kind)}
     <div><div class="bs-label">Wie stark?</div><div class="seg">${DATA.levels.map((l) => `<button data-act="bs-level" data-v="${l.value}" aria-pressed="${f.level === l.value}">${l.label}</button>`).join('')}</div></div>
@@ -88,8 +109,8 @@ function draftCard() {
 
 // ---------- Rückblick ----------
 
-function triggerChips(set, hot = new Set()) {
-  return [...set].map((k) => `<span class="bs-chip ${hot.has(k) ? 'hot' : ''}">${esc(TR[k].short)}</span>`).join('');
+function triggerChips(set, hot = new Set(), mark = 'hot') {
+  return [...set].map((k) => `<span class="bs-chip ${hot.has(k) ? mark : ''}">${esc(TR[k].short)}</span>`).join('');
 }
 
 function likelyCard(d, c) {
@@ -106,6 +127,22 @@ function likelyCard(d, c) {
     return `<div><div class="between"><b>${esc(TR[x.key].label)}</b>${badge(x.verdict)}</div><div class="small">${esc(x.foods.join(', '))} · ${before(x.hours)}</div><div class="small muted">${esc(why)}</div></div>`;
   }).join('')}</div></section>`;
 }
+/** Was bei diesem guten Tag geholfen haben könnte: nur Gemessenes, selbst Angegebenes und eigene Auffälligkeiten. */
+function helpedCard(d, c) {
+  const body = B.goodDay(c.date, bodyValues());
+  const kind = d.good.find((k) => k.kind === c.kind);
+  const eaten = new Set(B.lookback(d.items, c).flatMap((x) => x.eaten.filter((y) => y.inWindow).flatMap((y) => [...y.item.set])));
+  const helped = (kind?.rows || []).filter((r) => (r.verdict === 'strong' || r.verdict === 'suspect') && eaten.has(r.key));
+  const without = B.avoided(d, c);
+  const lines = [];
+  // Nur was wirklich über dem eigenen Schnitt lag, kann geholfen haben.
+  if (body.sleep && body.sleep.value - body.sleep.usual >= 15) lines.push(['Schlaf davor', `${dur(body.sleep.value)}. Dein Schnitt in den vier Wochen davor: ${dur(body.sleep.usual)}.`]);
+  if (body.steps && body.steps.value - body.steps.usual >= 1000) lines.push(['Bewegung am Vortag', `${steps(body.steps.value)} Schritte. Dein Schnitt: ${steps(body.steps.usual)}.`]);
+  for (const r of helped) lines.push([TR[r.key].label, `War dabei. An ${r.a} von ${r.with} Tagen damit ging es dir gut, sonst an ${r.b} von ${r.without}.`]);
+  if (without.length) lines.push([`Ohne ${without.map((k) => TR[k].short).join(', ')}`, 'Danach hattest du sonst öfter Beschwerden.']);
+  return `<section class="card"><h2>Was geholfen haben könnte</h2>${lines.length ? `<div class="bs-likely">${lines.map(([a, b]) => `<div><b>${esc(a)}</b><div class="small muted">${esc(b)}</div></div>`).join('')}</div>` : '<p class="small muted">Dazu weiß Henda noch zu wenig. Trag unten nach, was du gegessen hast. Ab drei guten Tagen vergleicht Henda sie mit den anderen.</p>'}</section>`;
+}
+const steps = (n) => Math.round(n).toLocaleString('de-DE');
 function badge(verdict) {
   if (verdict === 'strong') return '<span class="pill live">Starker Verdacht</span>';
   if (verdict === 'suspect') return '<span class="pill warn">Verdacht</span>';
@@ -131,23 +168,24 @@ function editForm(item) {
 }
 
 function detail(d, c) {
-  const hot = new Set(B.likely(d.items, c, d.complaints).map((x) => x.key));
+  const good = B.isGood(c.kind);
+  const hot = new Set(good ? d.good.find((k) => k.kind === c.kind)?.rows.filter((r) => r.verdict === 'strong' || r.verdict === 'suspect').map((r) => r.key) : B.likely(d.items, c, d.complaints).map((x) => x.key));
   const info = B.kindInfo(c.kind, c.label);
-  const around = (c.around || []).map((k) => DATA.circumstances.find((x) => x.key === k)?.label).filter(Boolean);
+  const around = (c.around || []).map((k) => (good ? DATA.goodReasons : DATA.circumstances).find((x) => x.key === k)?.label).filter(Boolean);
   const days = B.lookback(d.items, c);
   return `<div class="title-row" data-back="bs-close"><h1>Rückblick</h1></div><div class="stack bs">
-    <section class="card"><div class="between"><h2>${esc(info.label)}</h2><span class="pill ${c.level === 3 ? 'live' : c.level === 2 ? 'warn' : 'ok'}">${LEVEL[c.level] || ''}</span></div>
-      <p class="small">${dayName(c.date)}, ${clock(c.time)} Uhr${around.length ? ` · ${esc(around.join(', '))}` : ''}${c.note ? `<br><span class="muted">${esc(c.note)}</span>` : ''}</p>
+    <section class="card"><div class="between"><h2>${esc(info.label)}</h2>${good ? '' : `<span class="pill ${c.level === 3 ? 'live' : c.level === 2 ? 'warn' : 'ok'}">${LEVEL[c.level] || ''}</span>`}</div>
+      <p class="small">${dayName(c.date)}${good ? '' : `, ${clock(c.time)} Uhr`}${around.length ? ` · ${esc(around.join(', '))}` : ''}${c.note ? `<br><span class="muted">${esc(c.note)}</span>` : ''}</p>
       <div class="grid2"><button class="btn press" data-act="bs-change" data-id="${esc(c.id)}">Ändern</button><button class="btn danger press" data-act="bs-del" data-id="${esc(c.id)}">Löschen</button></div></section>
     ${warning(c.kind)}
-    ${likelyCard(d, c)}
+    ${good ? helpedCard(d, c) : likelyCard(d, c)}
     ${days.map((x) => `<section class="card bs-day"><div class="between"><h2>${x.ago === 0 ? (c.date === today() ? 'Heute' : dayName(c.date)) : x.ago === 1 ? (c.date === today() ? 'Gestern' : 'Am Tag davor') : c.date === today() ? 'Vorgestern' : 'Zwei Tage davor'}</h2><button class="text-button" data-act="bs-add" data-key="${x.key}">${icon('plus', 15)} Nachtragen</button></div>
       ${UI.add?.key === x.key ? addForm(x.key, d) : ''}
-      ${x.eaten.map((y) => `<div class="bs-food ${y.inWindow ? 'near' : ''}"><button data-act="bs-edit" data-id="${esc(y.item.e.id)}" aria-expanded="${UI.edit === y.item.e.id}"><span class="bs-time num">${clock(y.item.t)}</span><span class="bs-main"><b>${esc(y.item.name)}</b><span class="tiny muted">${before(y.hours)}</span><span class="bs-chips">${triggerChips(y.item.set, y.inWindow ? hot : new Set())}</span></span>${icon('next', 14)}</button>${UI.edit === y.item.e.id ? editForm(y.item) : ''}</div>`).join('')}
+      ${x.eaten.map((y) => `<div class="bs-food ${y.inWindow ? 'near' : ''}"><button data-act="bs-edit" data-id="${esc(y.item.e.id)}" aria-expanded="${UI.edit === y.item.e.id}"><span class="bs-time num">${clock(y.item.t)}</span><span class="bs-main"><b>${esc(y.item.name)}</b><span class="tiny muted">${before(y.hours)}</span><span class="bs-chips">${triggerChips(y.item.set, y.inWindow ? hot : new Set(), good ? 'good' : 'hot')}</span></span>${icon('next', 14)}</button>${UI.edit === y.item.e.id ? editForm(y.item) : ''}</div>`).join('')}
       ${x.missing.map((slot) => `<button class="bs-missing" data-act="bs-add" data-key="${x.key}" data-slot="${slot}"><span>${SLOT[slot].label}: nichts eingetragen</span><b>Nachtragen</b></button>`).join('')}
       ${!x.eaten.length && !x.missing.length ? '<p class="small muted">Nichts eingetragen.</p>' : ''}
     </section>`).join('')}
-    <p class="tiny muted">Hervorgehoben ist, was in den letzten ${info.hours} Stunden davor lag. So lange kann ${info.custom ? 'Essen bei Beschwerden' : `Essen bei „${esc(info.label)}“`} grob nachwirken. ${esc(DATA.disclaimer)}</p>
+    <p class="tiny muted">Hervorgehoben ist, was in den letzten ${info.hours} Stunden davor lag. ${good ? 'Mit dieser Zeit vergleicht Henda gute und andere Tage.' : `So lange kann ${info.custom ? 'Essen bei Beschwerden' : `Essen bei „${esc(info.label)}“`} grob nachwirken.`} ${esc(DATA.disclaimer)}</p>
   </div>`;
 }
 
@@ -197,12 +235,41 @@ function testCards(d) {
   }).join('');
 }
 
+// ---------- Was dir guttut ----------
+
+function goodCard(d) {
+  if (!d.good.length) return '';
+  const values = bodyValues();
+  const reasonable = (r) => r.verdict === 'strong' || r.verdict === 'suspect';
+  let found = false;
+  const blocks = d.good.map((k) => {
+    const label = B.kindInfo(k.kind).label;
+    const n = new Set(d.complaints.filter((c) => c.kind === k.kind).map((c) => c.date)).size;
+    const around = B.circumstancesOf(d.complaints, k.kind);
+    const body = B.goodBody(d.complaints, k.kind, values, today());
+    const more = [...k.rows.filter(reasonable).map((r) => ({ ...r, title: TR[r.key].label })), ...k.foods.map((r) => ({ ...r, title: r.name }))].slice(0, 3);
+    const facts = [];
+    if (body.sleep?.clear) facts.push(`${body.sleep.diff > 0 ? 'Länger' : 'Kürzer'} geschlafen: ${dur(body.sleep.with)} statt ${dur(body.sleep.without)}.`);
+    if (body.steps?.clear) facts.push(`Am Vortag ${body.steps.diff > 0 ? 'mehr' : 'weniger'} bewegt: ${steps(body.steps.with)} statt ${steps(body.steps.without)} Schritte.`);
+    if (facts.length || more.length || k.rare.length) found = true;
+    const wait = k.needCases ? `Noch ${plural(k.needCases, 'Eintrag', 'Einträge')} mit Essen davor, dann vergleicht Henda.` : k.needControls ? `Noch ${plural(k.needControls, 'anderer Tag', 'andere Tage')} mit eingetragenem Essen, dann vergleicht Henda.` : '';
+    return `<article class="bs-suspect"><div class="between"><b>${esc(label)}</b><span class="small muted num">${plural(n, 'Tag', 'Tage')}</span></div>
+      ${around.length ? `<div class="small">Oft dabei: ${around.map((c) => `${esc(c.label)} (${c.n} von ${c.of})`).join(', ')}</div>` : ''}
+      ${facts.map((t) => `<div class="small">${esc(t)}</div>`).join('')}
+      ${more.map((r) => `<div class="small"><b>${esc(r.title)}</b></div><div class="bs-compare"><span>War dabei</span>${bar(r.rateWith, 'fine')}<b class="num">${r.a} von ${r.with} Tagen</b><span>War nicht dabei</span>${bar(r.rateWithout, 'calm')}<b class="num">${r.b} von ${r.without} Tagen</b></div>`).join('')}
+      ${k.rare.map((r) => `<div class="small"><b>Seltener dabei: ${esc(TR[r.key].short)}</b></div><div class="bs-compare"><span>Ohne</span>${bar(r.b / r.without, 'fine')}<b class="num">${r.b} von ${r.without} Tagen</b><span>Mit</span>${bar(r.a / r.with, 'calm')}<b class="num">${r.a} von ${r.with} Tagen</b></div>`).join('')}
+      ${wait ? `<div class="small muted">${wait}</div>` : !facts.length && !more.length && !k.rare.length ? '<div class="small muted">Beim Essen, Schlaf und bei der Bewegung sticht bisher nichts klar heraus.</div>' : ''}</article>`;
+  }).join('');
+  return `<section class="card stack bs-goodcard"><h2>${found ? 'Das tut dir wohl gut' : 'Deine guten Tage'}</h2>${blocks}<p class="tiny muted">Verglichen mit allen Tagen, die du nicht als gut eingetragen hast. Ein Zusammenhang ist noch kein Beweis.</p></section>`;
+}
+
 function resultCard(d) {
   const suspects = [...d.suspects, ...d.foods];
   const waiting = d.kinds.filter((k) => !k.ready);
   const ready = d.kinds.some((k) => k.ready);
-  if (!d.complaints.length) {
-    return `<section class="card"><h2>So findest du deine Auslöser</h2><ol class="bs-steps"><li>Trag ein, wenn dir etwas wehtut oder nicht bekommt.</li><li>Henda zeigt dir, was du an dem Tag, gestern und vorgestern gegessen hast. Vergessenes trägst du dort nach.</li><li>Ab drei Einträgen derselben Beschwerde vergleicht Henda: Was war vorher dabei, was an guten Tagen?</li></ol></section>`;
+  if (!d.sick.length) {
+    if (d.good.length) return '';
+    return `<section class="card"><h2>So findest du deine Auslöser</h2><ol class="bs-steps"><li>Trag ein, wenn dir etwas wehtut oder nicht bekommt.</li><li>Henda zeigt dir, was du an dem Tag, gestern und vorgestern gegessen hast. Vergessenes trägst du dort nach.</li><li>Ab drei Einträgen derselben Beschwerde vergleicht Henda: Was war vorher dabei, was an Tagen ohne?</li>${d.showGood ? '<li>Trag auch gute Tage ein. Dann siehst du, was dir guttut, zum Beispiel mehr Schlaf.</li>' : ''}</ol></section>`;
   }
   return `<section class="card stack"><h2>${suspects.length ? 'Das verträgst du wohl nicht' : 'Dein Vergleich'}</h2>
     ${suspects.length ? suspects.map((r) => suspectCard(r, d)).join('') : `<p class="small muted">${ready ? 'Bisher sticht nichts klar heraus. Das ist auch ein Ergebnis: Es muss nicht am Essen liegen.' : 'Noch zu wenig Einträge für einen fairen Vergleich.'}</p>`}
@@ -222,15 +289,16 @@ function calendarCard(d) {
   const logged = new Set(d.items.map((x) => x.day));
   return `<section class="card"><h2>Letzte Wochen</h2><div class="bs-cal">${['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'].map((x) => `<span>${x}</span>`).join('')}${keys.map((k) => {
     const list = by.get(k) || [];
+    const fine = list.some((c) => B.isGood(c.kind));
+    const open = list.findLast((c) => !B.isGood(c.kind)) || list.at(-1);
     const level = Math.max(0, ...list.map((c) => c.level || 0));
-    return `<button ${list.length ? `data-act="bs-open" data-id="${esc(list.at(-1).id)}"` : 'disabled'} class="l${level} ${logged.has(k) ? 'logged' : ''} ${k === end ? 'is-today' : ''}" aria-label="${shortDate(k)}: ${list.length ? esc(list.map(labelOf).join(', ')) : 'keine Beschwerde'}">${Number(k.slice(-2))}</button>`;
-  }).join('')}</div><div class="bs-legend tiny muted"><span><i class="l1"></i>leicht</span><span><i class="l2"></i>mittel</span><span><i class="l3"></i>stark</span><span><i class="logged"></i>Essen eingetragen</span></div></section>`;
+    return `<button ${list.length ? `data-act="bs-open" data-id="${esc(open.id)}"` : 'disabled'} class="l${level} ${fine ? (level ? 'plus' : 'fine') : ''} ${logged.has(k) ? 'logged' : ''} ${k === end ? 'is-today' : ''}" aria-label="${shortDate(k)}: ${list.length ? esc(list.map(labelOf).join(', ')) : 'nichts eingetragen'}">${Number(k.slice(-2))}</button>`;
+  }).join('')}</div><div class="bs-legend tiny muted">${d.good.length ? '<span><i class="fine"></i>gut</span>' : ''}<span><i class="l1"></i>leicht</span><span><i class="l2"></i>mittel</span><span><i class="l3"></i>stark</span><span><i class="logged"></i>Essen eingetragen</span></div></section>`;
 }
 
 function frequencyCard(d) {
   const end = today();
-  const days = APP.days();
-  const sleep = Object.fromEntries(Object.entries(days).map(([k, v]) => [k, v?.sleepMin ?? v?.mainSleepMinutes]));
+  const { sleep } = bodyValues();
   const rows = d.kinds.map((k) => {
     const now = B.daysWith(d.complaints, k.kind, end, 28);
     const prev = B.daysWith(d.complaints, k.kind, B.addDays(end, -28), 28);
@@ -244,18 +312,19 @@ function frequencyCard(d) {
   }).join('');
   return rows ? `<section class="card stack"><h2>Wie oft? <span class="muted">Letzte 28 Tage</span></h2>${rows}</section>` : '';
 }
-const dur = (min) => `${Math.floor(min / 60)} Std. ${Math.round(min % 60)} Min.`;
+const dur = (value) => { const min = Math.round(value); return `${Math.floor(min / 60)} Std. ${min % 60} Min`; };
 
 function listCard(d) {
   const all = [...d.complaints].reverse();
   const shown = UI.allList ? all : all.slice(0, 6);
-  return `<section class="card"><h2>Deine Einträge</h2>${shown.map((c) => `<button class="bs-entry" data-act="bs-open" data-id="${esc(c.id)}"><i class="l${c.level}"></i><span><b>${esc(labelOf(c))}</b><small>${dayName(c.date)}, ${clock(c.time)} Uhr</small></span>${icon('next', 14)}</button>`).join('')}${all.length > 6 ? `<button class="btn block press" data-act="bs-list">${UI.allList ? 'Weniger zeigen' : `Alle ${all.length} zeigen`}</button>` : ''}</section>`;
+  return `<section class="card"><h2>Deine Einträge</h2>${shown.map((c) => `<button class="bs-entry" data-act="bs-open" data-id="${esc(c.id)}"><i class="${B.isGood(c.kind) ? 'fine' : `l${c.level}`}"></i><span><b>${esc(labelOf(c))}</b><small>${dayName(c.date)}${B.isGood(c.kind) ? '' : `, ${clock(c.time)} Uhr`}</small></span>${icon('next', 14)}</button>`).join('')}${all.length > 6 ? `<button class="btn block press" data-act="bs-list">${UI.allList ? 'Weniger zeigen' : `Alle ${all.length} zeigen`}</button>` : ''}</section>`;
 }
 
 function moreCard(d) {
   return `<details class="card native-disclosure" id="bs-calm"><summary>Bisher unauffällig ${icon('next', 16)}</summary>${d.calm.length ? `<div class="bs-chips">${d.calm.map((k) => `<span class="bs-chip good">${esc(TR[k].short)}</span>`).join('')}</div><p class="small muted">Mindestens an acht Tagen gegessen, ohne dass Beschwerden häufiger waren.</p>` : '<p class="small muted">Dafür braucht Henda mehr Tage. Ein Lebensmittel erscheint hier, wenn du es an mindestens acht Tagen gegessen hast und es dir danach nicht öfter schlecht ging.</p>'}</details>
-  <details class="card native-disclosure" id="bs-how"><summary>So rechnet Henda ${icon('next', 16)}</summary><div class="small stack" style="gap:8px"><p>Zu jeder Beschwerde gehört eine Zeit, in der Essen noch nachwirken kann, bei Sodbrennen 6 Stunden, bei Kopf- und Bauchschmerzen 24. Henda zählt, was in dieser Zeit gegessen wurde, und vergleicht es mit gleich langen Zeiten an Tagen ohne die Beschwerde.</p><p>Deshalb ist nicht alles verdächtig, was du sowieso ständig isst. Weil viele Lebensmittel gleichzeitig geprüft werden, können trotzdem Zufallstreffer dabei sein. Der Weglass-Test klärt das.</p><p>Was in einem Gericht steckt, erkennt Henda am Namen oder am Rezept. Stimmt etwas nicht, tippe den Eintrag im Rückblick an.</p><p>Alles wird auf diesem Gerät gerechnet. Es geht nichts an eine KI.</p></div></details>
-  <label class="check bs-toggle">Beschwerden auf der Essen-Seite zeigen<input type="checkbox" data-bs-toggle ${store.complaintView.get().onFood ? 'checked' : ''}></label>`;
+  <details class="card native-disclosure" id="bs-how"><summary>So rechnet Henda ${icon('next', 16)}</summary><div class="small stack" style="gap:8px"><p>Zu jeder Beschwerde gehört eine Zeit, in der Essen noch nachwirken kann, bei Sodbrennen 6 Stunden, bei Kopf- und Bauchschmerzen 24. Henda zählt, was in dieser Zeit gegessen wurde, und vergleicht es mit gleich langen Zeiten an Tagen ohne die Beschwerde.</p><p>Warum auch gestern und vorgestern? Der Magen braucht für eine Mahlzeit einige Stunden, der ganze Weg durch den Darm dauert oft ein bis drei Tage. Sodbrennen kommt deshalb meist vom letzten Essen, Blähungen oder Verstopfung können auch vom Vortag kommen.</p><p>Gute Tage rechnet Henda genauso, nur andersherum: Was war davor öfter oder seltener dabei als an den übrigen Tagen? Dazu kommen dein Schlaf in der Nacht davor und deine Schritte vom Vortag, falls Henda sie kennt.</p><p>Deshalb ist nicht alles verdächtig, was du sowieso ständig isst. Weil viele Lebensmittel gleichzeitig geprüft werden, können trotzdem Zufallstreffer dabei sein. Der Weglass-Test klärt das.</p><p>Was in einem Gericht steckt, erkennt Henda am Namen oder am Rezept. Stimmt etwas nicht, tippe den Eintrag im Rückblick an.</p><p>Alles wird auf diesem Gerät gerechnet. Es geht nichts an eine KI.</p></div></details>
+  <label class="check bs-toggle">Beschwerden auf der Essen-Seite zeigen<input type="checkbox" data-bs-toggle="onFood" ${store.complaintView.get().onFood ? 'checked' : ''}></label>
+  <label class="check bs-toggle">Gute Tage zeigen<input type="checkbox" data-bs-toggle="good" ${d.showGood ? 'checked' : ''}></label>`;
 }
 
 export function view() {
@@ -266,6 +335,7 @@ export function view() {
     ${UI.draft ? draftCard() : pickCard(d)}
     ${testCards(d)}
     ${resultCard(d)}
+    ${goodCard(d)}
     ${d.complaints.length ? calendarCard(d) + frequencyCard(d) + listCard(d) : ''}
     ${moreCard(d)}
   </div>`;
@@ -316,15 +386,26 @@ function addFood(key, name, time, extra = {}) {
 }
 const openAdd = (key, slot = null) => ({ key, slot, name: '', time: toInput(B.at(key, SLOT[slot || 'snack'].minutes)) });
 
+function saveGood(f) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(f.date) || f.date > today()) { UI.note = 'Bitte einen Tag bis heute wählen.'; return; }
+  const entry = { id: f.id || uid(), kind: f.kind, date: f.date, time: Math.min(Date.now(), B.at(f.date, B.kindInfo(f.kind).minute)), level: 0, around: f.around, note: f.note.trim() };
+  // Derselbe Tag zählt nur einmal: Ein neuer Eintrag ersetzt den alten.
+  store.complaints.save([...store.complaints.all().filter((c) => c.id !== entry.id && !(c.kind === entry.kind && c.date === entry.date)), entry]);
+  Object.assign(UI, { draft: null, note: '', detail: entry.id, add: null, edit: null });
+  window.scrollTo(0, 0);
+}
+
 export const actions = {
   'bs-kinds': () => { UI.allKinds = !UI.allKinds; },
   'bs-kind': (el) => { UI.note = ''; UI.draft = draftFor(el.dataset.kind, store.complaints.all().findLast((c) => c.kind === el.dataset.kind)?.label ?? null); },
   'bs-cancel': () => { UI.draft = null; UI.note = ''; },
   'bs-level': (el) => { UI.draft.level = Number(el.dataset.v); },
   'bs-ago': (el) => { const t = Date.now() - Number(el.dataset.m) * 60000; UI.draft.date = B.dayKey(t); UI.draft.time = toInput(t); },
+  'bs-on': (el) => { UI.draft.date = el.dataset.v; },
   'bs-around': (el) => { const v = el.dataset.v; UI.draft.around = UI.draft.around.includes(v) ? UI.draft.around.filter((x) => x !== v) : [...UI.draft.around, v]; },
   'bs-save': () => {
     const f = UI.draft;
+    if (B.isGood(f.kind)) { saveGood(f); return; }
     if (!/^\d{4}-\d{2}-\d{2}$/.test(f.date) || !/^\d{2}:\d{2}/.test(f.time)) { UI.note = 'Bitte Tag und Uhrzeit angeben.'; return; }
     const [h, m] = f.time.split(':').map(Number);
     const time = B.at(f.date, h * 60 + m);
@@ -380,7 +461,10 @@ export function bind() {
     if (el.dataset?.bsAdd && UI.add) UI.add[el.dataset.bsAdd] = el.value;
   });
   document.body.addEventListener('change', (ev) => {
-    if (ev.target.matches?.('[data-bs-toggle]')) store.complaintView.save({ onFood: ev.target.checked });
+    if (ev.target.matches?.('[data-bs-toggle]')) {
+      store.complaintView.save({ [ev.target.dataset.bsToggle]: ev.target.checked });
+      APP.render();
+    }
   });
   document.body.addEventListener('submit', (ev) => {
     const kind = ev.target.dataset?.form;
@@ -389,7 +473,7 @@ export function bind() {
     if (kind === 'bs-custom') {
       const text = String(new FormData(ev.target).get('text') || '').trim().replace(/\s+/g, ' ').slice(0, 60);
       if (!text) return;
-      const known = DATA.complaints.find((c) => c.label.toLowerCase() === text.toLowerCase());
+      const known = [...DATA.complaints, ...DATA.good].find((c) => c.label.toLowerCase() === text.toLowerCase());
       UI.draft = known ? draftFor(known.key) : draftFor(B.customKind(text), text);
     } else if (UI.add) addFood(UI.add.key, UI.add.name, UI.add.time);
     document.activeElement?.blur?.();

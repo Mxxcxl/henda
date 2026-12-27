@@ -30,6 +30,27 @@ export const DATA = {
     { key: 'gelenke', label: 'Gelenkschmerzen', hours: 48, typical: ['alcohol', 'redmeat', 'shellfish'], warn: 'gelenke' },
   ],
 
+  // Gutes: gleiche Rechnung, nur andersherum. „typical“ ist hier, was allgemein eher stört, wenn es dabei war.
+  // minute = Uhrzeit, bis zu der zurückgeschaut wird (guter Tag: 20 Uhr, guter Schlaf: 8 Uhr morgens).
+  good: [
+    { key: 'gut', label: 'Guter Tag', hours: 24, minute: 1200, typical: ['alcohol', 'sugar', 'big', 'late'] },
+    { key: 'gutschlaf', label: 'Gut geschlafen', hours: 14, minute: 480, typical: ['caffeine', 'alcohol', 'late', 'big', 'spicy'] },
+    { key: 'energie', label: 'Viel Energie', hours: 24, minute: 1200, typical: ['alcohol', 'sugar', 'big', 'late'] },
+    { key: 'klar', label: 'Klarer Kopf', hours: 24, minute: 1200, typical: ['alcohol', 'sugar', 'big'] },
+    { key: 'bauchgut', label: 'Bauch war ruhig', hours: 24, minute: 1200, typical: ['milk', 'gluten', 'onion', 'legumes', 'cabbage', 'fructose', 'sweetener', 'spicy', 'fatty', 'big'] },
+  ],
+
+  goodReasons: [
+    { key: 'ausgeschlafen', label: 'Gut geschlafen' },
+    { key: 'bewegt', label: 'Viel bewegt' },
+    { key: 'draussen', label: 'Draußen gewesen' },
+    { key: 'ruhe', label: 'Wenig Stress' },
+    { key: 'menschen', label: 'Schöne Zeit mit anderen' },
+    { key: 'leicht', label: 'Leicht gegessen' },
+    { key: 'wasser', label: 'Genug getrunken' },
+    { key: 'frei', label: 'Frei gehabt' },
+  ],
+
   // Eigene Beschwerde als Freitext.
   customHours: 24,
 

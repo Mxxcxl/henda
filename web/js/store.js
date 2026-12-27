@@ -336,10 +336,10 @@ export const foodTests = {
   },
 };
 
-/** Beschwerden-Zeile auf der Essen-Seite zeigen? */
+/** Beschwerden-Zeile auf der Essen-Seite zeigen? Gute Tage zeigen? */
 export const complaintView = {
   get() {
-    return { onFood: true, ...read('beschwerdenansicht', {}) };
+    return { onFood: true, good: true, ...read('beschwerdenansicht', {}) };
   },
   save(patch) {
     return write('beschwerdenansicht', { ...this.get(), ...patch });

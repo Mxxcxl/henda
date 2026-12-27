@@ -53,7 +53,9 @@ extension AppModel {
 
     func saveComplaint(_ complaint: Complaint) {
         var file = complaintFile
-        file.complaints.removeAll { $0.id == complaint.id }
+        // Ein guter Tag zählt nur einmal: Ein neuer Eintrag ersetzt den alten.
+        let isGood = ComplaintCatalog.shared.isGood(complaint.kind)
+        file.complaints.removeAll { $0.id == complaint.id || (isGood && $0.kind == complaint.kind && $0.date == complaint.date) }
         file.complaints.append(complaint)
         file.complaints.sort { $0.time < $1.time }
         complaintFile = file
@@ -124,6 +126,12 @@ extension AppModel {
         isDeviceProfileActive ? store.days.compactMapValues { $0.mainSleep?.minutesAsleep } : [:]
     }
 
+    /// Schlaf und Schritte je Tag für den Vergleich guter Tage, nur für die Person auf diesem iPhone.
+    var bodyValues: BodyValues {
+        guard isDeviceProfileActive else { return BodyValues() }
+        return BodyValues(sleep: complaintSleep, steps: store.days.compactMapValues { $0.steps.map(Double.init) })
+    }
+
     /// Zeilen für den Arztbericht (letzte 90 Tage).
     var complaintReportRows: [DoctorReportVital] {
         let since = DayKey.addDays(DayKey.today(), -89)
@@ -158,6 +166,9 @@ extension AppModel {
             }
             if milk, ago % 12 != 1 || ago == 1 {
                 complaints.append(Complaint(id: "demo-c\(ago)", kind: "blaehung", date: day, time: ComplaintEngine.at(day, 1000), level: 1 + ago % 3, around: ago % 2 == 0 ? ["stress"] : []))
+            }
+            if ago % 3 == 0 {
+                complaints.append(Complaint(id: "demo-g\(ago)", kind: "gut", date: day, time: ComplaintEngine.at(day, 1200), level: 0, around: ago % 2 == 0 ? ["ausgeschlafen", "ruhe"] : ["draussen", "ausgeschlafen"]))
             }
             if ago % 11 == 5 { complaints.append(Complaint(id: "demo-k\(ago)", kind: "kopf", date: day, time: ComplaintEngine.at(day, 1020), level: 2)) }
         }

@@ -44,6 +44,15 @@ const SCENARIOS = [
   { name: 'Mitläufer: Pizza nur an Milchtagen', now: ['2026-12-05', 1200],
     food: Array.from({ length: 30 }, (_, i) => [[480, i % 3 === 0 ? 'Müsli mit Joghurt' : 'Rührei mit Brot'], [780, i % 6 === 0 ? 'Pizza Margherita' : 'Hähnchen mit Reis']].map(([minute, name]) => ({ day: B.addDays(START, i), minute, name, kcal: 500, protein: 20, carbs: 50, fat: 15 }))).flat(),
     complaints: Array.from({ length: 9 }, (_, i) => ({ kind: 'blaehung', day: B.addDays(START, i * 3), minute: 1000, level: 2, around: [] })), tests: [] },
+  { name: 'Gute Tage: ohne Alkohol, mit Haferflocken, mehr Schlaf', now: ['2026-12-11', 1300],
+    food: Array.from({ length: 40 }, (_, i) => [[480, i % 4 === 1 ? 'Haferflocken mit Beeren' : 'Brot mit Käse'], [780, 'Hähnchen mit Reis'], ...(i % 2 ? [] : [[1150, 'Bier']])].map(([minute, name]) => ({ day: B.addDays(START, i), minute, name, kcal: 450, protein: 20, carbs: 50, fat: 12 }))).flat(),
+    complaints: [
+      ...Array.from({ length: 9 }, (_, i) => ({ kind: 'gut', day: B.addDays(START, i * 4 + 1), minute: 1200, level: 0, around: i % 3 ? ['ausgeschlafen', 'ruhe'] : ['bewegt'] })),
+      ...[1, 5].map((i) => ({ kind: 'gutschlaf', day: B.addDays(START, i), minute: 480, level: 0, around: [] })),
+      ...[2, 6, 10, 14, 18].map((i) => ({ kind: 'kopf', day: B.addDays(START, i), minute: 1290, level: 2, around: [] })),
+      { kind: 'gut', day: B.addDays(START, 37), minute: 1200, level: 0, around: ['ausgeschlafen'] },
+    ],
+    values: { sleep: Object.fromEntries(Array.from({ length: 40 }, (_, i) => [B.addDays(START, i), (i % 4 === 1 ? 480 : 405) + (i % 5) * 4])), steps: Object.fromEntries(Array.from({ length: 40 }, (_, i) => [B.addDays(START, i), 6000 + (i % 7) * 500])) }, tests: [] },
   { name: 'Leer', now: ['2026-11-12', 600], food: [], complaints: [{ kind: 'brust', day: '2026-11-12', minute: 590, level: 3, around: [] }], tests: [] },
 ];
 
@@ -57,7 +66,19 @@ export function evaluate(sc) {
   const complaints = sc.complaints.map((c, i) => ({ id: `c${i}`, kind: c.kind, label: c.label, date: c.day, time: B.at(c.day, c.minute), level: c.level, around: c.around }));
   const all = B.analyze(food, complaints, now);
   const last = complaints.at(-1);
+  const measured = (m) => m && { with: num(m.with), without: num(m.without), clear: m.clear };
+  const usual = (m) => m && { value: num(m.value), usual: num(m.usual) };
+  const day = B.goodDay(last.date, sc.values);
   return {
+    good: all.good.map((k) => {
+      const body = B.goodBody(complaints, k.kind, sc.values, today);
+      return {
+        kind: k.kind, cases: k.cases, controls: k.controls, ready: k.ready, rows: k.rows.map((r) => ({ ...row(r), along: r.along })), foods: k.foods.map((r) => ({ ...row(r), name: r.name })),
+        rare: k.rare.map((r) => ({ key: r.key, a: r.a, b: r.b, with: r.with, without: r.without, p: num(r.p) })),
+        around: B.circumstancesOf(complaints, k.kind).map((c) => `${c.key}:${c.n}/${c.of}`), sleep: measured(body.sleep), steps: measured(body.steps),
+      };
+    }),
+    goodDay: { sleep: usual(day.sleep), steps: usual(day.steps) }, avoided: B.avoided(all, last),
     kinds: all.kinds.map((k) => ({
       kind: k.kind, cases: k.cases, controls: k.controls, blind: k.blind, ready: k.ready, needCases: k.needCases, needControls: k.needControls,
       rows: k.rows.map((r) => ({ ...row(r), foods: r.foods.map((f) => `${f.name}:${f.count}`), together: r.together, along: r.along })),

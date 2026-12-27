@@ -2070,6 +2070,14 @@
     }
    ],
    "expected": {
+    "good": [],
+    "goodDay": {
+     "sleep": null,
+     "steps": null
+    },
+    "avoided": [
+     "milk"
+    ],
     "kinds": [
      {
       "kind": "blaehung",
@@ -3853,6 +3861,12 @@
     }
    ],
    "expected": {
+    "good": [],
+    "goodDay": {
+     "sleep": null,
+     "steps": null
+    },
+    "avoided": [],
     "kinds": [
      {
       "kind": "kopf",
@@ -4515,6 +4529,12 @@
    ],
    "tests": [],
    "expected": {
+    "good": [],
+    "goodDay": {
+     "sleep": null,
+     "steps": null
+    },
+    "avoided": [],
     "kinds": [
      {
       "kind": "eigen:augen jucken",
@@ -5224,6 +5244,12 @@
     }
    ],
    "expected": {
+    "good": [],
+    "goodDay": {
+     "sleep": null,
+     "steps": null
+    },
+    "avoided": [],
     "kinds": [
      {
       "kind": "bauch",
@@ -5989,6 +6015,12 @@
    ],
    "tests": [],
    "expected": {
+    "good": [],
+    "goodDay": {
+     "sleep": null,
+     "steps": null
+    },
+    "avoided": [],
     "kinds": [
      {
       "kind": "blaehung",
@@ -6211,6 +6243,1515 @@
    }
   },
   {
+   "name": "Gute Tage: ohne Alkohol, mit Haferflocken, mehr Schlaf",
+   "now": [
+    "2026-12-11",
+    1300
+   ],
+   "food": [
+    {
+     "day": "2026-11-02",
+     "minute": 480,
+     "name": "Brot mit Käse",
+     "kcal": 450,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 12
+    },
+    {
+     "day": "2026-11-02",
+     "minute": 780,
+     "name": "Hähnchen mit Reis",
+     "kcal": 450,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 12
+    },
+    {
+     "day": "2026-11-02",
+     "minute": 1150,
+     "name": "Bier",
+     "kcal": 450,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 12
+    },
+    {
+     "day": "2026-11-03",
+     "minute": 480,
+     "name": "Haferflocken mit Beeren",
+     "kcal": 450,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 12
+    },
+    {
+     "day": "2026-11-03",
+     "minute": 780,
+     "name": "Hähnchen mit Reis",
+     "kcal": 450,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 12
+    },
+    {
+     "day": "2026-11-04",
+     "minute": 480,
+     "name": "Brot mit Käse",
+     "kcal": 450,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 12
+    },
+    {
+     "day": "2026-11-04",
+     "minute": 780,
+     "name": "Hähnchen mit Reis",
+     "kcal": 450,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 12
+    },
+    {
+     "day": "2026-11-04",
+     "minute": 1150,
+     "name": "Bier",
+     "kcal": 450,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 12
+    },
+    {
+     "day": "2026-11-05",
+     "minute": 480,
+     "name": "Brot mit Käse",
+     "kcal": 450,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 12
+    },
+    {
+     "day": "2026-11-05",
+     "minute": 780,
+     "name": "Hähnchen mit Reis",
+     "kcal": 450,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 12
+    },
+    {
+     "day": "2026-11-06",
+     "minute": 480,
+     "name": "Brot mit Käse",
+     "kcal": 450,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 12
+    },
+    {
+     "day": "2026-11-06",
+     "minute": 780,
+     "name": "Hähnchen mit Reis",
+     "kcal": 450,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 12
+    },
+    {
+     "day": "2026-11-06",
+     "minute": 1150,
+     "name": "Bier",
+     "kcal": 450,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 12
+    },
+    {
+     "day": "2026-11-07",
+     "minute": 480,
+     "name": "Haferflocken mit Beeren",
+     "kcal": 450,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 12
+    },
+    {
+     "day": "2026-11-07",
+     "minute": 780,
+     "name": "Hähnchen mit Reis",
+     "kcal": 450,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 12
+    },
+    {
+     "day": "2026-11-08",
+     "minute": 480,
+     "name": "Brot mit Käse",
+     "kcal": 450,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 12
+    },
+    {
+     "day": "2026-11-08",
+     "minute": 780,
+     "name": "Hähnchen mit Reis",
+     "kcal": 450,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 12
+    },
+    {
+     "day": "2026-11-08",
+     "minute": 1150,
+     "name": "Bier",
+     "kcal": 450,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 12
+    },
+    {
+     "day": "2026-11-09",
+     "minute": 480,
+     "name": "Brot mit Käse",
+     "kcal": 450,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 12
+    },
+    {
+     "day": "2026-11-09",
+     "minute": 780,
+     "name": "Hähnchen mit Reis",
+     "kcal": 450,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 12
+    },
+    {
+     "day": "2026-11-10",
+     "minute": 480,
+     "name": "Brot mit Käse",
+     "kcal": 450,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 12
+    },
+    {
+     "day": "2026-11-10",
+     "minute": 780,
+     "name": "Hähnchen mit Reis",
+     "kcal": 450,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 12
+    },
+    {
+     "day": "2026-11-10",
+     "minute": 1150,
+     "name": "Bier",
+     "kcal": 450,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 12
+    },
+    {
+     "day": "2026-11-11",
+     "minute": 480,
+     "name": "Haferflocken mit Beeren",
+     "kcal": 450,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 12
+    },
+    {
+     "day": "2026-11-11",
+     "minute": 780,
+     "name": "Hähnchen mit Reis",
+     "kcal": 450,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 12
+    },
+    {
+     "day": "2026-11-12",
+     "minute": 480,
+     "name": "Brot mit Käse",
+     "kcal": 450,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 12
+    },
+    {
+     "day": "2026-11-12",
+     "minute": 780,
+     "name": "Hähnchen mit Reis",
+     "kcal": 450,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 12
+    },
+    {
+     "day": "2026-11-12",
+     "minute": 1150,
+     "name": "Bier",
+     "kcal": 450,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 12
+    },
+    {
+     "day": "2026-11-13",
+     "minute": 480,
+     "name": "Brot mit Käse",
+     "kcal": 450,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 12
+    },
+    {
+     "day": "2026-11-13",
+     "minute": 780,
+     "name": "Hähnchen mit Reis",
+     "kcal": 450,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 12
+    },
+    {
+     "day": "2026-11-14",
+     "minute": 480,
+     "name": "Brot mit Käse",
+     "kcal": 450,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 12
+    },
+    {
+     "day": "2026-11-14",
+     "minute": 780,
+     "name": "Hähnchen mit Reis",
+     "kcal": 450,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 12
+    },
+    {
+     "day": "2026-11-14",
+     "minute": 1150,
+     "name": "Bier",
+     "kcal": 450,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 12
+    },
+    {
+     "day": "2026-11-15",
+     "minute": 480,
+     "name": "Haferflocken mit Beeren",
+     "kcal": 450,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 12
+    },
+    {
+     "day": "2026-11-15",
+     "minute": 780,
+     "name": "Hähnchen mit Reis",
+     "kcal": 450,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 12
+    },
+    {
+     "day": "2026-11-16",
+     "minute": 480,
+     "name": "Brot mit Käse",
+     "kcal": 450,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 12
+    },
+    {
+     "day": "2026-11-16",
+     "minute": 780,
+     "name": "Hähnchen mit Reis",
+     "kcal": 450,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 12
+    },
+    {
+     "day": "2026-11-16",
+     "minute": 1150,
+     "name": "Bier",
+     "kcal": 450,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 12
+    },
+    {
+     "day": "2026-11-17",
+     "minute": 480,
+     "name": "Brot mit Käse",
+     "kcal": 450,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 12
+    },
+    {
+     "day": "2026-11-17",
+     "minute": 780,
+     "name": "Hähnchen mit Reis",
+     "kcal": 450,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 12
+    },
+    {
+     "day": "2026-11-18",
+     "minute": 480,
+     "name": "Brot mit Käse",
+     "kcal": 450,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 12
+    },
+    {
+     "day": "2026-11-18",
+     "minute": 780,
+     "name": "Hähnchen mit Reis",
+     "kcal": 450,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 12
+    },
+    {
+     "day": "2026-11-18",
+     "minute": 1150,
+     "name": "Bier",
+     "kcal": 450,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 12
+    },
+    {
+     "day": "2026-11-19",
+     "minute": 480,
+     "name": "Haferflocken mit Beeren",
+     "kcal": 450,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 12
+    },
+    {
+     "day": "2026-11-19",
+     "minute": 780,
+     "name": "Hähnchen mit Reis",
+     "kcal": 450,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 12
+    },
+    {
+     "day": "2026-11-20",
+     "minute": 480,
+     "name": "Brot mit Käse",
+     "kcal": 450,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 12
+    },
+    {
+     "day": "2026-11-20",
+     "minute": 780,
+     "name": "Hähnchen mit Reis",
+     "kcal": 450,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 12
+    },
+    {
+     "day": "2026-11-20",
+     "minute": 1150,
+     "name": "Bier",
+     "kcal": 450,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 12
+    },
+    {
+     "day": "2026-11-21",
+     "minute": 480,
+     "name": "Brot mit Käse",
+     "kcal": 450,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 12
+    },
+    {
+     "day": "2026-11-21",
+     "minute": 780,
+     "name": "Hähnchen mit Reis",
+     "kcal": 450,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 12
+    },
+    {
+     "day": "2026-11-22",
+     "minute": 480,
+     "name": "Brot mit Käse",
+     "kcal": 450,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 12
+    },
+    {
+     "day": "2026-11-22",
+     "minute": 780,
+     "name": "Hähnchen mit Reis",
+     "kcal": 450,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 12
+    },
+    {
+     "day": "2026-11-22",
+     "minute": 1150,
+     "name": "Bier",
+     "kcal": 450,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 12
+    },
+    {
+     "day": "2026-11-23",
+     "minute": 480,
+     "name": "Haferflocken mit Beeren",
+     "kcal": 450,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 12
+    },
+    {
+     "day": "2026-11-23",
+     "minute": 780,
+     "name": "Hähnchen mit Reis",
+     "kcal": 450,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 12
+    },
+    {
+     "day": "2026-11-24",
+     "minute": 480,
+     "name": "Brot mit Käse",
+     "kcal": 450,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 12
+    },
+    {
+     "day": "2026-11-24",
+     "minute": 780,
+     "name": "Hähnchen mit Reis",
+     "kcal": 450,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 12
+    },
+    {
+     "day": "2026-11-24",
+     "minute": 1150,
+     "name": "Bier",
+     "kcal": 450,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 12
+    },
+    {
+     "day": "2026-11-25",
+     "minute": 480,
+     "name": "Brot mit Käse",
+     "kcal": 450,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 12
+    },
+    {
+     "day": "2026-11-25",
+     "minute": 780,
+     "name": "Hähnchen mit Reis",
+     "kcal": 450,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 12
+    },
+    {
+     "day": "2026-11-26",
+     "minute": 480,
+     "name": "Brot mit Käse",
+     "kcal": 450,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 12
+    },
+    {
+     "day": "2026-11-26",
+     "minute": 780,
+     "name": "Hähnchen mit Reis",
+     "kcal": 450,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 12
+    },
+    {
+     "day": "2026-11-26",
+     "minute": 1150,
+     "name": "Bier",
+     "kcal": 450,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 12
+    },
+    {
+     "day": "2026-11-27",
+     "minute": 480,
+     "name": "Haferflocken mit Beeren",
+     "kcal": 450,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 12
+    },
+    {
+     "day": "2026-11-27",
+     "minute": 780,
+     "name": "Hähnchen mit Reis",
+     "kcal": 450,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 12
+    },
+    {
+     "day": "2026-11-28",
+     "minute": 480,
+     "name": "Brot mit Käse",
+     "kcal": 450,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 12
+    },
+    {
+     "day": "2026-11-28",
+     "minute": 780,
+     "name": "Hähnchen mit Reis",
+     "kcal": 450,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 12
+    },
+    {
+     "day": "2026-11-28",
+     "minute": 1150,
+     "name": "Bier",
+     "kcal": 450,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 12
+    },
+    {
+     "day": "2026-11-29",
+     "minute": 480,
+     "name": "Brot mit Käse",
+     "kcal": 450,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 12
+    },
+    {
+     "day": "2026-11-29",
+     "minute": 780,
+     "name": "Hähnchen mit Reis",
+     "kcal": 450,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 12
+    },
+    {
+     "day": "2026-11-30",
+     "minute": 480,
+     "name": "Brot mit Käse",
+     "kcal": 450,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 12
+    },
+    {
+     "day": "2026-11-30",
+     "minute": 780,
+     "name": "Hähnchen mit Reis",
+     "kcal": 450,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 12
+    },
+    {
+     "day": "2026-11-30",
+     "minute": 1150,
+     "name": "Bier",
+     "kcal": 450,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 12
+    },
+    {
+     "day": "2026-12-01",
+     "minute": 480,
+     "name": "Haferflocken mit Beeren",
+     "kcal": 450,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 12
+    },
+    {
+     "day": "2026-12-01",
+     "minute": 780,
+     "name": "Hähnchen mit Reis",
+     "kcal": 450,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 12
+    },
+    {
+     "day": "2026-12-02",
+     "minute": 480,
+     "name": "Brot mit Käse",
+     "kcal": 450,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 12
+    },
+    {
+     "day": "2026-12-02",
+     "minute": 780,
+     "name": "Hähnchen mit Reis",
+     "kcal": 450,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 12
+    },
+    {
+     "day": "2026-12-02",
+     "minute": 1150,
+     "name": "Bier",
+     "kcal": 450,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 12
+    },
+    {
+     "day": "2026-12-03",
+     "minute": 480,
+     "name": "Brot mit Käse",
+     "kcal": 450,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 12
+    },
+    {
+     "day": "2026-12-03",
+     "minute": 780,
+     "name": "Hähnchen mit Reis",
+     "kcal": 450,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 12
+    },
+    {
+     "day": "2026-12-04",
+     "minute": 480,
+     "name": "Brot mit Käse",
+     "kcal": 450,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 12
+    },
+    {
+     "day": "2026-12-04",
+     "minute": 780,
+     "name": "Hähnchen mit Reis",
+     "kcal": 450,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 12
+    },
+    {
+     "day": "2026-12-04",
+     "minute": 1150,
+     "name": "Bier",
+     "kcal": 450,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 12
+    },
+    {
+     "day": "2026-12-05",
+     "minute": 480,
+     "name": "Haferflocken mit Beeren",
+     "kcal": 450,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 12
+    },
+    {
+     "day": "2026-12-05",
+     "minute": 780,
+     "name": "Hähnchen mit Reis",
+     "kcal": 450,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 12
+    },
+    {
+     "day": "2026-12-06",
+     "minute": 480,
+     "name": "Brot mit Käse",
+     "kcal": 450,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 12
+    },
+    {
+     "day": "2026-12-06",
+     "minute": 780,
+     "name": "Hähnchen mit Reis",
+     "kcal": 450,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 12
+    },
+    {
+     "day": "2026-12-06",
+     "minute": 1150,
+     "name": "Bier",
+     "kcal": 450,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 12
+    },
+    {
+     "day": "2026-12-07",
+     "minute": 480,
+     "name": "Brot mit Käse",
+     "kcal": 450,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 12
+    },
+    {
+     "day": "2026-12-07",
+     "minute": 780,
+     "name": "Hähnchen mit Reis",
+     "kcal": 450,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 12
+    },
+    {
+     "day": "2026-12-08",
+     "minute": 480,
+     "name": "Brot mit Käse",
+     "kcal": 450,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 12
+    },
+    {
+     "day": "2026-12-08",
+     "minute": 780,
+     "name": "Hähnchen mit Reis",
+     "kcal": 450,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 12
+    },
+    {
+     "day": "2026-12-08",
+     "minute": 1150,
+     "name": "Bier",
+     "kcal": 450,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 12
+    },
+    {
+     "day": "2026-12-09",
+     "minute": 480,
+     "name": "Haferflocken mit Beeren",
+     "kcal": 450,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 12
+    },
+    {
+     "day": "2026-12-09",
+     "minute": 780,
+     "name": "Hähnchen mit Reis",
+     "kcal": 450,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 12
+    },
+    {
+     "day": "2026-12-10",
+     "minute": 480,
+     "name": "Brot mit Käse",
+     "kcal": 450,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 12
+    },
+    {
+     "day": "2026-12-10",
+     "minute": 780,
+     "name": "Hähnchen mit Reis",
+     "kcal": 450,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 12
+    },
+    {
+     "day": "2026-12-10",
+     "minute": 1150,
+     "name": "Bier",
+     "kcal": 450,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 12
+    },
+    {
+     "day": "2026-12-11",
+     "minute": 480,
+     "name": "Brot mit Käse",
+     "kcal": 450,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 12
+    },
+    {
+     "day": "2026-12-11",
+     "minute": 780,
+     "name": "Hähnchen mit Reis",
+     "kcal": 450,
+     "protein": 20,
+     "carbs": 50,
+     "fat": 12
+    }
+   ],
+   "complaints": [
+    {
+     "kind": "gut",
+     "day": "2026-11-03",
+     "minute": 1200,
+     "level": 0,
+     "around": [
+      "bewegt"
+     ]
+    },
+    {
+     "kind": "gut",
+     "day": "2026-11-07",
+     "minute": 1200,
+     "level": 0,
+     "around": [
+      "ausgeschlafen",
+      "ruhe"
+     ]
+    },
+    {
+     "kind": "gut",
+     "day": "2026-11-11",
+     "minute": 1200,
+     "level": 0,
+     "around": [
+      "ausgeschlafen",
+      "ruhe"
+     ]
+    },
+    {
+     "kind": "gut",
+     "day": "2026-11-15",
+     "minute": 1200,
+     "level": 0,
+     "around": [
+      "bewegt"
+     ]
+    },
+    {
+     "kind": "gut",
+     "day": "2026-11-19",
+     "minute": 1200,
+     "level": 0,
+     "around": [
+      "ausgeschlafen",
+      "ruhe"
+     ]
+    },
+    {
+     "kind": "gut",
+     "day": "2026-11-23",
+     "minute": 1200,
+     "level": 0,
+     "around": [
+      "ausgeschlafen",
+      "ruhe"
+     ]
+    },
+    {
+     "kind": "gut",
+     "day": "2026-11-27",
+     "minute": 1200,
+     "level": 0,
+     "around": [
+      "bewegt"
+     ]
+    },
+    {
+     "kind": "gut",
+     "day": "2026-12-01",
+     "minute": 1200,
+     "level": 0,
+     "around": [
+      "ausgeschlafen",
+      "ruhe"
+     ]
+    },
+    {
+     "kind": "gut",
+     "day": "2026-12-05",
+     "minute": 1200,
+     "level": 0,
+     "around": [
+      "ausgeschlafen",
+      "ruhe"
+     ]
+    },
+    {
+     "kind": "gutschlaf",
+     "day": "2026-11-03",
+     "minute": 480,
+     "level": 0,
+     "around": []
+    },
+    {
+     "kind": "gutschlaf",
+     "day": "2026-11-07",
+     "minute": 480,
+     "level": 0,
+     "around": []
+    },
+    {
+     "kind": "kopf",
+     "day": "2026-11-04",
+     "minute": 1290,
+     "level": 2,
+     "around": []
+    },
+    {
+     "kind": "kopf",
+     "day": "2026-11-08",
+     "minute": 1290,
+     "level": 2,
+     "around": []
+    },
+    {
+     "kind": "kopf",
+     "day": "2026-11-12",
+     "minute": 1290,
+     "level": 2,
+     "around": []
+    },
+    {
+     "kind": "kopf",
+     "day": "2026-11-16",
+     "minute": 1290,
+     "level": 2,
+     "around": []
+    },
+    {
+     "kind": "kopf",
+     "day": "2026-11-20",
+     "minute": 1290,
+     "level": 2,
+     "around": []
+    },
+    {
+     "kind": "gut",
+     "day": "2026-12-09",
+     "minute": 1200,
+     "level": 0,
+     "around": [
+      "ausgeschlafen"
+     ]
+    }
+   ],
+   "values": {
+    "sleep": {
+     "2026-11-02": 405,
+     "2026-11-03": 484,
+     "2026-11-04": 413,
+     "2026-11-05": 417,
+     "2026-11-06": 421,
+     "2026-11-07": 480,
+     "2026-11-08": 409,
+     "2026-11-09": 413,
+     "2026-11-10": 417,
+     "2026-11-11": 496,
+     "2026-11-12": 405,
+     "2026-11-13": 409,
+     "2026-11-14": 413,
+     "2026-11-15": 492,
+     "2026-11-16": 421,
+     "2026-11-17": 405,
+     "2026-11-18": 409,
+     "2026-11-19": 488,
+     "2026-11-20": 417,
+     "2026-11-21": 421,
+     "2026-11-22": 405,
+     "2026-11-23": 484,
+     "2026-11-24": 413,
+     "2026-11-25": 417,
+     "2026-11-26": 421,
+     "2026-11-27": 480,
+     "2026-11-28": 409,
+     "2026-11-29": 413,
+     "2026-11-30": 417,
+     "2026-12-01": 496,
+     "2026-12-02": 405,
+     "2026-12-03": 409,
+     "2026-12-04": 413,
+     "2026-12-05": 492,
+     "2026-12-06": 421,
+     "2026-12-07": 405,
+     "2026-12-08": 409,
+     "2026-12-09": 488,
+     "2026-12-10": 417,
+     "2026-12-11": 421
+    },
+    "steps": {
+     "2026-11-02": 6000,
+     "2026-11-03": 6500,
+     "2026-11-04": 7000,
+     "2026-11-05": 7500,
+     "2026-11-06": 8000,
+     "2026-11-07": 8500,
+     "2026-11-08": 9000,
+     "2026-11-09": 6000,
+     "2026-11-10": 6500,
+     "2026-11-11": 7000,
+     "2026-11-12": 7500,
+     "2026-11-13": 8000,
+     "2026-11-14": 8500,
+     "2026-11-15": 9000,
+     "2026-11-16": 6000,
+     "2026-11-17": 6500,
+     "2026-11-18": 7000,
+     "2026-11-19": 7500,
+     "2026-11-20": 8000,
+     "2026-11-21": 8500,
+     "2026-11-22": 9000,
+     "2026-11-23": 6000,
+     "2026-11-24": 6500,
+     "2026-11-25": 7000,
+     "2026-11-26": 7500,
+     "2026-11-27": 8000,
+     "2026-11-28": 8500,
+     "2026-11-29": 9000,
+     "2026-11-30": 6000,
+     "2026-12-01": 6500,
+     "2026-12-02": 7000,
+     "2026-12-03": 7500,
+     "2026-12-04": 8000,
+     "2026-12-05": 8500,
+     "2026-12-06": 9000,
+     "2026-12-07": 6000,
+     "2026-12-08": 6500,
+     "2026-12-09": 7000,
+     "2026-12-10": 7500,
+     "2026-12-11": 8000
+    }
+   },
+   "tests": [],
+   "expected": {
+    "good": [
+     {
+      "kind": "gut",
+      "cases": 10,
+      "controls": 30,
+      "ready": true,
+      "rows": [
+       {
+        "key": "alcohol",
+        "a": 0,
+        "b": 10,
+        "c": 20,
+        "d": 10,
+        "p": 1,
+        "q": 1,
+        "delay": null,
+        "verdict": "ok",
+        "along": []
+       },
+       {
+        "key": "fizzy",
+        "a": 0,
+        "b": 10,
+        "c": 20,
+        "d": 10,
+        "p": 1,
+        "q": 1,
+        "delay": null,
+        "verdict": "ok",
+        "along": []
+       },
+       {
+        "key": "gluten",
+        "a": 0,
+        "b": 10,
+        "c": 30,
+        "d": 0,
+        "p": 1,
+        "q": 1,
+        "delay": null,
+        "verdict": "ok",
+        "along": []
+       },
+       {
+        "key": "milk",
+        "a": 0,
+        "b": 10,
+        "c": 30,
+        "d": 0,
+        "p": 1,
+        "q": 1,
+        "delay": null,
+        "verdict": "ok",
+        "along": []
+       }
+      ],
+      "foods": [
+       {
+        "key": "haferflocken mit beeren",
+        "a": 10,
+        "b": 0,
+        "c": 0,
+        "d": 30,
+        "p": 0,
+        "q": 0,
+        "delay": 12,
+        "verdict": "strong",
+        "name": "Haferflocken mit Beeren"
+       }
+      ],
+      "rare": [
+       {
+        "key": "gluten",
+        "a": 0,
+        "b": 10,
+        "with": 30,
+        "without": 10,
+        "p": 0
+       },
+       {
+        "key": "milk",
+        "a": 0,
+        "b": 10,
+        "with": 30,
+        "without": 10,
+        "p": 0
+       },
+       {
+        "key": "alcohol",
+        "a": 0,
+        "b": 10,
+        "with": 20,
+        "without": 20,
+        "p": 0.000218
+       }
+      ],
+      "around": [
+       "ausgeschlafen:7/10",
+       "ruhe:6/10"
+      ],
+      "sleep": {
+       "with": 488,
+       "without": 413,
+       "clear": true
+      },
+      "steps": {
+       "with": 7300,
+       "without": 7465.517241,
+       "clear": false
+      }
+     },
+     {
+      "kind": "gutschlaf",
+      "cases": 2,
+      "controls": 38,
+      "ready": false,
+      "rows": [
+       {
+        "key": "alcohol",
+        "a": 2,
+        "b": 0,
+        "c": 18,
+        "d": 20,
+        "p": 0.24359,
+        "q": 0.365385,
+        "delay": 12.833333,
+        "verdict": "early",
+        "along": []
+       },
+       {
+        "key": "fizzy",
+        "a": 2,
+        "b": 0,
+        "c": 18,
+        "d": 20,
+        "p": 0.24359,
+        "q": 0.365385,
+        "delay": 12.833333,
+        "verdict": "early",
+        "along": []
+       },
+       {
+        "key": "gluten",
+        "a": 2,
+        "b": 0,
+        "c": 38,
+        "d": 0,
+        "p": 1,
+        "q": 1,
+        "delay": 12.833333,
+        "verdict": "early",
+        "along": []
+       },
+       {
+        "key": "milk",
+        "a": 0,
+        "b": 2,
+        "c": 30,
+        "d": 8,
+        "p": 1,
+        "q": 1,
+        "delay": null,
+        "verdict": "early",
+        "along": []
+       }
+      ],
+      "foods": [],
+      "rare": [],
+      "around": [],
+      "sleep": null,
+      "steps": null
+     }
+    ],
+    "goodDay": {
+     "sleep": {
+      "value": 488,
+      "usual": 431.607143
+     },
+     "steps": {
+      "value": 6500,
+      "usual": 7500
+     }
+    },
+    "avoided": [
+     "alcohol",
+     "fizzy"
+    ],
+    "kinds": [
+     {
+      "kind": "kopf",
+      "cases": 5,
+      "controls": 35,
+      "blind": 0,
+      "ready": true,
+      "needCases": 0,
+      "needControls": 0,
+      "rows": [
+       {
+        "key": "alcohol",
+        "a": 5,
+        "b": 0,
+        "c": 15,
+        "d": 20,
+        "p": 0.023562,
+        "q": 0.047124,
+        "delay": 2.333333,
+        "verdict": "strong",
+        "foods": [
+         "Bier:5"
+        ],
+        "together": [
+         "fizzy"
+        ],
+        "along": []
+       },
+       {
+        "key": "fizzy",
+        "a": 5,
+        "b": 0,
+        "c": 15,
+        "d": 20,
+        "p": 0.023562,
+        "q": 0.047124,
+        "delay": 2.333333,
+        "verdict": "strong",
+        "foods": [
+         "Bier:5"
+        ],
+        "together": [
+         "alcohol"
+        ],
+        "along": []
+       },
+       {
+        "key": "gluten",
+        "a": 5,
+        "b": 0,
+        "c": 25,
+        "d": 10,
+        "p": 0.216572,
+        "q": 0.216572,
+        "delay": 2.333333,
+        "verdict": "unclear",
+        "foods": [
+         "Bier:5",
+         "Brot mit Käse:5"
+        ],
+        "together": [],
+        "along": []
+       },
+       {
+        "key": "milk",
+        "a": 5,
+        "b": 0,
+        "c": 25,
+        "d": 10,
+        "p": 0.216572,
+        "q": 0.216572,
+        "delay": 13.5,
+        "verdict": "unclear",
+        "foods": [
+         "Brot mit Käse:5"
+        ],
+        "together": [],
+        "along": []
+       }
+      ],
+      "foods": [],
+      "often": 2,
+      "around": []
+     }
+    ],
+    "suspects": [
+     "kopf/alcohol",
+     "kopf/fizzy"
+    ],
+    "foods": [],
+    "daily": [],
+    "calm": [],
+    "lookback": [
+     {
+      "key": "2026-12-09",
+      "missing": [
+       "dinner"
+      ],
+      "eaten": [
+       {
+        "name": "Hähnchen mit Reis",
+        "hours": 7,
+        "inWindow": true,
+        "triggers": []
+       },
+       {
+        "name": "Haferflocken mit Beeren",
+        "hours": 12,
+        "inWindow": true,
+        "triggers": []
+       }
+      ]
+     },
+     {
+      "key": "2026-12-08",
+      "missing": [],
+      "eaten": [
+       {
+        "name": "Bier",
+        "hours": 24.833333,
+        "inWindow": false,
+        "triggers": [
+         "gluten",
+         "alcohol",
+         "fizzy"
+        ]
+       },
+       {
+        "name": "Hähnchen mit Reis",
+        "hours": 31,
+        "inWindow": false,
+        "triggers": []
+       },
+       {
+        "name": "Brot mit Käse",
+        "hours": 36,
+        "inWindow": false,
+        "triggers": [
+         "milk",
+         "gluten"
+        ]
+       }
+      ]
+     },
+     {
+      "key": "2026-12-07",
+      "missing": [
+       "dinner"
+      ],
+      "eaten": [
+       {
+        "name": "Hähnchen mit Reis",
+        "hours": 55,
+        "inWindow": false,
+        "triggers": []
+       },
+       {
+        "name": "Brot mit Käse",
+        "hours": 60,
+        "inWindow": false,
+        "triggers": [
+         "milk",
+         "gluten"
+        ]
+       }
+      ]
+     }
+    ],
+    "likely": [],
+    "tests": [],
+    "frequent": [
+     "Hähnchen mit Reis",
+     "Brot mit Käse",
+     "Bier",
+     "Haferflocken mit Beeren"
+    ],
+    "hints": []
+   }
+  },
+  {
    "name": "Leer",
    "now": [
     "2026-11-12",
@@ -6228,6 +7769,12 @@
    ],
    "tests": [],
    "expected": {
+    "good": [],
+    "goodDay": {
+     "sleep": null,
+     "steps": null
+    },
+    "avoided": [],
     "kinds": [
      {
       "kind": "brust",

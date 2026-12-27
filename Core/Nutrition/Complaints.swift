@@ -14,6 +14,8 @@ public struct ComplaintCatalog: Decodable, Sendable {
         public let hours: Double
         public let typical: [String]
         public let warn: String?
+        /// Nur bei Gutem: Uhrzeit, bis zu der zurückgeschaut wird.
+        public var minute: Int?
         public var id: String { key }
         public var isCustom: Bool { key.hasPrefix("eigen:") }
     }
@@ -36,6 +38,9 @@ public struct ComplaintCatalog: Decodable, Sendable {
     public struct Slot: Decodable, Sendable, Hashable { public let key: String; public let label: String; public let minutes: Int }
 
     public let complaints: [Kind]
+    /// Guter Tag, guter Schlaf usw.: steht im selben Tagebuch, zählt aber nie als Beschwerde.
+    public let good: [Kind]
+    public let goodReasons: [Circumstance]
     public let customHours: Double
     public let levels: [Level]
     public let circumstances: [Circumstance]
@@ -56,11 +61,13 @@ public struct ComplaintCatalog: Decodable, Sendable {
 
     /// Bekannte Beschwerde oder eine eigene (`eigen:…`).
     public func kind(_ key: String, label: String? = nil) -> Kind {
-        if let known = complaints.first(where: { $0.key == key }) { return known }
+        if let known = complaints.first(where: { $0.key == key }) ?? good.first(where: { $0.key == key }) { return known }
         let text = key.hasPrefix("eigen:") ? String(key.dropFirst(6)) : key
         return Kind(key: key, label: label ?? (text.prefix(1).uppercased() + text.dropFirst()), hours: customHours, typical: [], warn: nil)
     }
 
+    public func isGood(_ key: String) -> Bool { good.contains { $0.key == key } }
+    public func reasons(for key: String) -> [Circumstance] { isGood(key) ? goodReasons : circumstances }
     public func warning(for key: String) -> Warning? { kind(key).warn.flatMap { warnings[$0] } }
 
     /// Schlüssel für eine eigene Beschwerde: gleiche Schreibweise zählt zusammen.
@@ -180,8 +187,17 @@ public struct ComplaintWindow: Sendable {
     public let eaten: [ComplaintItem]
 }
 
+/// Etwas, das an guten Tagen auffällig selten dabei war.
+public struct GoodRare: Sendable, Identifiable {
+    public let key: String
+    public let a: Int, b: Int, with: Int, without: Int
+    public let p: Double
+    public var id: String { key }
+}
+
 public struct ComplaintKindResult: Sendable, Identifiable {
     public let kind: String
+    public let rare: [GoodRare]
     public let cases: Int
     public let controls: Int
     public let blind: Int
@@ -198,6 +214,8 @@ public struct ComplaintKindResult: Sendable, Identifiable {
 public struct ComplaintAnalysis: Sendable {
     public var items: [ComplaintItem] = []
     public var kinds: [ComplaintKindResult] = []
+    /// Gute Tage, guter Schlaf usw.; nie in `kinds`, `suspects`, `daily` oder `calm`.
+    public var good: [ComplaintKindResult] = []
     public var suspects: [ComplaintRow] = []
     public var foods: [ComplaintRow] = []
     public var daily: [ComplaintRow] = []
@@ -242,10 +260,26 @@ public struct FoodTestState: Sendable {
     public let verdict: Verdict
 }
 
-public struct ComplaintSleep: Sendable {
+/// Mittelwerte zweier Gruppen von Tagen. `clear` nur bei deutlichem Unterschied.
+public struct ComplaintMeans: Sendable {
     public let with: Double
     public let without: Double
     public let clear: Bool
+}
+
+/// Messwerte je Tag: Schlaf in Minuten (Aufwachtag) und Schritte.
+public struct BodyValues: Sendable {
+    public var sleep: [String: Double]
+    public var steps: [String: Double]
+    public init(sleep: [String: Double] = [:], steps: [String: Double] = [:]) {
+        self.sleep = sleep
+        self.steps = steps
+    }
+}
+
+public struct GoodDayValue: Sendable {
+    public let value: Double
+    public let usual: Double
 }
 
 // MARK: - Rechnung
@@ -545,10 +579,20 @@ public enum ComplaintEngine {
         for i in suspects where rows[i].via != nil { rows[i].verdict = .unclear }
     }
 
-    /// Kompletter Vergleich für eine Beschwerde.
+    /// Was an guten Tagen auffällig selten dabei war: derselbe Test, nur andersherum gefragt.
+    private static func rarely(_ rows: [ComplaintRow], typical: [String]) -> [GoodRare] {
+        let found = rows.filter { $0.with >= 3 && $0.without >= 3 && $0.b >= 3 && $0.rateWithout >= 1.5 * $0.rateWith && $0.rateWithout - $0.rateWith >= 0.15 }
+            .map { GoodRare(key: $0.key, a: $0.a, b: $0.b, with: $0.with, without: $0.without, p: fisher($0.b, $0.a, $0.d, $0.c)) }
+            .filter { $0.p <= (typical.contains($0.key) ? suspectKnown : suspectOther) }
+        return Array(found.sorted { abs($0.p - $1.p) > 1e-9 ? $0.p < $1.p : $0.key < $1.key }.prefix(3))
+    }
+
+    /// Kompletter Vergleich für eine Beschwerde (oder für gute Tage).
     public static func analyzeKind(_ items: [ComplaintItem], _ complaints: [Complaint], kind: String, now: Date = Date()) -> ComplaintKindResult {
         let win = windows(items, complaints, kind: kind, now: now)
-        var groups = judge(rows(win.cases, win.controls) { Array($0.set) }, cases: win.cases.count, controls: win.controls.count, typical: catalog.kind(kind).typical)
+        let typical = catalog.kind(kind).typical, isGood = catalog.isGood(kind)
+        // Dass ein Lebensmittel gut tut, muss sich deutlich zeigen; bekannte Auslöser gibt es dafür nicht.
+        var groups = judge(rows(win.cases, win.controls) { Array($0.set) }, cases: win.cases.count, controls: win.controls.count, typical: isGood ? [] : typical)
         explain(&groups, cases: win.cases.count, controls: win.controls.count)
         for i in groups.indices {
             let row = groups[i]
@@ -573,20 +617,23 @@ public enum ComplaintEngine {
                 r.kind = kind
                 return r
             }
-        return ComplaintKindResult(kind: kind, cases: win.cases.count, controls: win.controls.count, blind: win.blind, rows: groups, foods: foods,
+        let ready = win.cases.count >= minCases && win.controls.count >= minControls
+        return ComplaintKindResult(kind: kind, rare: ready && isGood ? rarely(groups, typical: typical) : [], cases: win.cases.count, controls: win.controls.count, blind: win.blind, rows: groups, foods: foods,
                                    caseDays: win.cases.map(\.day), controlDays: win.controls.map(\.day))
     }
 
     /// Reihenfolge wie in JavaScript (nach UTF-16-Einheiten), damit Web und App gleich sortieren.
     private static func codeUnitsLess(_ a: String, _ b: String) -> Bool { a.utf16.lexicographicallyPrecedes(b.utf16) }
 
-    /// Alle Beschwerden, dazu Verdächtige, fast täglich Gegessenes und bisher Unauffälliges.
+    /// Alle Beschwerden und guten Tage, dazu Verdächtige, fast täglich Gegessenes und bisher Unauffälliges.
     public static func analyze(_ entries: [FoodEntry], _ complaints: [Complaint], now: Date = Date()) -> ComplaintAnalysis {
         var out = ComplaintAnalysis()
         out.items = annotate(entries)
         let count = Dictionary(complaints.map { ($0.kind, 1) }, uniquingKeysWith: +)
-        out.kinds = count.sorted { $0.value != $1.value ? $0.value > $1.value : codeUnitsLess($0.key, $1.key) }
+        let results = count.sorted { $0.value != $1.value ? $0.value > $1.value : codeUnitsLess($0.key, $1.key) }
             .map { analyzeKind(out.items, complaints, kind: $0.key, now: now) }
+        out.kinds = results.filter { !catalog.isGood($0.kind) }
+        out.good = results.filter { catalog.isGood($0.kind) }
         let ready = out.kinds.filter(\.ready)
         func ordered(_ rows: [ComplaintRow]) -> [ComplaintRow] {
             rows.enumerated().sorted { x, y in
@@ -679,7 +726,7 @@ public enum ComplaintEngine {
     public static func circumstances(_ complaints: [Complaint], kind: String) -> [CircumstanceCount] {
         let list = complaints.filter { $0.kind == kind }
         var found: [CircumstanceCount] = []
-        for c in catalog.circumstances {
+        for c in catalog.reasons(for: kind) {
             let n = list.filter { $0.around.contains(c.key) }.count
             if n >= 2, Double(n) / Double(list.count) >= 0.4 { found.append(CircumstanceCount(key: c.key, label: c.label, n: n, of: list.count)) }
         }
@@ -693,15 +740,56 @@ public enum ComplaintEngine {
         return Set(complaints.filter { $0.kind == kind && $0.date <= today && $0.date > from }.map(\.date)).count
     }
 
-    /// Schlaf in der Nacht vor Beschwerde-Tagen gegen beschwerdefreie Tage (Minuten je Aufwachtag).
-    public static func sleepBefore(_ result: ComplaintKindResult, sleep: [String: Double]) -> ComplaintSleep? {
-        let a = result.caseDays.compactMap { sleep[$0] }, b = result.controlDays.compactMap { sleep[$0] }
+    private static func mean(_ v: [Double]) -> Double { v.reduce(0, +) / Double(v.count) }
+
+    /// `clear` nur bei mindestens `least` Unterschied und doppeltem Standardfehler.
+    private static func compareMeans(_ a: [Double], _ b: [Double], least: Double) -> ComplaintMeans? {
         guard a.count >= 3, b.count >= 5 else { return nil }
-        func mean(_ v: [Double]) -> Double { v.reduce(0, +) / Double(v.count) }
         func variance(_ v: [Double]) -> Double { let m = mean(v); return v.reduce(0) { $0 + ($1 - m) * ($1 - m) } / Double(v.count - 1) }
-        let diff = mean(a) - mean(b)
+        let diff = abs(mean(a) - mean(b))
         let error = (variance(a) / Double(a.count) + variance(b) / Double(b.count)).squareRoot()
-        return ComplaintSleep(with: mean(a), without: mean(b), clear: diff <= -30 && abs(diff) >= 2 * error)
+        return ComplaintMeans(with: mean(a), without: mean(b), clear: diff >= least && diff >= 2 * error)
+    }
+
+    /// Schlaf in der Nacht vor Beschwerde-Tagen gegen beschwerdefreie Tage (Minuten je Aufwachtag).
+    public static func sleepBefore(_ result: ComplaintKindResult, sleep: [String: Double]) -> ComplaintMeans? {
+        compareMeans(result.caseDays.compactMap { sleep[$0] }, result.controlDays.compactMap { sleep[$0] }, least: 30)
+            .map { ComplaintMeans(with: $0.with, without: $0.without, clear: $0.clear && $0.with < $0.without) }
+    }
+
+    // MARK: Gute Tage: Schlaf und Bewegung
+
+    /// Gute Tage gegen alle anderen Tage ab vier Wochen vor dem ersten Eintrag. Schlaf zählt aus der Nacht davor, Schritte
+    /// vom Vortag: Am guten Tag selbst könnte viel Bewegung auch die Folge sein.
+    public static func goodBody(_ complaints: [Complaint], kind: String, values: BodyValues, today: String) -> (sleep: ComplaintMeans?, steps: ComplaintMeans?) {
+        let days = Set(complaints.filter { $0.kind == kind && $0.date <= today }.map(\.date))
+        guard let first = days.min() else { return (nil, nil) }
+        let all = DayKey.keys(from: DayKey.addDays(first, -28), to: today)
+        let good = all.filter(days.contains), other = all.filter { !days.contains($0) }
+        func steps(_ list: [String]) -> [Double] { list.compactMap { values.steps[DayKey.addDays($0, -1)] } }
+        // Bei „Gut geschlafen“ wäre längerer Schlaf keine Erklärung.
+        let sleep = kind == "gutschlaf" ? nil : compareMeans(good.compactMap { values.sleep[$0] }, other.compactMap { values.sleep[$0] }, least: 30)
+        return (sleep, compareMeans(steps(good), steps(other), least: 1000))
+    }
+
+    /// Ein einzelner guter Tag: Schlaf davor und Schritte am Vortag neben dem eigenen Schnitt der vier Wochen davor.
+    public static func goodDay(_ date: String, values: BodyValues) -> (sleep: GoodDayValue?, steps: GoodDayValue?) {
+        func one(_ map: [String: Double], _ day: String) -> GoodDayValue? {
+            let past = (1...28).compactMap { map[DayKey.addDays(day, -$0)] }
+            guard let value = map[day], past.count >= 5 else { return nil }
+            return GoodDayValue(value: value, usual: mean(past))
+        }
+        return (one(values.sleep, date), one(values.steps, DayKey.addDays(date, -1)))
+    }
+
+    /// Eigene Verdächtige, die im Zeitraum vor diesem guten Tag nicht gegessen wurden.
+    public static func avoided(_ analysis: ComplaintAnalysis, _ entry: Complaint) -> [String] {
+        let from = entry.time.addingTimeInterval(-catalog.kind(entry.kind).hours * hour)
+        let eaten = analysis.items.filter { $0.time <= entry.time && $0.time > from }
+        guard !eaten.isEmpty else { return [] }
+        var out: [String] = []
+        for key in analysis.suspects.map(\.key) where !out.contains(key) && !eaten.contains(where: { $0.set.contains(key) }) { out.append(key) }
+        return Array(out.prefix(3))
     }
 
     // MARK: Weglass-Test

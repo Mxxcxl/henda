@@ -11,29 +11,43 @@ struct ComplaintsView: View {
     @State private var allEntries = false
     @State private var testFor: ComplaintRow?
     @AppStorage("complaints.onFood") private var showOnFood = true
+    @AppStorage("complaints.good") private var showGood = true
     private let catalog = ComplaintCatalog.shared
 
     var body: some View {
-        let file = model.complaintFile
+        let all = model.complaintFile
+        let sick = all.complaints.filter { !catalog.isGood($0.kind) }
+        let file = showGood ? all : ComplaintFile(complaints: sick, tests: all.tests)
         let analysis = model.complaintAnalysis
+        let good = showGood ? analysis.good : []
         ZStack {
             Theme.bg.ignoresSafeArea()
-            ScrollView {
-                VStack(spacing: 14) {
-                    pickCard(analysis)
-                    ForEach(model.activeFoodTests) { testCard($0) }
-                    resultCard(file, analysis)
-                    if !file.complaints.isEmpty {
-                        calendarCard(file, analysis)
-                        frequencyCard(file, analysis)
-                        entriesCard(file)
+            ScrollViewReader { page in
+                ScrollView {
+                    VStack(spacing: 14) {
+                        pickCard(analysis)
+                        ForEach(model.activeFoodTests) { testCard($0) }
+                        if !sick.isEmpty || good.isEmpty { resultCard(sick.isEmpty, analysis) }
+                        if !good.isEmpty { goodCard(file, good).id("gut") }
+                        if !file.complaints.isEmpty {
+                            calendarCard(file, analysis)
+                            if !sick.isEmpty { frequencyCard(file, analysis) }
+                            entriesCard(file)
+                        }
+                        moreCard(analysis)
                     }
-                    moreCard(analysis)
+                    .padding(.horizontal, 16)
+                    .padding(.bottom, 28)
                 }
-                .padding(.horizontal, 16)
-                .padding(.bottom, 28)
+                .scrollDismissesKeyboard(.interactively)
+                .task {
+                    // Deep-Link …#gross: direkt zu „Das tut dir wohl gut“ (z. B. für Bildschirmfotos).
+                    guard model.expandOnOpen else { return }
+                    model.expandOnOpen = false
+                    try? await Task.sleep(for: .milliseconds(600))
+                    page.scrollTo("gut", anchor: .top)
+                }
             }
-            .scrollDismissesKeyboard(.interactively)
         }
         .navigationTitle(model.loc("Beschwerden", "Symptoms"))
         .navigationBarTitleDisplayMode(.inline)
@@ -58,8 +72,13 @@ struct ComplaintsView: View {
         let used = analysis.kinds.map(\.kind)
         let keys = used + catalog.complaints.map(\.key).filter { !used.contains($0) }
         let shown = allKinds ? keys : Array(keys.prefix(max(8, min(used.count, 12))))
-        return SectionCard(model.loc("Was hast du gerade?", "What's bothering you?")) {
+        return SectionCard(model.loc("Wie geht es dir?", "How are you?")) {
             VStack(alignment: .leading, spacing: 12) {
+                if showGood {
+                    note(model.loc("Gut", "Good"))
+                    FlowRow { ForEach(catalog.good) { g in ChoiceChip(g.label, tint: Theme.green) { draft = ComplaintDraft(kind: g.key) } } }
+                    note(model.loc("Nicht so gut", "Not so good")).padding(.top, 4)
+                }
                 FlowRow {
                     ForEach(shown, id: \.self) { key in
                         ChoiceChip(model.complaintKind(key).label) { draft = ComplaintDraft(kind: key, label: model.complaintKind(key).isCustom ? model.complaintKind(key).label : nil) }
@@ -84,7 +103,7 @@ struct ComplaintsView: View {
     private func startCustom() {
         let text = String(custom.split(whereSeparator: \.isWhitespace).joined(separator: " ").prefix(60))
         guard !text.isEmpty else { return }
-        if let known = catalog.complaints.first(where: { $0.label.lowercased() == text.lowercased() }) {
+        if let known = (catalog.complaints + catalog.good).first(where: { $0.label.lowercased() == text.lowercased() }) {
             draft = ComplaintDraft(kind: known.key)
         } else {
             draft = ComplaintDraft(kind: ComplaintCatalog.customKey(text), label: text)
@@ -94,17 +113,18 @@ struct ComplaintsView: View {
 
     // MARK: Ergebnis
 
-    private func resultCard(_ file: ComplaintFile, _ analysis: ComplaintAnalysis) -> some View {
+    private func resultCard(_ isEmpty: Bool, _ analysis: ComplaintAnalysis) -> some View {
         let suspects = analysis.suspects + analysis.foods
         let waiting = analysis.kinds.filter { !$0.ready }
-        let title = file.complaints.isEmpty ? model.loc("So findest du deine Auslöser", "How to find your triggers")
+        let title = isEmpty ? model.loc("So findest du deine Auslöser", "How to find your triggers")
             : suspects.isEmpty ? model.loc("Dein Vergleich", "Your comparison") : model.loc("Das verträgst du wohl nicht", "Probably not good for you")
         return SectionCard(title) {
             VStack(alignment: .leading, spacing: 14) {
-                if file.complaints.isEmpty {
+                if isEmpty {
                     step(1, "Trag ein, wenn dir etwas wehtut oder nicht bekommt.")
                     step(2, "Henda zeigt dir, was du an dem Tag, gestern und vorgestern gegessen hast. Vergessenes trägst du dort nach.")
-                    step(3, "Ab drei Einträgen derselben Beschwerde vergleicht Henda: Was war vorher dabei, was an guten Tagen?")
+                    step(3, "Ab drei Einträgen derselben Beschwerde vergleicht Henda: Was war vorher dabei, was an Tagen ohne?")
+                    if showGood { step(4, "Trag auch gute Tage ein. Dann siehst du, was dir guttut, zum Beispiel mehr Schlaf.") }
                 } else {
                     if suspects.isEmpty {
                         note(analysis.kinds.contains(where: \.ready)
@@ -135,6 +155,39 @@ struct ComplaintsView: View {
                     }
                     Text(catalog.disclaimer).font(.caption2).foregroundStyle(Theme.textTertiary)
                 }
+            }
+        }
+    }
+
+    // MARK: Was dir guttut
+
+    private func goodCard(_ file: ComplaintFile, _ good: [ComplaintKindResult]) -> some View {
+        let blocks = good.map { GoodBlock($0, file.complaints, model.bodyValues) }
+        return SectionCard(blocks.contains(where: \.found) ? model.loc("Das tut dir wohl gut", "Probably good for you") : model.loc("Deine guten Tage", "Your good days")) {
+            VStack(alignment: .leading, spacing: 14) {
+                ForEach(Array(blocks.enumerated()), id: \.element.id) { index, b in
+                    if index > 0 { Divider().overlay(Theme.stroke) }
+                    VStack(alignment: .leading, spacing: 8) {
+                        HStack(alignment: .firstTextBaseline) {
+                            Text(catalog.kind(b.id).label).font(.headline).foregroundStyle(Theme.textPrimary)
+                            Spacer(minLength: 8)
+                            Text("\(b.days) \(b.days == 1 ? "Tag" : "Tage")").font(.footnote.monospacedDigit()).foregroundStyle(Theme.textSecondary)
+                        }
+                        ForEach(b.facts, id: \.self) { Text($0).font(.footnote).foregroundStyle(Theme.textPrimary).fixedSize(horizontal: false, vertical: true) }
+                        ForEach(b.more) { row in
+                            Text(row.name ?? catalog.trigger(row.key)?.label ?? row.key).font(.footnote.weight(.semibold)).foregroundStyle(Theme.textPrimary)
+                            compare("War dabei", row.rateWith, row.a, row.with, Theme.green)
+                            compare("War nicht dabei", row.rateWithout, row.b, row.without, Theme.textTertiary)
+                        }
+                        ForEach(b.result.rare) { x in
+                            Text("Seltener dabei: \(catalog.short(x.key))").font(.footnote.weight(.semibold)).foregroundStyle(Theme.textPrimary)
+                            compare("Ohne", Double(x.b) / Double(x.without), x.b, x.without, Theme.green)
+                            compare("Mit", Double(x.a) / Double(x.with), x.a, x.with, Theme.textTertiary)
+                        }
+                        if let status = b.status { note(status) }
+                    }
+                }
+                Text("Verglichen mit allen Tagen, die du nicht als gut eingetragen hast. Ein Zusammenhang ist noch kein Beweis.").font(.caption2).foregroundStyle(Theme.textTertiary)
             }
         }
     }
@@ -233,25 +286,29 @@ struct ComplaintsView: View {
         return SectionCard(model.loc("Letzte Wochen", "Recent weeks")) {
             VStack(alignment: .leading, spacing: 10) {
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 7), spacing: 6) {
-                    ForEach(keys.prefix(7), id: \.self) { Text(Fmt.weekdayLetter($0)).font(.caption2).foregroundStyle(Theme.textTertiary) }
+                    // Eigene Kennung: Mit denselben Schlüsseln wie unten verschwände die erste Woche.
+                    ForEach(Array(keys.prefix(7).enumerated()), id: \.offset) { Text(Fmt.weekdayLetter($0.element)).font(.caption2).foregroundStyle(Theme.textTertiary) }
                     ForEach(keys, id: \.self) { key in
                         let list = byDay[key] ?? []
                         let level = list.map(\.level).max() ?? 0
-                        Button { opened = list.last?.id } label: {
+                        let fine = list.contains { catalog.isGood($0.kind) }
+                        Button { opened = (list.last { !catalog.isGood($0.kind) } ?? list.last)?.id } label: {
                             Text("\(Int(key.suffix(2)) ?? 0)")
                                 .font(.caption.monospacedDigit())
-                                .foregroundStyle(level == 0 ? Theme.textTertiary : level == 1 ? .white : Theme.bg)
+                                .foregroundStyle(level == 0 ? (fine ? .white : Theme.textTertiary) : level == 1 ? .white : Theme.bg)
                                 .frame(maxWidth: .infinity, minHeight: 40)
-                                .background(RoundedRectangle(cornerRadius: 11, style: .continuous).fill(ComplaintText.color(level)))
+                                .background(RoundedRectangle(cornerRadius: 11, style: .continuous).fill(level == 0 && fine ? ComplaintText.good : ComplaintText.color(level)))
+                                .overlay(alignment: .topTrailing) { if fine, level > 0 { Circle().fill(Theme.green).frame(width: 7, height: 7).overlay(Circle().strokeBorder(Theme.bg, lineWidth: 1).padding(-1)).padding(4) } }
                                 .overlay(RoundedRectangle(cornerRadius: 11, style: .continuous)
                                     .strokeBorder(key == today ? Color.white : logged.contains(key) ? Color.white.opacity(0.18) : .clear, lineWidth: key == today ? 2 : 1))
                         }
                         .buttonStyle(.plain)
                         .disabled(list.isEmpty)
-                        .accessibilityLabel(Fmt.dayLong(key) + ": " + (list.isEmpty ? "keine Beschwerde" : list.map { model.complaintKind($0.kind).label }.joined(separator: ", ")))
+                        .accessibilityLabel(Fmt.dayLong(key) + ": " + (list.isEmpty ? "nichts eingetragen" : list.map { model.complaintKind($0.kind).label }.joined(separator: ", ")))
                     }
                 }
                 FlowRow(spacing: 14) {
+                    if file.complaints.contains(where: { catalog.isGood($0.kind) }) { legend("gut", ComplaintText.good, false) }
                     ForEach(catalog.levels, id: \.value) { l in legend(l.label, ComplaintText.color(l.value), false) }
                     legend("Essen eingetragen", .clear, true)
                 }
@@ -304,10 +361,10 @@ struct ComplaintsView: View {
                 ForEach(allEntries ? all : Array(all.prefix(6))) { c in
                     Button { opened = c.id } label: {
                         HStack(spacing: 12) {
-                            Circle().fill(ComplaintText.color(c.level)).frame(width: 10, height: 10)
+                            Circle().fill(catalog.isGood(c.kind) ? ComplaintText.good : ComplaintText.color(c.level)).frame(width: 10, height: 10)
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(model.complaintKind(c.kind).label).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.textPrimary)
-                                Text("\(Fmt.dayTitle(c.date)), \(Fmt.clock(c.time)) Uhr").font(.caption).foregroundStyle(Theme.textSecondary)
+                                Text(Fmt.dayTitle(c.date) + (catalog.isGood(c.kind) ? "" : ", \(Fmt.clock(c.time)) Uhr")).font(.caption).foregroundStyle(Theme.textSecondary)
                             }
                             Spacer()
                             Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(Theme.textTertiary)
@@ -345,6 +402,8 @@ struct ComplaintsView: View {
                 DisclosureGroup {
                     VStack(alignment: .leading, spacing: 10) {
                         note("Zu jeder Beschwerde gehört eine Zeit, in der Essen noch nachwirken kann, bei Sodbrennen 6 Stunden, bei Kopf- und Bauchschmerzen 24. Henda zählt, was in dieser Zeit gegessen wurde, und vergleicht es mit gleich langen Zeiten an Tagen ohne die Beschwerde.")
+                        note("Warum auch gestern und vorgestern? Der Magen braucht für eine Mahlzeit einige Stunden, der ganze Weg durch den Darm dauert oft ein bis drei Tage. Sodbrennen kommt deshalb meist vom letzten Essen, Blähungen oder Verstopfung können auch vom Vortag kommen.")
+                        note("Gute Tage rechnet Henda genauso, nur andersherum: Was war davor öfter oder seltener dabei als an den übrigen Tagen? Dazu kommen dein Schlaf in der Nacht davor und deine Schritte vom Vortag, falls Henda sie kennt.")
                         note("Deshalb ist nicht alles verdächtig, was du sowieso ständig isst. Weil viele Lebensmittel gleichzeitig geprüft werden, können trotzdem Zufallstreffer dabei sein. Der Weglass-Test klärt das.")
                         note("Was in einem Gericht steckt, erkennt Henda am Namen oder am Rezept. Stimmt etwas nicht, tippe den Eintrag im Rückblick an.")
                         note("Alles wird auf diesem iPhone gerechnet. Es geht nichts an eine KI.")
@@ -354,10 +413,38 @@ struct ComplaintsView: View {
                 } label: { Text(model.loc("So rechnet Henda", "How Henda compares")).font(.subheadline.weight(.semibold)) }
                 Divider().overlay(Theme.stroke)
                 Toggle(model.loc("Auf der Essen-Seite zeigen", "Show on the food page"), isOn: $showOnFood).font(.subheadline)
+                Toggle(model.loc("Gute Tage zeigen", "Show good days"), isOn: $showGood).font(.subheadline)
             }
             .foregroundStyle(Theme.textPrimary)
             .tint(Theme.textSecondary)
         }
+    }
+}
+
+/// Ergebnis für eine Art guter Tage, fertig in Sätzen.
+private struct GoodBlock: Identifiable {
+    let result: ComplaintKindResult
+    let days: Int
+    let facts: [String]
+    let more: [ComplaintRow]
+    let found: Bool
+    let status: String?
+    var id: String { result.kind }
+
+    init(_ k: ComplaintKindResult, _ complaints: [Complaint], _ values: BodyValues) {
+        result = k
+        days = Set(complaints.filter { $0.kind == k.kind }.map(\.date)).count
+        more = Array((k.rows.filter(\.verdict.isFlagged) + k.foods).prefix(3))
+        let body = ComplaintEngine.goodBody(complaints, kind: k.kind, values: values, today: DayKey.today())
+        var measured: [String] = []
+        if let s = body.sleep, s.clear { measured.append("\(s.with > s.without ? "Länger" : "Kürzer") geschlafen: \(Fmt.hm(s.with)) statt \(Fmt.hm(s.without)) Std.") }
+        if let s = body.steps, s.clear { measured.append("Am Vortag \(s.with > s.without ? "mehr" : "weniger") bewegt: \(ComplaintText.steps(s.with)) statt \(ComplaintText.steps(s.without)) Schritte.") }
+        let around = ComplaintEngine.circumstances(complaints, kind: k.kind)
+        facts = (around.isEmpty ? [] : ["Oft dabei: " + around.map { "\($0.label) (\($0.n) von \($0.of))" }.joined(separator: ", ")]) + measured
+        found = !measured.isEmpty || !more.isEmpty || !k.rare.isEmpty
+        status = k.needCases > 0 ? "Noch \(k.needCases) \(k.needCases == 1 ? "Eintrag" : "Einträge") mit Essen davor, dann vergleicht Henda."
+            : k.needControls > 0 ? "Noch \(k.needControls) \(k.needControls == 1 ? "anderer Tag" : "andere Tage") mit eingetragenem Essen, dann vergleicht Henda."
+            : found ? nil : "Beim Essen, Schlaf und bei der Bewegung sticht bisher nichts klar heraus."
     }
 }
 
@@ -401,26 +488,28 @@ struct ComplaintSheet: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
-                    ComplaintWarning(kind: draft.kind)
-                    group(model.loc("Wie stark?", "How strong?")) {
-                        Picker(model.loc("Wie stark?", "How strong?"), selection: $draft.level) {
-                            ForEach(catalog.levels, id: \.value) { Text($0.label).tag($0.value) }
-                        }
-                        .pickerStyle(.segmented)
-                    }
-                    group(model.loc("Seit wann?", "Since when?")) {
-                        FlowRow {
-                            ForEach([0, 1, 3, 6], id: \.self) { h in
-                                ChoiceChip(h == 0 ? model.loc("Jetzt", "Now") : model.loc("Vor \(h) Std.", "\(h) h ago")) { draft.time = Date().addingTimeInterval(Double(-h) * 3600) }
+                    if isGood { goodDay } else {
+                        ComplaintWarning(kind: draft.kind)
+                        group(model.loc("Wie stark?", "How strong?")) {
+                            Picker(model.loc("Wie stark?", "How strong?"), selection: $draft.level) {
+                                ForEach(catalog.levels, id: \.value) { Text($0.label).tag($0.value) }
                             }
+                            .pickerStyle(.segmented)
                         }
-                        DatePicker(model.loc("Zeitpunkt", "Time"), selection: $draft.time, in: ...Date())
-                            .foregroundStyle(Theme.textPrimary)
-                            .tint(.white)
+                        group(model.loc("Seit wann?", "Since when?")) {
+                            FlowRow {
+                                ForEach([0, 1, 3, 6], id: \.self) { h in
+                                    ChoiceChip(h == 0 ? model.loc("Jetzt", "Now") : model.loc("Vor \(h) Std.", "\(h) h ago")) { draft.time = Date().addingTimeInterval(Double(-h) * 3600) }
+                                }
+                            }
+                            DatePicker(model.loc("Zeitpunkt", "Time"), selection: $draft.time, in: ...Date())
+                                .foregroundStyle(Theme.textPrimary)
+                                .tint(.white)
+                        }
                     }
-                    group(model.loc("Was war sonst noch? (freiwillig)", "Anything else? (optional)")) {
+                    group(isGood ? model.loc("Woran könnte es liegen? (freiwillig)", "What might have helped? (optional)") : model.loc("Was war sonst noch? (freiwillig)", "Anything else? (optional)")) {
                         FlowRow {
-                            ForEach(catalog.circumstances, id: \.key) { c in
+                            ForEach(catalog.reasons(for: draft.kind).filter { draft.kind != "gutschlaf" || $0.key != "ausgeschlafen" }, id: \.key) { c in
                                 ChoiceChip(c.label, selected: draft.around.contains(c.key)) {
                                     if draft.around.contains(c.key) { draft.around.removeAll { $0 == c.key } } else { draft.around.append(c.key) }
                                 }
@@ -428,13 +517,13 @@ struct ComplaintSheet: View {
                         }
                     }
                     group(model.loc("Notiz", "Note")) {
-                        TextField("z. B. linke Seite, nach dem Sport", text: $draft.note, axis: .vertical)
+                        TextField(isGood ? "z. B. früh im Bett, Spaziergang am Abend" : "z. B. linke Seite, nach dem Sport", text: $draft.note, axis: .vertical)
                             .foregroundStyle(Theme.textPrimary)
                             .padding(12)
                             .background(RoundedRectangle(cornerRadius: 14).fill(Color.white.opacity(0.06)))
                     }
                     Button(action: save) {
-                        Text(draft.isNew ? model.loc("Speichern und Essen ansehen", "Save and see meals") : model.loc("Speichern", "Save")).frame(maxWidth: .infinity)
+                        Text(draft.isNew ? (isGood ? model.loc("Speichern und ansehen", "Save and look back") : model.loc("Speichern und Essen ansehen", "Save and see meals")) : model.loc("Speichern", "Save")).frame(maxWidth: .infinity)
                     }
                     .buttonStyle(PillButtonStyle())
                 }
@@ -455,9 +544,29 @@ struct ComplaintSheet: View {
         }
     }
 
+    private var isGood: Bool { catalog.isGood(draft.kind) }
+
+    /// Für Gutes zählt nur der Tag, keine Uhrzeit und keine Stärke.
+    private var goodDay: some View {
+        group(model.loc("Welcher Tag?", "Which day?")) {
+            FlowRow {
+                ForEach([0, 1, 2], id: \.self) { ago in
+                    let key = DayKey.addDays(DayKey.today(), -ago)
+                    ChoiceChip(ago == 0 ? model.loc("Heute", "Today") : ago == 1 ? model.loc("Gestern", "Yesterday") : model.loc("Vorgestern", "Two days ago"), selected: DayKey.string(from: draft.time) == key) {
+                        draft.time = min(Date(), ComplaintEngine.at(key, 720))
+                    }
+                }
+            }
+            DatePicker(model.loc("Anderer Tag", "Another day"), selection: $draft.time, in: ...Date(), displayedComponents: .date)
+                .foregroundStyle(Theme.textPrimary)
+                .tint(.white)
+        }
+    }
+
     private func save() {
-        let time = min(draft.time, Date())
-        model.saveComplaint(Complaint(id: draft.id, kind: draft.kind, label: draft.label, date: DayKey.string(from: time), time: time, level: draft.level,
+        let day = DayKey.string(from: min(draft.time, Date()))
+        let time = isGood ? min(Date(), ComplaintEngine.at(day, catalog.kind(draft.kind).minute ?? 1200)) : min(draft.time, Date())
+        model.saveComplaint(Complaint(id: draft.id, kind: draft.kind, label: draft.label, date: day, time: time, level: isGood ? 0 : draft.level,
                                       around: draft.around, note: String(draft.note.trimmingCharacters(in: .whitespacesAndNewlines).prefix(200))))
         Haptics.success()
         let id = draft.id
@@ -521,15 +630,17 @@ struct ComplaintDetailView: View {
     private func content(_ c: Complaint) -> some View {
         let analysis = model.complaintAnalysis
         let info = model.complaintKind(c.kind)
+        let isGood = catalog.isGood(c.kind)
         let likely = ComplaintEngine.likely(analysis, c)
+        let helped = isGood ? (analysis.good.first { $0.kind == c.kind }?.rows.filter(\.verdict.isFlagged) ?? []) : []
         let days = ComplaintEngine.lookback(analysis.items, c)
         return ScrollView {
             VStack(spacing: 14) {
                 headCard(c, info)
                 ComplaintWarning(kind: c.kind)
-                likelyCard(likely, hasFood: days.contains { !$0.eaten.isEmpty })
-                ForEach(days) { dayCard($0, c, hot: Set(likely.map(\.key))) }
-                Text("Hervorgehoben ist, was in den letzten \(Int(info.hours)) Stunden davor lag. So lange kann Essen grob nachwirken. \(catalog.disclaimer)")
+                if isGood { helpedCard(c, analysis, helped, days) } else { likelyCard(likely, hasFood: days.contains { !$0.eaten.isEmpty }) }
+                ForEach(days) { dayCard($0, c, hot: Set(isGood ? helped.map(\.key) : likely.map(\.key))) }
+                Text("Hervorgehoben ist, was in den letzten \(Int(info.hours)) Stunden davor lag. \(isGood ? "Mit dieser Zeit vergleicht Henda gute und andere Tage." : "So lange kann Essen grob nachwirken.") \(catalog.disclaimer)")
                     .font(.caption2).foregroundStyle(Theme.textTertiary).padding(.horizontal, 4)
             }
             .padding(.horizontal, 16)
@@ -538,21 +649,52 @@ struct ComplaintDetailView: View {
     }
 
     private func headCard(_ c: Complaint, _ info: ComplaintCatalog.Kind) -> some View {
-        let around = catalog.circumstances.filter { c.around.contains($0.key) }.map(\.label)
+        let isGood = catalog.isGood(c.kind)
+        let around = catalog.reasons(for: c.kind).filter { c.around.contains($0.key) }.map(\.label)
         return SectionCard {
             VStack(alignment: .leading, spacing: 10) {
                 HStack {
                     Text(info.label).font(.title3.weight(.semibold)).foregroundStyle(Theme.textPrimary)
                     Spacer()
-                    TriggerTag(text: catalog.levels.first { $0.value == c.level }?.label ?? "", color: ComplaintText.color(max(2, c.level)))
+                    if !isGood { TriggerTag(text: catalog.levels.first { $0.value == c.level }?.label ?? "", color: ComplaintText.color(max(2, c.level))) }
                 }
-                Text(([Fmt.dayTitle(c.date) + ", " + Fmt.clock(c.time) + " Uhr"] + around).joined(separator: " · ")).font(.subheadline).foregroundStyle(Theme.textSecondary)
+                Text(([Fmt.dayTitle(c.date) + (isGood ? "" : ", " + Fmt.clock(c.time) + " Uhr")] + around).joined(separator: " · ")).font(.subheadline).foregroundStyle(Theme.textSecondary)
                 if !c.note.isEmpty { Text(c.note).font(.subheadline).foregroundStyle(Theme.textPrimary) }
                 HStack(spacing: 10) {
                     Button { edited = ComplaintDraft(c) } label: { Text(model.loc("Ändern", "Edit")).frame(maxWidth: .infinity) }.buttonStyle(GhostButtonStyle(compact: true))
                     Button { confirmDelete = true } label: { Text(model.loc("Löschen", "Delete")).foregroundStyle(Theme.red).frame(maxWidth: .infinity) }.buttonStyle(GhostButtonStyle(compact: true))
                 }
             }
+        }
+    }
+
+    /// Was bei diesem guten Tag geholfen haben könnte: nur Gemessenes und eigene Auffälligkeiten.
+    private func helpedCard(_ c: Complaint, _ analysis: ComplaintAnalysis, _ helped: [ComplaintRow], _ days: [ComplaintDay]) -> some View {
+        let body = ComplaintEngine.goodDay(c.date, values: model.bodyValues)
+        let eaten = Set(days.flatMap(\.eaten).filter(\.inWindow).flatMap(\.item.set))
+        let without = ComplaintEngine.avoided(analysis, c)
+        var lines: [(title: String, text: String)] = []
+        // Nur was wirklich über dem eigenen Schnitt lag, kann geholfen haben.
+        if let s = body.sleep, s.value - s.usual >= 15 { lines.append(("Schlaf davor", "\(Fmt.hm(s.value)) Std. Dein Schnitt in den vier Wochen davor: \(Fmt.hm(s.usual)) Std.")) }
+        if let s = body.steps, s.value - s.usual >= 1000 { lines.append(("Bewegung am Vortag", "\(ComplaintText.steps(s.value)) Schritte. Dein Schnitt: \(ComplaintText.steps(s.usual)).")) }
+        for r in helped where eaten.contains(r.key) {
+            lines.append((catalog.trigger(r.key)?.label ?? r.key, "War dabei. An \(r.a) von \(r.with) Tagen damit ging es dir gut, sonst an \(r.b) von \(r.without)."))
+        }
+        if !without.isEmpty { lines.append(("Ohne " + without.map(catalog.short).joined(separator: ", "), "Danach hattest du sonst öfter Beschwerden.")) }
+        return SectionCard(model.loc("Was geholfen haben könnte", "What may have helped")) {
+            VStack(alignment: .leading, spacing: 14) {
+                if lines.isEmpty {
+                    Text("Dazu weiß Henda noch zu wenig. Trag unten nach, was du gegessen hast. Ab drei guten Tagen vergleicht Henda sie mit den anderen.")
+                        .font(.footnote).foregroundStyle(Theme.textSecondary)
+                }
+                ForEach(lines, id: \.title) { line in
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(line.title).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.textPrimary)
+                        Text(line.text).font(.footnote).foregroundStyle(Theme.textSecondary).fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 
@@ -605,7 +747,7 @@ struct ComplaintDetailView: View {
                         .foregroundStyle(Theme.textPrimary)
                         .frame(minHeight: 44)
                 }
-                ForEach(day.eaten) { foodRow($0, hot: hot) }
+                ForEach(day.eaten) { foodRow($0, hot: hot, mark: catalog.isGood(c.kind) ? Theme.green : Theme.yellow) }
                 ForEach(day.missing, id: \.self) { slot in
                     Button { missing = MissedMeal(day: day.key, slot: slot) } label: {
                         HStack {
@@ -625,7 +767,7 @@ struct ComplaintDetailView: View {
         }
     }
 
-    private func foodRow(_ x: ComplaintDay.Eaten, hot: Set<String>) -> some View {
+    private func foodRow(_ x: ComplaintDay.Eaten, hot: Set<String>, mark: Color) -> some View {
         let open = openFood == x.id
         return VStack(alignment: .leading, spacing: 12) {
             Button { withAnimation(.snappy) { openFood = open ? nil : x.id } } label: {
@@ -636,7 +778,7 @@ struct ComplaintDetailView: View {
                         Text(x.item.name).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.textPrimary).multilineTextAlignment(.leading)
                         Text(ComplaintText.before(x.hours)).font(.caption2).foregroundStyle(Theme.textTertiary)
                         FlowRow(spacing: 5) {
-                            ForEach(x.item.triggers, id: \.self) { TriggerTag(text: catalog.short($0), color: x.inWindow && hot.contains($0) ? Theme.yellow : Theme.textSecondary) }
+                            ForEach(x.item.triggers, id: \.self) { TriggerTag(text: catalog.short($0), color: x.inWindow && hot.contains($0) ? mark : Theme.textSecondary) }
                         }
                     }
                     Spacer(minLength: 4)
@@ -784,6 +926,8 @@ enum ComplaintText {
     static func after(_ hours: Double) -> String { before(hours).replacingOccurrences(of: "vorher", with: "danach") }
     static func days(_ n: Int) -> String { "\(n) \(n == 1 ? "Tag" : "Tagen")" }
     static func day(_ s: FoodTestState) -> String { s.day < 1 ? "startet morgen" : "Tag \(s.day) von \(ComplaintEngine.testDays)" }
+    static func steps(_ n: Double) -> String { Int(n.rounded()).formatted(.number.locale(Locale(identifier: "de_DE"))) }
+    static let good = Color(hex: 0x1F7A47)
     static func color(_ level: Int) -> Color {
         switch level {
         case 1: return Color(hex: 0x7A6420)
@@ -838,12 +982,14 @@ struct ChoiceChip: View {
     let title: String
     let selected: Bool
     let quiet: Bool
+    let tint: Color?
     let action: () -> Void
 
-    init(_ title: String, selected: Bool = false, quiet: Bool = false, action: @escaping () -> Void) {
+    init(_ title: String, selected: Bool = false, quiet: Bool = false, tint: Color? = nil, action: @escaping () -> Void) {
         self.title = title
         self.selected = selected
         self.quiet = quiet
+        self.tint = tint
         self.action = action
     }
 
@@ -855,7 +1001,7 @@ struct ChoiceChip: View {
                 .padding(.horizontal, 14)
                 .frame(minHeight: 44)
                 .background(Capsule().fill(selected ? Theme.accent : Color.white.opacity(0.05)))
-                .overlay(Capsule().strokeBorder(Color.white.opacity(selected ? 0 : 0.14), lineWidth: 1))
+                .overlay(Capsule().strokeBorder(selected ? .clear : tint?.opacity(0.4) ?? Color.white.opacity(0.14), lineWidth: 1))
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(selected ? .isSelected : [])
