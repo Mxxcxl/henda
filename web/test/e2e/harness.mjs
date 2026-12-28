@@ -81,6 +81,9 @@ export function fakeDrive() {
 /** Neuer Browser-Kontext mit gemocktem Google; alle anderen fremden Adressen werden blockiert. */
 export async function context(browser, drive, opts = {}) {
   const ctx = await browser.newContext({ serviceWorkers: 'block', locale: 'de-DE', timezoneId: 'Europe/Berlin', ...opts });
+  // Von der Schutzregel der Seite blockiert? Sichtbar machen, statt still zu scheitern.
+  await ctx.addInitScript(() => document.addEventListener('securitypolicyviolation', (e) => console.error(`CSP-Verstoß: ${e.effectiveDirective} ${e.blockedURI}`)));
+  ctx.on('console', (m) => { if (m.text().startsWith('CSP-Verstoß')) { console.error(m.text()); process.exitCode = 1; } });
   await ctx.route('https://accounts.google.com/gsi/client', (r) => r.fulfill({ contentType: 'text/javascript', body: GIS_MOCK }));
   await ctx.route('https://www.googleapis.com/**', (r) => drive.handle(r));
   await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => (r.request().url().startsWith('https://www.googleapis.com/') || r.request().url().startsWith('https://accounts.google.com/gsi/client') ? r.fallback() : r.abort()));

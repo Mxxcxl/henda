@@ -213,7 +213,7 @@ test('Alle Dateien der Seite liegen im Offline-Speicher', async () => {
   const sw = await file('../sw.js');
   for (const f of ['beschwerden', 'beschwerden-daten', 'beschwerdenview']) assert.ok(sw.includes(`'./js/${f}.js'`), f);
   const version = sw.match(/henda-web-([\d.]+)/)[1];
-  assert.ok((await file('../index.html')).includes(`VC_VERSION = '${version}'`));
+  assert.ok((await file('../index.html')).includes(`name="VC_VERSION" content="${version}"`));
 });
 
 test('App und Website benutzen dieselben Daten und denselben Prüfstein', async () => {

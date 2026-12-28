@@ -6,6 +6,10 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+### Schutzregel für die Web-App (Web 1.12.1)
+
+- Die Web-App führt nur noch eigene Skripte aus und darf Daten und Schlüssel nur an die Dienste senden, die Henda wirklich nutzt.
+
 ### Gute Tage: Was tut mir gut? (iPhone 0.6.9, Web 1.12.0)
 
 - Auf der Seite **Beschwerden** lässt sich jetzt auch Gutes eintragen: guter Tag, gut geschlafen, viel Energie, klarer Kopf, ruhiger Bauch. Dazu freiwillig ein Grund, zum Beispiel wenig Stress oder viel Bewegung.

@@ -15,11 +15,13 @@ Gesundheits-App (WHOOP-/Bevel-ähnlich) in zwei Teilen. Sprache: Deutsch, ehrlic
   `MARKETING_VERSION`/`CURRENT_PROJECT_VERSION` in `project.yml`, sonst erkennt man sie auf dem iPhone nicht.
 - IPA unsigniert: `.github/workflows/ipa.yml` (zwei IPAs, eine mit HealthKit).
 - Web-Tests: `node --test web/test/*.test.mjs`. Deploy: Push auf `main` → `web.yml` → `gh-pages`.
-- Web-Version erhöhen: `VC_VERSION` in `web/index.html` **und** `VERSION` in `web/sw.js`, neue Dateien in `sw.js` FILES.
+- Web-Version erhöhen: Meta-Angabe `VC_VERSION` in `web/index.html` **und** `VERSION` in `web/sw.js`, neue Dateien in `sw.js` FILES.
 
 ## Feste Regeln
 - Keine Geheimnisse ins Repo (öffentlich!): Client-Secrets, API-Schlüssel, Tokens nie. Öffentliche Client-IDs nur in
   `web/js/config.js` (Web) bzw. `Core/Live/Pulsoid.swift` (Pulsoid). Schlüssel nur auf dem Gerät (Keychain/localStorage).
+- Schutzregel der Web-App (Content-Security-Policy in `web/index.html`): Neue Dienste bei `connect-src` ergänzen, keine Skripte in
+  HTML-Attributen. Ändert sich ein Inline-Skript, nennt `web/test/schutz.test.mjs` die neue Prüfsumme.
 - Keine persönlichen Gesundheitsdaten (DNA, Laborwerte, Namen) im Repo, in Tests oder externen Anfragen – nur synthetische Daten.
 - Nicht umbenennen: Bundle-IDs `de.vitalcockpit.app(.widget)`, App-Group `group.de.vitalcockpit.app`,
   Ordner/Ziel `VitalCockpit`, localStorage-Präfix `vc.`, URL-Schema `henda`.
