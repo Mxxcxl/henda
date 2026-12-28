@@ -106,7 +106,7 @@ test('Neue Dateien liegen im Offline-Speicher, Versionen passen zusammen', () =>
   const sw = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   for (const f of ['./js/herkunft.js', './js/weltkarte.js']) assert.ok(sw.includes(`'${f}'`));
-  assert.ok(sw.includes(html.match(/VC_VERSION = '([\d.]+)'/)[1]));
+  assert.ok(sw.includes(html.match(/name="VC_VERSION" content="([\d.]+)"/)[1]));
 });
 
 test('Regionen lassen sich nach Eltern trennen, Farben bleiben gleich, Unbekanntes fällt weg', () => {

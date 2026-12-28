@@ -2,6 +2,9 @@
 <html lang="de">
 <head>
   <meta charset="utf-8">
+  <!-- Nur eigene Skripte, Daten und Schlüssel gehen nur an die Dienste, die Henda wirklich nutzt.
+       Neuer Dienst: bei connect-src ergänzen. Inline-Skript geändert: neue Prüfsumme nennt web/test/schutz.test.mjs. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-DJHXeZR5UvmIyCQceVRITcIBXAW9XA2MlzJJoopCM+w=' 'sha256-piPZW7Fak+XLid9weOZ+TVvW7dU43H2vR07Ajkg0lj4=' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; img-src 'self' data: blob:; connect-src 'self' https://accounts.google.com/gsi/ https://www.googleapis.com https://health.googleapis.com https://generativelanguage.googleapis.com https://api.anthropic.com https://dev.pulsoid.net wss://dev.pulsoid.net https://world.openfoodfacts.org https://api.open-meteo.com https://air-quality-api.open-meteo.com https://geocoding-api.open-meteo.com; frame-src https://accounts.google.com/gsi/; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#070708">
   <meta name="color-scheme" content="dark">
@@ -10,12 +13,12 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Henda">
   <meta name="description" content="Henda: Bereitschaft, Live-Puls (Pulsoid, Bluetooth), Apple Health und Google Health, Stress, Schlaf, Training, Ernährung, Wetter, Trends und KI-Coach – direkt im Browser.">
+  <meta name="VC_VERSION" content="1.12.1">
   <title>Henda</title>
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="./icons/icon-180.png">
   <link rel="stylesheet" href="./styles.css">
-  <script>window.VC_VERSION = '1.12.0';</script>
   <script>
     // Pulsoid-Antwort für die Henda-iPhone-App (state beginnt mit „app.“)
     // sofort an henda://pulsoid weiterreichen. Die App prüft den state selbst.

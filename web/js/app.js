@@ -1038,7 +1038,7 @@ function viewMehr() {
       <div class="tiny muted">Einlesen ersetzt gleichnamige Einträge und lässt alles andere stehen. Schlüssel und Tokens stehen nie in der Datei.</div>
       <button class="btn danger" data-act="wipe">Alles löschen</button>
     </section>
-    <div class="brand-foot">${LOGO}<div><b>Henda</b><div class="tiny muted">Web · Version ${esc(window.VC_VERSION || '')}</div></div></div>
+    <div class="brand-foot">${LOGO}<div><b>Henda</b><div class="tiny muted">Web · Version ${esc(document.querySelector('meta[name=VC_VERSION]')?.content || '')}</div></div></div>
   </div>`;
 }
 
